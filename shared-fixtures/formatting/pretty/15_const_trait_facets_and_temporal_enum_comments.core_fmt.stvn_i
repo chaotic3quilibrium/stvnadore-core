@@ -13,8 +13,8 @@
       #maxSize 128
       #comparable #FALSE
       #preserveIndent #TRUE
-      #regex """[REGEX]
-        ^[A-Za-z0-9_\n ]+$[REGEX]"""
+      #regex """[RAW]
+        ^[A-Za-z0-9_\n ]+$[RAW]"""
     } :String
   }
   :type :Tuple(:AuditTimestamp :RawTemplate :FinalizableState)

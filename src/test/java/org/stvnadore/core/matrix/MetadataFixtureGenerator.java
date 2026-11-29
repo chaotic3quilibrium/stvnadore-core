@@ -232,33 +232,14 @@ public final class MetadataFixtureGenerator {
   }
 
   /**
-   * Escapes special characters for an STVN double-quoted string literal (preserving horizontal tabs as {@code \t}).
+   * Escapes special characters for an STVN double-quoted string literal using the 4-Rule Canonical
+   * Simple-String Escape Bijection.
    *
    * @param text raw decoded string
    * @return escaped inner string body without surrounding quotes
    */
   public static String escapeStvnString(String text) {
-    StringBuilder sb = new StringBuilder(text.length());
-    for (int i = 0; i < text.length(); i++) {
-      char c = text.charAt(i);
-      switch (c) {
-        case '\\' -> sb.append("\\\\");
-        case '"' -> sb.append("\\\"");
-        case '\t' -> sb.append("\\t");
-        case '\n' -> sb.append("\\n");
-        case '\r' -> sb.append("\\r");
-        case '\b' -> sb.append("\\b");
-        case '\f' -> sb.append("\\f");
-        default -> {
-          if (c < 0x20) {
-            sb.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
-          } else {
-            sb.append(c);
-          }
-        }
-      }
-    }
-    return sb.toString();
+    return org.stvnadore.core.StvnStringCharacterPolicy.escapeSimpleStringBody(text);
   }
 
   /**

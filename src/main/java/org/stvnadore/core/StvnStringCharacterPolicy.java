@@ -372,10 +372,17 @@ public final class StvnStringCharacterPolicy {
   }
 
   /**
-   * Escapes the interior content of a {@code "..."} simple string literal so every forbidden
-   * raw source code point is emitted as a visible STVN escape ({@code \b}, {@code \f}, {@code \n},
-   * {@code \r}, {@code \t}, {@code \"}, {@code \\}, or lowercase {@code \u005CuXXXX}), guaranteeing
-   * 100% Pass 1 raw-character hygiene compliance on re-parse.
+   * Serializes the interior content of a {@code "..."} simple string literal according to the
+   * normative STVN 2.0.0 4-Rule Canonical Simple-String Escape Bijection (Spec § 5.1.5 &amp; § 9.2):
+   * <ol>
+   *   <li><b>Rule 1 (Strictly 4 Two-Character Escapes):</b> {@code "} &rarr; {@code \"}, {@code \} &rarr; {@code \\},
+   *       {@code LF} ({@code U+000A}) &rarr; {@code \n}, and {@code TAB} ({@code U+0009}) &rarr; {@code \t}.</li>
+   *   <li><b>Rule 2 (Unescaped Forward Slash):</b> {@code /} ({@code U+002F}) &rarr; {@code /}.</li>
+   *   <li><b>Rule 3 (Uppercase {@code \u005CuXXXX} for {@code CR}, {@code BS}, {@code FF} &amp; § 1.3 Forbidden Scalars):</b>
+   *       {@code U+000D} &rarr; {@code \u005Cu000D}, {@code U+0008} &rarr; {@code \u005Cu0008},
+   *       {@code U+000C} &rarr; {@code \u005Cu000C}, and every § 1.3 forbidden raw BMP scalar &rarr; uppercase {@code \u005CuXXXX}.</li>
+   *   <li><b>Rule 4 (Raw UTF-8 for All Remaining Printable USVs):</b> all other BMP and astral scalars emit raw UTF-8.</li>
+   * </ol>
    *
    * @param value decoded Unicode Scalar Value string
    * @return escaped simple-string body (excluding enclosing double quotes)
@@ -406,13 +413,10 @@ public final class StvnStringCharacterPolicy {
         case '\\' -> sb.append("\\\\");
         case '"' -> sb.append("\\\"");
         case '\n' -> sb.append("\\n");
-        case '\r' -> sb.append("\\r");
         case '\t' -> sb.append("\\t");
-        case '\b' -> sb.append("\\b");
-        case '\f' -> sb.append("\\f");
         default -> {
-          if (isForbiddenRawSourceCodePoint(c)) {
-            sb.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+          if (c == '\r' || isForbiddenRawSourceCodePoint(c)) {
+            sb.append(String.format(Locale.ROOT, "\\u%04X", (int) c));
           } else {
             sb.append(c);
           }

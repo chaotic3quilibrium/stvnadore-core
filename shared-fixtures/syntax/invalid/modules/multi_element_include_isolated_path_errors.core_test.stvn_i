@@ -1,0 +1,13 @@
+{
+  :meta {
+    #name "multi_element_include_isolated_path_errors"
+    #domain "core_test"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "./packaged_module.stvn_di" "./missing_10b.stvn_di" "./empty_directive_block_use.stvn" ]
+    :use [ :Remote { #strip } ]
+  }
+  :type :LocalPort
+  :body 8080
+}

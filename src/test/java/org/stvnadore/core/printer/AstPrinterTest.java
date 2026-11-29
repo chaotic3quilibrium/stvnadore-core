@@ -360,18 +360,18 @@ class AstPrinterTest {
     Assertions.assertEquals(pretty, StvnSourceFormatter.format(pretty),
         "AstPrettyPrinter output on Prelude schemas must be a strict fixed point of StvnSourceFormatter");
 
-    Pattern fencedRegexBlock = Pattern.compile("\"\"\"\\[REGEX]\\n[\\s\\S]*?\\[REGEX]\"\"\"");
+    Pattern fencedRawBlock = Pattern.compile("\"\"\"\\[RAW]\\n[\\s\\S]*?\\[RAW]\"\"\"");
     int fencedCount = 0;
-    Matcher m = fencedRegexBlock.matcher(pretty);
+    Matcher m = fencedRawBlock.matcher(pretty);
     while (m.find()) {
       fencedCount++;
     }
     // In lowered IR, :EmailLowerCase and :EmailMixedCase also carry their resolved StringSchema.rawRegexPattern()
-    // alongside #EMAIL_LOWER_CASE_REGEX and #EMAIL_MIXED_CASE_REGEX constants (4 + 2 = 6 fenced [REGEX] blocks, 0 [RAW]).
+    // alongside #EMAIL_LOWER_CASE_REGEX and #EMAIL_MIXED_CASE_REGEX constants (4 + 2 = 6 fenced [RAW] blocks, 0 [REGEX]).
     Assertions.assertEquals(6, fencedCount,
-        "Expected 6 fenced [REGEX] blocks in lowered Prelude IR (:SemVer, :IPv4, 2 #EMAIL_*_REGEX constants, 2 :Email* types):\n" + pretty);
-    Assertions.assertFalse(pretty.contains("\"\"\"[RAW]"),
-        "Prelude pretty output must not emit [RAW] for regex constants or facets:\n" + pretty);
+        "Expected 6 fenced [RAW] blocks in lowered Prelude IR (:SemVer, :IPv4, 2 #EMAIL_*_REGEX constants, 2 :Email* types):\n" + pretty);
+    Assertions.assertFalse(pretty.contains("\"\"\"[REGEX]"),
+        "Prelude pretty output must emit universal [RAW] and never [REGEX] for regex constants or facets:\n" + pretty);
 
     // Escape-free regexes must stay concise single-line simple strings
     Assertions.assertTrue(pretty.contains("#org/example/prelude/SHA256_LOWER_CASE_REGEX :String \"^[0-9a-f]{64}$\""),
@@ -396,7 +396,7 @@ class AstPrinterTest {
   }
 
   @Test
-  @DisplayName("TC-BIAS-02: Collision-safe [REGEX_k] and [RAW_k] tag escalation across #CONST, bounds, #regex, :Map, and sum types")
+  @DisplayName("TC-BIAS-02: Universal [RAW_k] collision-safe tag escalation across #CONST, bounds, #regex, :Map, and sum types")
   void testFenceTagCollisionEscalationAcrossAllConstructs() {
     String defsSource = """
         {
@@ -407,7 +407,7 @@ class AstPrinterTest {
           }
           :defs {
             #PLAIN_BANNER :String "alpha [RAW]\\"\\"\\" and [RAW_1]\\"\\"\\" omega"
-            #COLLIDING_REGEX :String "^(\\\\[REGEX]\\"\\"\\"|\\\\[REGEX_1]\\"\\"\\")+$"
+            #COLLIDING_REGEX :String "^(\\\"\\\"\\\"[RAW]|\\\\[RAW_1]\\"\\"\\")+$"
             #SUFFIXREGEX :String "^a\\\\.b$"
             :package :acme/sec {
               #TOKEN_REGEX :String "^tok\\\\.[0-9]+$"
@@ -416,8 +416,8 @@ class AstPrinterTest {
               #minSize 1
               #maxSize 128
               #minIncl "a[RAW]\\"\\"\\"0"
-              #maxExcl "z[RAW]\\"\\"\\"9"
-              #regex "^.*\\\\[REGEX]\\"\\"\\".*$"
+              #maxExcl "z\\\"\\\"\\\"[RAW]9"
+              #regex "^.*\\\\[RAW]\\"\\"\\".*$"
             } :String
           }
         }
@@ -428,18 +428,20 @@ class AstPrinterTest {
 
     Assertions.assertTrue(prettyDefs.contains("#PLAIN_BANNER :String \"\"\"[RAW_2]\n"),
         "Expected [RAW_2] escalation on #PLAIN_BANNER:\n" + prettyDefs);
-    Assertions.assertTrue(prettyDefs.contains("#COLLIDING_REGEX :String \"\"\"[REGEX_2]\n"),
-        "Expected [REGEX_2] escalation on #COLLIDING_REGEX:\n" + prettyDefs);
-    Assertions.assertTrue(prettyDefs.contains("#SUFFIXREGEX :String \"\"\"[REGEX]\n"),
-        "Expected [REGEX] tag on #SUFFIXREGEX:\n" + prettyDefs);
-    Assertions.assertTrue(prettyDefs.contains("#acme/sec/TOKEN_REGEX :String \"\"\"[REGEX]\n"),
-        "Expected [REGEX] tag on namespaced #acme/sec/TOKEN_REGEX:\n" + prettyDefs);
+    Assertions.assertTrue(prettyDefs.contains("#COLLIDING_REGEX :String \"\"\"[RAW_2]\n"),
+        "Expected [RAW_2] escalation on #COLLIDING_REGEX:\n" + prettyDefs);
+    Assertions.assertTrue(prettyDefs.contains("#SUFFIXREGEX :String \"\"\"[RAW]\n"),
+        "Expected universal [RAW] tag on #SUFFIXREGEX:\n" + prettyDefs);
+    Assertions.assertTrue(prettyDefs.contains("#acme/sec/TOKEN_REGEX :String \"\"\"[RAW]\n"),
+        "Expected universal [RAW] tag on namespaced #acme/sec/TOKEN_REGEX:\n" + prettyDefs);
     Assertions.assertTrue(prettyDefs.contains("#minIncl \"\"\"[RAW_1]\n"),
         "Expected [RAW_1] escalation on #minIncl bound:\n" + prettyDefs);
     Assertions.assertTrue(prettyDefs.contains("#maxExcl \"\"\"[RAW_1]\n"),
-        "Expected [RAW_1] escalation on #maxExcl bound:\n" + prettyDefs);
-    Assertions.assertTrue(prettyDefs.contains("#regex \"\"\"[REGEX_1]\n"),
-        "Expected [REGEX_1] escalation on #regex facet:\n" + prettyDefs);
+        "Expected [RAW_1] escalation on opening-fence #maxExcl bound:\n" + prettyDefs);
+    Assertions.assertTrue(prettyDefs.contains("#regex \"\"\"[RAW_1]\n"),
+        "Expected [RAW_1] escalation on #regex facet:\n" + prettyDefs);
+    Assertions.assertFalse(prettyDefs.contains("[REGEX"),
+        "Pretty output must never synthesize [REGEX] tags:\n" + prettyDefs);
     Assertions.assertEquals(prettyDefs, StvnSourceFormatter.format(prettyDefs),
         "StvnSourceFormatter fixed point must hold on collision-escalated #DEFS");
 

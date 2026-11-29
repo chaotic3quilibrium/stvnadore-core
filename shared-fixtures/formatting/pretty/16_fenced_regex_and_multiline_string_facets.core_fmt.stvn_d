@@ -5,26 +5,26 @@
     #kind #DEFS
   }
   :defs {
-    #SLUG_REGEX :String """[REGEX]
-      ^[a-z0-9]+(?:\.[a-z0-9]+)*$[REGEX]"""
+    #SLUG_REGEX :String """[RAW]
+      ^[a-z0-9]+(?:\.[a-z0-9]+)*$[RAW]"""
     :SlugId {
       #minSize 3
       #maxSize 64
-      #regex """[REGEX]
-        ^[a-z0-9]+(?:\.[a-z0-9]+)*$[REGEX]"""
+      #regex """[RAW]
+        ^[a-z0-9]+(?:\.[a-z0-9]+)*$[RAW]"""
     } :String
     :TabRowSpec {
       #minSize 3
       #maxSize 48
       #preserveIndent #TRUE
-      #regex """[REGEX]
-        ^	[a-z]+	[0-9]+$[REGEX]"""
+      #regex """[RAW]
+        ^	[a-z]+	[0-9]+$[RAW]"""
     } :String
     :TripleVer {
       #minSize 5
       #maxSize 32
-      #regex """[REGEX]
-        ^[0-9]+\.[0-9]+\.[0-9]+$[REGEX]"""
+      #regex """[RAW]
+        ^[0-9]+\.[0-9]+\.[0-9]+$[RAW]"""
     } :String
   }
 }

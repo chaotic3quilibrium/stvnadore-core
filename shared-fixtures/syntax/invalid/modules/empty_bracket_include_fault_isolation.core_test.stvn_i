@@ -1,0 +1,16 @@
+{
+  :meta {
+    #name "empty_bracket_include_fault_isolation"
+    #domain "core_test"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include []
+    :include [
+    ]
+    :include [ "./packaged_module.stvn_di" ]
+    :use [ :Remote { #strip } ]
+  }
+  :type :LocalPort
+  :body 8080
+}

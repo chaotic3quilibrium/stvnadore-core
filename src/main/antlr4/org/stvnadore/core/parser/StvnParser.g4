@@ -45,7 +45,7 @@ packageElement   : nestedPackageIllegal
                  ;
 nestedPackageIllegal : KW_PACKAGE packagePath LBRACE packageElement* RBRACE ;
 
-useStmt : KW_USE LBRACK useElement+ RBRACK ;
+useStmt : KW_USE LBRACK useElement* RBRACK ;
 useElement : useTarget useOptionsBlock? useAliasBlock? ;
 useTarget : typeKeyword | useTargetIllegal ;
 useTargetIllegal : typeKeyword FSLASH+ ;
@@ -54,7 +54,7 @@ useOption       : KW_STRIP standaloneFacetIllegalArg? ;
 useAliasBlock   : LBRACE useMapAlias* RBRACE ;
 useMapAlias     : typeKeyword typeKeyword | valueKeyword valueKeyword ;
 
-includeStmt       : KW_INCLUDE LBRACK includeElement+ RBRACK ;
+includeStmt       : KW_INCLUDE LBRACK includeElement* RBRACK ;
 
 includeElement    : stringLiteral ;
 

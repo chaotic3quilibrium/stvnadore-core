@@ -854,6 +854,7 @@ public final class StvnDefsLowerer {
       boolean hasDefsSection,
       boolean hasIncludes,
       boolean anyIncludeFailed,
+      boolean hasCompilationErrors,
       boolean sectionsEligible,
       Map<String, ExportedTypeSymbol> exportedTypes,
       Map<String, ExportedConstantSymbol> exportedConstants,
@@ -1538,6 +1539,7 @@ public final class StvnDefsLowerer {
         false,
         false,
         true,
+        true,
         false,
         Map.of(),
         Map.of(),
@@ -1578,6 +1580,7 @@ public final class StvnDefsLowerer {
       boolean unitHasPass1SyntaxError,
       boolean catalogOnlyMode
   ) {
+    int errorsAtUnitEntry = diagnosticBag.errorCount();
     IdentityOutcome identity = lowerAndValidateDocumentIdentity(doc, docPath, moduleCtx, diagnosticBag, skipPathIdentityChecks);
     validateDocumentBodyStructure(doc, diagnosticBag, moduleCtx.config.strict());
 
@@ -1591,6 +1594,7 @@ public final class StvnDefsLowerer {
           false,
           false,
           true,
+          unitHasPass1SyntaxError || diagnosticBag.errorCount() > errorsAtUnitEntry,
           true,
           Map.of(),
           Map.of(),
@@ -1623,6 +1627,7 @@ public final class StvnDefsLowerer {
             false,
             false,
             true,
+            unitHasPass1SyntaxError || diagnosticBag.errorCount() > errorsAtUnitEntry,
             sectionsEligible,
             Map.of(),
             Map.of(),
@@ -1644,6 +1649,7 @@ public final class StvnDefsLowerer {
             !body.defsEntry().isEmpty(),
             false,
             true,
+            unitHasPass1SyntaxError || diagnosticBag.errorCount() > errorsAtUnitEntry,
             false,
             Map.of(),
             Map.of(),
@@ -1684,6 +1690,7 @@ public final class StvnDefsLowerer {
         env.hasDefsSection,
         env.hasIncludes,
         env.anyIncludeFailed,
+        unitHasPass1SyntaxError || diagnosticBag.errorCount() > errorsAtUnitEntry,
         true,
         env.exportedTypes,
         env.exportedConstants,
@@ -2927,21 +2934,68 @@ public final class StvnDefsLowerer {
               sp.start(), sp.end(), sp.line(), sp.column(), null,
               DiagnosticBag.ERR_NESTED_PACKAGE_PROHIBITED
           );
-        } else if (pe.useStmt() != null && pe.useStmt().useElement() != null) {
-          for (var useElem : pe.useStmt().useElement()) {
-            validateUseElement(useElem, seenInvalidPkgUseTargets);
-          }
+        } else if (pe.useStmt() != null) {
+          validateUseStmt(pe.useStmt(), seenInvalidPkgUseTargets);
         }
       }
     }
 
     private void validateUseStmt(StvnParser.UseStmtContext useStmt, Set<String> seenTargetsInScope) {
-      if (useStmt.useElement() == null) {
+      if (useStmt.useElement() == null || useStmt.useElement().isEmpty()) {
+        reportEmptyBracketDirectiveIfClean(
+            useStmt.LBRACK(),
+            useStmt.RBRACK(),
+            "Empty directive '" + StvnVocabulary.KEYWORD_USE
+                + " []' is prohibited; specify at least one package target or remove '"
+                + StvnVocabulary.KEYWORD_USE + " []'"
+        );
         return;
       }
       for (var useElem : useStmt.useElement()) {
         validateUseElement(useElem, seenTargetsInScope);
       }
+    }
+
+    private boolean reportEmptyBracketDirectiveIfClean(
+        @Nullable TerminalNode lbrackNode,
+        @Nullable TerminalNode rbrackNode,
+        String message
+    ) {
+      if (isMissingToken(lbrackNode) || isMissingToken(rbrackNode)) {
+        return false;
+      }
+      Token lbrack = Objects.requireNonNull(lbrackNode).getSymbol();
+      Token rbrack = Objects.requireNonNull(rbrackNode).getSymbol();
+      Span bracketSpan = new Span(
+          lbrack.getStartIndex(),
+          rbrack.getStopIndex() + 1,
+          lbrack.getLine(),
+          lbrack.getCharPositionInLine()
+      );
+      if (hasPass1SyntaxErrorInSpan(diagnosticBag, bracketSpan)) {
+        return false;
+      }
+      diagnosticBag.addError(
+          message,
+          bracketSpan.start(),
+          bracketSpan.end(),
+          bracketSpan.line(),
+          bracketSpan.column(),
+          null,
+          DiagnosticBag.ERR_EMPTY_DIRECTIVE_BLOCK
+      );
+      return true;
+    }
+
+    private static boolean isMissingToken(@Nullable TerminalNode node) {
+      if (node == null || node.getSymbol() == null) {
+        return true;
+      }
+      Token tok = node.getSymbol();
+      return tok.getTokenIndex() < 0
+          || tok.getStartIndex() < 0
+          || tok.getStopIndex() < tok.getStartIndex()
+          || (tok.getText() != null && tok.getText().startsWith("<missing"));
     }
 
     private void validateUseElement(StvnParser.UseElementContext useElem, Set<String> seenTargetsInScope) {
@@ -3176,7 +3230,15 @@ public final class StvnDefsLowerer {
         );
       }
 
-      if (includeStmt.includeElement() == null) {
+      if (includeStmt.includeElement() == null || includeStmt.includeElement().isEmpty()) {
+        reportEmptyBracketDirectiveIfClean(
+            includeStmt.LBRACK(),
+            includeStmt.RBRACK(),
+            "Empty directive '" + StvnVocabulary.KEYWORD_INCLUDE
+                + " []' is prohibited; specify at least one module path string literal or remove '"
+                + StvnVocabulary.KEYWORD_INCLUDE + " []'"
+        );
+        this.anyIncludeFailed = true;
         return;
       }
 
@@ -3199,7 +3261,6 @@ public final class StvnDefsLowerer {
           continue;
         }
 
-        Span elemSpan = Span.ofContext(element);
         String pathVal = decodedPathOpt.get();
 
         String normalizedInc = pathVal.replace('\\', '/');
@@ -3214,10 +3275,10 @@ public final class StvnDefsLowerer {
           String msg = "Duplicate module import detected for path: " + pathVal;
           diagnosticBag.addErrorDual(
               msg,
-              elemSpan.start(), elemSpan.end(), elemSpan.line(), elemSpan.column(),
+              pathLitSpan.start(), pathLitSpan.end(), pathLitSpan.line(), pathLitSpan.column(),
               new DuplicateModuleImportException(msg),
               "E005",
-              DiagnosticBag.ERR_DUPLICATE_DEF
+              DiagnosticBag.ERR_DUPLICATE_MODULE_IMPORT
           );
           this.anyIncludeFailed = true;
           continue;
@@ -3249,7 +3310,7 @@ public final class StvnDefsLowerer {
             CyclicDependencyException cde = new CyclicDependencyException("Cycle detected: " + trace, rawSlice, canonicalSlice);
             diagnosticBag.addErrorDual(
                 cde.getMessage(),
-                elemSpan.start(), elemSpan.end(), elemSpan.line(), elemSpan.column(),
+                pathLitSpan.start(), pathLitSpan.end(), pathLitSpan.line(), pathLitSpan.column(),
                 cde,
                 "E007",
                 "CYCLIC_MODULE_INCLUDE"
@@ -3292,7 +3353,7 @@ public final class StvnDefsLowerer {
               );
               diagnosticBag.addError(
                   missingEx.getMessage(),
-                  elemSpan.start(), elemSpan.end(), elemSpan.line(), elemSpan.column(),
+                  pathLitSpan.start(), pathLitSpan.end(), pathLitSpan.line(), pathLitSpan.column(),
                   missingEx,
                   DiagnosticBag.ERR_MODULE_IMPORT
               );
@@ -3375,7 +3436,7 @@ public final class StvnDefsLowerer {
             CyclicDependencyException cde = new CyclicDependencyException("Cycle detected: " + trace, rawSlice, canonicalSlice);
             diagnosticBag.addErrorDual(
                 cde.getMessage(),
-                elemSpan.start(), elemSpan.end(), elemSpan.line(), elemSpan.column(),
+                pathLitSpan.start(), pathLitSpan.end(), pathLitSpan.line(), pathLitSpan.column(),
                 cde,
                 "E007",
                 "CYCLIC_MODULE_INCLUDE"
@@ -3417,7 +3478,7 @@ public final class StvnDefsLowerer {
             } catch (IOException ioe) {
               diagnosticBag.addError(
                   "Failed to read include file: " + pathVal,
-                  elemSpan.start(), elemSpan.end(), elemSpan.line(), elemSpan.column(),
+                  pathLitSpan.start(), pathLitSpan.end(), pathLitSpan.line(), pathLitSpan.column(),
                   ioe,
                   DiagnosticBag.ERR_MODULE_IMPORT
               );
@@ -3477,13 +3538,14 @@ public final class StvnDefsLowerer {
         }
 
         if (importedUnit.anyIncludeFailed()
+            || importedUnit.hasCompilationErrors()
             || (importedUnit.exportedTypes().isEmpty() && importedUnit.exportedConstants().isEmpty())) {
           this.anyIncludeFailed = true;
         }
 
         projectIncludedModule(
             importedUnit,
-            elemSpan,
+            pathLitSpan,
             typeClaims,
             constClaims,
             packagedTypeClaims,

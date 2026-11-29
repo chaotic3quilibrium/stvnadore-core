@@ -1,0 +1,39 @@
+{
+  :meta {
+    #kind #BODY
+    #domain "core_fmt"
+    #name "25_canonical_string_escape_bijection_and_raw_fence_tags"
+  }
+  :defs {
+    #MULTI_LINE_REGEX :String """[REGEX]
+      ^alpha
+      beta$[REGEX]"""
+    #PLAIN_CODE_REGEX :String """[BRIEF]
+      ^[A-Z]{3}_[0-9]{2}$[BRIEF]"""
+    :ApiRoute {
+      #maxSize 64
+      #minSize 6
+      #regex """[REGEX]
+        ^/api/v[0-9]+\.[0-9]+$[REGEX]"""
+    } :String
+    :CodeTag { #minSize 6 #maxSize 6 #regex #PLAIN_CODE_REGEX } :String
+    :MultilinePat { #minSize 5 #maxSize 64 #regex #MULTI_LINE_REGEX } :String
+    :PreservedScript { #preserveIndent #T } :String
+    :ZuluEnvelope :Tuple(:ApiRoute :CodeTag :MultilinePat :PreservedScript :String :String :String :String)
+  }
+  :type :ZuluEnvelope
+  :body (
+    "\/api\/v1.2"
+    """[BRIEF]
+      ABC_42[BRIEF]"""
+    """[SQL]
+      alpha
+      beta[SQL]"""
+    """[SQL]
+  SELECT "id"	FROM logs[SQL]"""
+    "header\n\"\"\"[RAW]\nbody"
+    "open \"\"\"[RAW] and close [RAW_1]\"\"\"\nend"
+    "\u2713 \uD83D\uDEF0\uFE0F \uD83D\uDC68\u200D\uD83D\uDCBB\u200C\/ok"
+    "q\"bs\\lf\ntab\tslash\/cr\rbs\bff\fctrl\u001fzwsp\u200bbom\ufeff"
+  )
+}

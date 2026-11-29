@@ -60,11 +60,11 @@ class StvnPrettyPrinterFencedBoundsAndEscapeRoundTripTest {
     var canonicalText = new CanonicalStvnWriter().printToString(doc);
 
     // Slots 0..4 and 6..7 must NOT use fenced strings; slots 5 and 8 MUST use fenced strings in pretty mode
-    assertTrue(prettyText.contains("\"line1\\r\\nline2\""), prettyText);
-    assertTrue(prettyText.contains("\"del\\u007fmulti\\nline\""), prettyText);
+    assertTrue(prettyText.contains("\"line1\\u000D\\nline2\""), prettyText);
+    assertTrue(prettyText.contains("\"del\\u007Fmulti\\nline\""), prettyText);
     assertTrue(prettyText.contains("\"c1\\u0085multi\\nline\""), prettyText);
-    assertTrue(prettyText.contains("\"bidi\\u202emulti\\nline\""), prettyText);
-    assertTrue(prettyText.contains("\"zwsp\\u200bbom\\ufeffls\\u2028ps\\u2029\\nline\""), prettyText);
+    assertTrue(prettyText.contains("\"bidi\\u202Emulti\\nline\""), prettyText);
+    assertTrue(prettyText.contains("\"zwsp\\u200Bbom\\uFEFFls\\u2028ps\\u2029\\nline\""), prettyText);
     assertTrue(prettyText.contains("\"  unpreserved_leading_space\\n  second_line\""), prettyText);
     assertTrue(prettyText.contains("\"blank_space_line\\n   \\ntrailer\""), prettyText);
     assertTrue(prettyText.contains("\"\"\"[RAW]\nemoji👨‍💻\nallowed_fenced\n[RAW]\"\"\""), prettyText);

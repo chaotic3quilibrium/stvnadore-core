@@ -786,6 +786,16 @@ public final class StvnSourceFormatter {
       List<StvnParser.UseElementContext> elements = ctx.useElement();
       boolean hasInteriorComments = hasCommentsBetween(lbrack.getTokenIndex(), rbrack.getTokenIndex());
 
+      if (elements.isEmpty() && !hasInteriorComments) {
+        sb.append(StvnVocabulary.KEYWORD_USE)
+            .append(' ')
+            .append(StvnVocabulary.DELIM_OPEN_BRACKET)
+            .append(StvnVocabulary.DELIM_CLOSE_BRACKET);
+        lastEmittedLine = rbrack.getLine();
+        appendTrailingCommentIfOnLine(rbrack.getLine(), nextTokenLimit);
+        return;
+      }
+
       // Case 1: Single-line :use [ ... ]
       if (lbrack.getLine() == rbrack.getLine() && !hasInteriorComments) {
         sb.append(StvnVocabulary.KEYWORD_USE).append(" [");
@@ -799,10 +809,8 @@ public final class StvnSourceFormatter {
         return;
       }
 
-      Token firstStart = elements.get(0).getStart();
-
       // Case 2: Layout 1 — single-element multi-line :use starting on the '[' line (:use [ :pkg {)
-      if (lbrack.getLine() == firstStart.getLine() && elements.size() == 1) {
+      if (elements.size() == 1 && lbrack.getLine() == elements.get(0).getStart().getLine()) {
         StvnParser.UseElementContext elem = elements.get(0);
         sb.append(StvnVocabulary.KEYWORD_USE)
             .append(" [ ")
@@ -886,7 +894,10 @@ public final class StvnSourceFormatter {
       // Case 3: Layout 2 — multi-line or multi-element :use [ ... ]
       sb.append(StvnVocabulary.KEYWORD_USE).append(" [");
       lastEmittedLine = lbrack.getLine();
-      appendTrailingCommentIfOnLine(lbrack.getLine(), firstStart.getTokenIndex());
+      int openLimit = elements.isEmpty()
+          ? rbrack.getTokenIndex()
+          : elements.get(0).getStart().getTokenIndex();
+      appendTrailingCommentIfOnLine(lbrack.getLine(), openLimit);
 
       boolean emittedElem = false;
       for (int eIdx = 0; eIdx < elements.size(); eIdx++) {
@@ -1001,6 +1012,16 @@ public final class StvnSourceFormatter {
       List<StvnParser.IncludeElementContext> elements = ctx.includeElement();
       boolean hasInteriorComments = hasCommentsBetween(lbrack.getTokenIndex(), rbrack.getTokenIndex());
 
+      if (elements.isEmpty() && !hasInteriorComments) {
+        sb.append(StvnVocabulary.KEYWORD_INCLUDE)
+            .append(' ')
+            .append(StvnVocabulary.DELIM_OPEN_BRACKET)
+            .append(StvnVocabulary.DELIM_CLOSE_BRACKET);
+        lastEmittedLine = rbrack.getLine();
+        appendTrailingCommentIfOnLine(rbrack.getLine(), nextTokenLimit);
+        return;
+      }
+
       // Single-line :include
       if (lbrack.getLine() == rbrack.getLine() && !hasInteriorComments) {
         sb.append(StvnVocabulary.KEYWORD_INCLUDE).append(" [");
@@ -1013,8 +1034,7 @@ public final class StvnSourceFormatter {
         return;
       }
 
-      Token firstStart = elements.get(0).getStart();
-      if (lbrack.getLine() == firstStart.getLine() && elements.size() == 1) {
+      if (elements.size() == 1 && lbrack.getLine() == elements.get(0).getStart().getLine()) {
         // Layout 1 single-element multi-line :include
         StvnParser.IncludeElementContext elem = elements.get(0);
         sb.append(StvnVocabulary.KEYWORD_INCLUDE)
@@ -1034,7 +1054,10 @@ public final class StvnSourceFormatter {
       // Layout 2 multi-line :include
       sb.append(StvnVocabulary.KEYWORD_INCLUDE).append(" [");
       lastEmittedLine = lbrack.getLine();
-      appendTrailingCommentIfOnLine(lbrack.getLine(), firstStart.getTokenIndex());
+      int openLimit = elements.isEmpty()
+          ? rbrack.getTokenIndex()
+          : elements.get(0).getStart().getTokenIndex();
+      appendTrailingCommentIfOnLine(lbrack.getLine(), openLimit);
 
       boolean emittedElem = false;
       for (int eIdx = 0; eIdx < elements.size(); eIdx++) {

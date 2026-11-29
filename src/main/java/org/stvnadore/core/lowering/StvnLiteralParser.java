@@ -530,7 +530,7 @@ public final class StvnLiteralParser {
 
   /**
    * Selects a collision-free Rule STR-04 fence tag ({@code RAW}, {@code RAW_1}, ...) that does not
-   * appear inside {@code text} as a closing fence delimiter {@code [TAG]"""}.
+   * appear inside {@code text} as either a closing delimiter {@code [TAG]"""} or an opening delimiter {@code """[TAG]}.
    *
    * @param text the verbatim string body to inspect
    * @return a safe alphanumeric/underscore fence tag matching {@link #FENCE_TAG_PATTERN}
@@ -541,10 +541,11 @@ public final class StvnLiteralParser {
 
   /**
    * Selects a collision-free Rule STR-04 fence tag ({@code baseTag}, {@code baseTag_1}, ...) that
-   * does not appear inside {@code text} as a closing fence delimiter {@code [TAG]"""}.
+   * does not appear inside {@code text} as either a closing fence delimiter {@code [TAG]"""} or an
+   * opening fence delimiter {@code """[TAG]}.
    *
    * @param text    the verbatim string body to inspect
-   * @param baseTag the preferred base fence tag (for example {@code RAW} or {@code REGEX})
+   * @param baseTag the preferred base fence tag (for example {@code RAW})
    * @return a safe fence tag matching {@link #FENCE_TAG_PATTERN}
    */
   public static String chooseSafeFenceTag(String text, String baseTag) {
@@ -552,7 +553,8 @@ public final class StvnLiteralParser {
     validateFenceTag(baseTag);
     String candidate = baseTag;
     int suffix = 0;
-    while (text.contains("[" + candidate + "]\"\"\"")) {
+    while (text.contains("[" + candidate + "]\"\"\"")
+        || text.contains("\"\"\"[" + candidate + "]")) {
       suffix++;
       candidate = baseTag + "_" + suffix;
     }

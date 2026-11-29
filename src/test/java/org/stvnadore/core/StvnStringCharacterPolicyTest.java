@@ -147,11 +147,13 @@ class StvnStringCharacterPolicyTest {
   }
 
   @Test
-  @DisplayName("Simple string escaping uses lowercase hex escapes and rejects unpaired surrogates")
+  @DisplayName("Simple string escaping enforces the 4-Rule Canonical Bijection and rejects unpaired surrogates")
   void testEscapeSimpleStringBody() {
-    assertEquals("bell\\u0007del\\u007fc1\\u0085bidi\\u202ebom\\ufeffls\\u2028ps\\u2029",
+    assertEquals("bell\\u0007del\\u007Fc1\\u0085bidi\\u202Ebom\\uFEFFls\\u2028ps\\u2029",
         StvnStringCharacterPolicy.escapeSimpleStringBody("bell\u0007del\u007fc1\u0085bidi\u202ebom\ufeffls\u2028ps\u2029"));
-    assertEquals("👨‍💻🚀", StvnStringCharacterPolicy.escapeSimpleStringBody("👨‍💻🚀"));
+    assertEquals("q\\\"bs\\\\lf\\ntab\\tslash/cr\\u000Dbs\\u0008ff\\u000C",
+        StvnStringCharacterPolicy.escapeSimpleStringBody("q\"bs\\lf\ntab\tslash/cr\rbs\bff\f"));
+    assertEquals("✓ 🛰️ 👨‍💻‌🚀", StvnStringCharacterPolicy.escapeSimpleStringBody("✓ 🛰️ 👨‍💻\u200C🚀"));
     assertThrows(IllegalArgumentException.class,
         () -> StvnStringCharacterPolicy.escapeSimpleStringBody("bad\uD83D"));
     assertThrows(IllegalArgumentException.class,

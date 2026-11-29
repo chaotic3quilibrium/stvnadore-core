@@ -1,0 +1,15 @@
+{
+  :meta {
+    #name "multi_element_include_isolated_path_errors"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E005 #MODULE_IMPORT_FAILED #ERROR 8 44 172 195 "Failed to read include file: ./missing_10b.stvn_di" )
+    ( #E005 #MODULE_IMPORT_FAILED #ERROR 8 68 196 230 "Invalid :include target './empty_directive_block_use.stvn': payload documents cannot be imported; target must be a definitions module (.stvn_d or .stvn_di)" )
+  ]
+}

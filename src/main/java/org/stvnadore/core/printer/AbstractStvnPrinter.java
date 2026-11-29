@@ -311,10 +311,7 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
         layout.appendSeparator();
         writeSchemaReferenceOrInline(constEntry.getValue().schema(), layout);
         layout.appendSeparator();
-        String constFenceTag = isRegexConstantIdentifier(constEntry.getKey())
-            ? StvnVocabulary.FENCE_TAG_REGEX
-            : StvnVocabulary.FENCE_TAG_RAW;
-        PatternPrinterDispatcher.dispatch(constEntry.getValue().value(), layout, options, constFenceTag, defs);
+        PatternPrinterDispatcher.dispatch(constEntry.getValue().value(), layout, options, StvnVocabulary.FENCE_TAG_RAW, defs);
       }
 
       for (var typeEntry : defs.nominalTypes().entrySet()) {
@@ -802,14 +799,14 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
           String kw = lb.kind() == BoundKind.INCLUSIVE
               ? StvnVocabulary.FACET_KW_MIN_INCL
               : StvnVocabulary.FACET_KW_MIN_EXCL;
-          facets.add(stringFacetEmitter(kw, lb.value(), StvnVocabulary.FENCE_TAG_RAW));
+          facets.add(stringFacetEmitter(kw, lb.value()));
         }
         if (s.upperBound().isPresent()) {
           var ub = s.upperBound().get();
           String kw = ub.kind() == BoundKind.INCLUSIVE
               ? StvnVocabulary.FACET_KW_MAX_INCL
               : StvnVocabulary.FACET_KW_MAX_EXCL;
-          facets.add(stringFacetEmitter(kw, ub.value(), StvnVocabulary.FENCE_TAG_RAW));
+          facets.add(stringFacetEmitter(kw, ub.value()));
         }
       }
       case StvnSchema.TimeEpochSchema te -> {
@@ -885,7 +882,7 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
         }
         if (s.rawRegexPattern().isPresent()) {
           String rx = s.rawRegexPattern().get();
-          facets.add(stringFacetEmitter(StvnVocabulary.FACET_KW_REGEX, rx, StvnVocabulary.FENCE_TAG_REGEX));
+          facets.add(stringFacetEmitter(StvnVocabulary.FACET_KW_REGEX, rx));
         }
       }
       default -> {
@@ -896,7 +893,7 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
     return facets;
   }
 
-  private static FacetEmitter stringFacetEmitter(String facetKeyword, String decodedValue, String baseFenceTag) {
+  private static FacetEmitter stringFacetEmitter(String facetKeyword, String decodedValue) {
     return new FacetEmitter() {
       @Override
       public void emit(LayoutWriter l) throws IOException {
@@ -904,7 +901,7 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
         l.appendSeparator();
         if (l instanceof PrettyLayoutWriter prettyLayout
             && PatternPrinterDispatcher.shouldEmitFencedPretty(decodedValue, false)) {
-          String safeTag = StvnLiteralParser.chooseSafeFenceTag(decodedValue, baseFenceTag);
+          String safeTag = StvnLiteralParser.chooseSafeFenceTag(decodedValue, StvnVocabulary.FENCE_TAG_RAW);
           prettyLayout.writeFencedString(decodedValue, safeTag, false);
         } else {
           l.writeSimpleString(decodedValue);
@@ -917,17 +914,6 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
             && PatternPrinterDispatcher.shouldEmitFencedPretty(decodedValue, false);
       }
     };
-  }
-
-  private static boolean isRegexConstantIdentifier(String constIdentifier) {
-    int slashIdx = constIdentifier.lastIndexOf('/');
-    String localName = slashIdx >= 0
-        ? constIdentifier.substring(slashIdx + 1)
-        : (constIdentifier.startsWith(StvnVocabulary.SIGIL_VALUE)
-            ? constIdentifier.substring(StvnVocabulary.SIGIL_VALUE.length())
-            : constIdentifier);
-    return localName.endsWith("_" + StvnVocabulary.FENCE_TAG_REGEX)
-        || localName.endsWith(StvnVocabulary.FENCE_TAG_REGEX);
   }
 
   private static StvnDefsCatalog mergeExplicitRootIntoCatalog(StvnDefsCatalog base, StvnSchema explicitSchema) {

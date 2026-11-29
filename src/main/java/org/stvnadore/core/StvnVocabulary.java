@@ -353,10 +353,13 @@ public final class StvnVocabulary {
   /** Canonical token for IEEE-754 negative zero literal ({@code -0.0}). */
   public static final String LITERAL_NEG_ZERO = "-0.0";
 
-  /** Canonical Rule STR-04 fence tag for general verbatim strings ({@code RAW}). */
+  /** Universal canonical Rule STR-04 fence tag emitted by all Operation 2 and CAS serializers ({@code RAW}). */
   public static final String FENCE_TAG_RAW = "RAW";
 
-  /** Canonical Rule STR-04 fence tag for regular-expression strings ({@code REGEX}). */
+  /**
+   * Conventional authored Rule STR-04 fence tag for Pass 1 / Operation 1 regular-expression source literals
+   * ({@code REGEX}); Operation 2 and CAS serializers universally emit {@link #FENCE_TAG_RAW}.
+   */
   public static final String FENCE_TAG_REGEX = "REGEX";
 
   // ============================================================================

@@ -9,6 +9,6 @@
   }
   :type :ErrorContract
   :body [
-    ( #E005 #DUPLICATE_TYPE_DEFINITION #ERROR 13 7 252 276 "Duplicate module import detected for path: ./module_raw_a.stvn_di" )
+    ( #E005 #DUPLICATE_MODULE_IMPORT #ERROR 13 7 252 276 "Duplicate module import detected for path: ./module_raw_a.stvn_di" )
   ]
 }
