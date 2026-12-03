@@ -1,0 +1,80 @@
+{
+  :meta {
+    #name "vop_nominal_const_discipline_and_bootstrap"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":SafeTimeout" ( "{#ms #minIncl 100 #maxExcl 86400000}:TimeEpoch" ":SafeTimeout" ( #TRUE #TRUE ) ) ]
+      [ ":BoundedExact" ( "{#exact #minIncl 0.01}:Float" ":BoundedExact" ( #TRUE #TRUE ) ) ]
+      [ ":OffsetStamp" ( "{#offset}:DateTime" ":OffsetStamp" ( #TRUE #TRUE ) ) ]
+      [ ":RunState" ( ":Enum[#BOOT #READY #ACTIVE #DRAIN]" ":RunState" ( #TRUE #TRUE ) ) ]
+      [ ":LiveState" ( "{#filterIncl[#READY #ACTIVE]}:RunState" ":LiveState" ( #TRUE #TRUE ) ) ]
+      [ ":ServiceHost" ( "{#minSize 2 #equatable #F #comparable #F #regex \"^[a-z0-9.-]+$\"}:String" ":ServiceHost" ( #FALSE #FALSE ) ) ]
+      [ ":Port" ( "{#unsigned #size 16 #minIncl 1}:Int" ":Port" ( #TRUE #TRUE ) ) ]
+      [ ":EndpointTuple" ( ":Tuple(:ServiceHost :Port :Int)" ":EndpointTuple" ( #FALSE #FALSE ) ) ]
+      [ ":PortSeq" ( ":Seq(:Port)" ":PortSeq" ( #TRUE #TRUE ) ) ]
+      [ ":PortSet" ( ":Set(:Port)" ":PortSet" ( #TRUE #FALSE ) ) ]
+      [ ":RouteMap" ( ":Map(:String :Port)" ":RouteMap" ( #TRUE #FALSE ) ) ]
+      [ ":OptPort" ( ":Option(:Port)" ":OptPort" ( #TRUE #TRUE ) ) ]
+      [ ":PortOrLabel" ( ":Either(:String :Port)" ":PortOrLabel" ( #TRUE #TRUE ) ) ]
+      [ ":TimeoutMs" ( "{#ms #minIncl 0 #maxExcl 86400000}:TimeEpoch" ":TimeoutMs" ( #TRUE #TRUE ) ) ]
+      [ ":ChoicePortOrTimeout" ( ":Union(:Port :TimeoutMs)" ":ChoicePortOrTimeout" ( #TRUE #TRUE ) ) ]
+      [ ":SafeOpticalWindow" ( "{#ms #minIncl 50}:TimeEpoch" ":SafeOpticalWindow" ( #TRUE #TRUE ) ) ]
+      [ ":VopDisciplinePayload" ( ":Tuple(:Boolean :Int :Float :String :SafeTimeout :BoundedExact :OffsetStamp :LiveState :EndpointTuple :PortSeq :PortSet :RouteMap :OptPort :PortOrLabel :ChoicePortOrTimeout :ChoicePortOrTimeout :org/stvnadore/prelude/UuidLowerCase :SafeOpticalWindow)" ":VopDisciplinePayload" ( #FALSE #FALSE ) ) ]
+      [ ":Ticks64" ( "{#size 64}:Int" ":Ticks64" ( #TRUE #TRUE ) ) ]
+      [ ":EpochMs" ( "{#ms}:TimeEpoch" ":EpochMs" ( #TRUE #TRUE ) ) ]
+      [ ":ExactDec" ( "{#exact}:Float" ":ExactDec" ( #TRUE #TRUE ) ) ]
+      [ ":subsea/optics/OpticalWindowMs" ( "{#ms #minIncl 0}:TimeEpoch" ":subsea/optics/OpticalWindowMs" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:Boolean :Int :Float :String :SafeTimeout :BoundedExact :OffsetStamp :LiveState :EndpointTuple :PortSeq :PortSet :RouteMap :OptPort :PortOrLabel :ChoicePortOrTimeout :ChoicePortOrTimeout :org/stvnadore/prelude/UuidLowerCase :SafeOpticalWindow)" ":VopDisciplinePayload" ( #FALSE #FALSE ) ) ]
+    }
+    #14 [
+      #1 #FALSE
+      #2 ( 2 32 #FALSE )
+      #3 1.5
+      #5 "^[a-z0-9.-]+$"
+      #6 #3 2500
+      #4 ( 3.14 16777216 )
+      #7 #1 "2026-01-01T00:00:00Z"
+      #8 ( "#ACTIVE" 2 )
+      #14 [
+        #5 "telemetry.local"
+        #2 ( 8080 16 #TRUE )
+        #2 ( 4 32 #FALSE )
+      ]
+      #15 [
+        #2 ( 8080 16 #TRUE )
+        #2 ( 8443 16 #TRUE )
+      ]
+      #16 [
+        #2 ( 8080 16 #TRUE )
+      ]
+      #17 ( #FALSE [
+        (
+          #5 "https"
+          #2 ( 8080 16 #TRUE )
+        )
+      ] )
+      #9 ( #SOME
+        #2 ( 8080 16 #TRUE )
+      )
+      #12 ( #RIGHT
+        #2 ( 8080 16 #TRUE )
+      )
+      #13 ( 1
+        #2 ( 8080 16 #TRUE )
+      )
+      #13 ( 1
+        #2 ( 8080 16 #TRUE )
+      )
+      #5 "550e8400-e29b-41d4-a716-446655440000"
+      #6 #3 120
+    ]
+  )
+}

@@ -32,7 +32,6 @@
     :TrapOverrideImplicitSetMinSize { #minSize 1 } :ImplicitSet
     :ImplicitMap :Map( :String :Int )
     :TrapOverrideImplicitMapMaxSize { #maxSize 32 } :ImplicitMap
-    #TRAP_CONST_STR { #maxSize 64 } :ImplicitString "hello"
     :InlineHolder :Tuple( { #maxSize 64 } :ImplicitString :Int )
   }
   :type :TrapOverrideImplicitStringMaxSize

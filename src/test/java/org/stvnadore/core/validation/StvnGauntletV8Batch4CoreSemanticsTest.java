@@ -629,11 +629,12 @@ class StvnGauntletV8Batch4CoreSemanticsTest {
           :defs {
             #CONST_PING :Int #CONST_PONG
             #CONST_PONG :Int #CONST_PING
-            #TUP_POISON :Tuple(:Int :Int) ( 1 #CONST_PING )
+            :IntPair :Tuple(:Int :Int)
+            #TUP_POISON :IntPair ( 1 #CONST_PING )
             :BoundedFirst { #minIncl #CONST_PING } :Int
             :BoundedSecond { #minIncl #CONST_PING } :Int
           }
-          :type :Tuple(:BoundedFirst :BoundedSecond :Tuple(:Int :Int))
+          :type :Tuple(:BoundedFirst :BoundedSecond :IntPair)
           :body ( "suspended-first" "suspended-second" #TUP_POISON )
         }
         """;

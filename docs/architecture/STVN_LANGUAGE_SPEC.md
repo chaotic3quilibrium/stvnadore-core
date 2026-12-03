@@ -724,37 +724,59 @@ A `:defs` block **MAY** bind immutable compile-time constant values to identifie
 ```antlr4
 defsEntry          : KW_DEFS LBRACE defsElement* RBRACE ;
 defsElement        : includeStmt | packageEnclosure | useStmt | typeDefinition | constantDefinition ;
-typeDefinition     : typeDefTarget metadataMap? schemaType ;
-constantDefinition : valueKeyword metadataMap? schemaType value ;
+typeDefinition     : typeDefTarget schemaType ;
+constantDefinition : valueKeyword schemaType value ;
 ```
 
 #### 3.8.0 Empty Definition Block Invariant
 
 Definitions schemas (`.stvn_d`, `.stvn_di`, `.stvn_bd`, or any compilation unit declaring `#kind #DEFS` or `#kind #DEFS_INCLUDE`) must include a non-empty `:defs { ... }` section. Omitting the `:defs` section entirely emits fatal diagnostic `ERR_DOCUMENT_KIND_MISMATCH` (`E031`) pinned strictly to the root opening brace `{`. Empty definition blocks (`:defs {}`) are prohibited and emit diagnostic `ERR_EMPTY_DEFS_BLOCK` (`E002`) pinned strictly to the `{}` tokens with a non-zero text span. In payload documents (`.stvn`, `.stvn_i`), `:defs` is optional, and empty `:defs {}` is rejected with `ERR_EMPTY_DEFS_BLOCK` (`E002`) without short-circuiting Pass 3 `:body` lowering when `:type` and `:body` are present and `:type` resolves to a valid schema.
 
-#### 3.8.2 Semantics & Substitution Rules
+#### 3.8.2 Semantics, Law 2 Nominal Schema Discipline & Substitution Rules
 
-1. **Declaration:** A constant definition **MUST** declare a value keyword (`#`), an optional metadata constraint block, a target schema type, and a trailing literal payload:
+1. **Declaration & Law 2 Nominal `#CONST` Schema Discipline (`E008` / `ERR_INLINE_CONST_SCHEMA_PROHIBITED`):** A constant definition **MUST** declare a value keyword (`#`), a target `schemaType`, and a trailing `value` payload. Under **Law 2**, the `schemaType` of a `constantDefinition` **MUST** be **either** (a) an unadorned named nominal `:Type` reference (`typeKeyword` — local `:Port`, packaged `:net/Port`, `:use` alias, or Standard Prelude type) with zero inline `{ ... }` metadata block, **or** (b) one of the four unadorned literal-backed scalar primitives (`:Boolean`, `:Int`, `:Float`, or `:String`) with zero inline `{ ... }` metadata block:
    ```stvn
    :defs {
-     #MAX_RETRY  { #unsigned #size 8 } :Int 3
-     #API_HOST   { #regex "^[a-z.]+$" } :String "api.internal.net"
-     #EMPTY_MASK :Seq( { #unsigned #size 8 } :Int ) [ 0 0 0 0 ]
+     :RetryCount { #unsigned #size 8 } :Int
+     :ApiHost    { #regex "^[a-z.]+$" } :String
+     :ByteElem   { #unsigned #size 8 } :Int
+     :ByteMask   :Seq( :ByteElem )
+
+     #MAX_RETRY   :RetryCount 3
+     #API_HOST    :ApiHost "api.internal.net"
+     #EMPTY_MASK  :ByteMask [ 0 0 0 0 ]
+     #RAW_TIMEOUT :Int 30
    }
    ```
-2. **Payload Substitution:** Referencing the value keyword (e.g., `#MAX_RETRY`) within the document `:body` or within another constant expression in `:defs` instructs the compiler to perform deterministic compile-time value substitution:
+   Attaching any non-empty `{ ... }` metadata block directly to a `#CONST` declaration (`#X { ... } :Int 0` or `#X { ... } :Port 80`) or specifying an inline `:TimeEpoch`, `:DateTime`, `:Enum`, product (`:Tuple`), collection (`:Seq`, `:Set`, `:Map`), or sum (`:Option`, `:Either`, `:Union`) constructor directly on `#CONST` is **PROHIBITED** and emits strictly one `ERR_INLINE_CONST_SCHEMA_PROHIBITED` (`E008`) diagnostic pinned to `[schemaType.startOffset, schemaType.endOffset)`, poisoning the constant sentinel so downstream `#CONST`, metadata facet, and `:body` references emit zero secondary cascades. Empty `{}` metadata blocks (`#BAD {} :Int 0`) retain `ERR_EMPTY_METADATA_BLOCK` (`E003`) precedence, and constant cycles retain `ERR_CIRCULAR_TYPE` (`E007`) precedence.
+   ```stvn
+   {
+     // INVALID: Inline metadata and non-nominal constructors on #CONST emit E008 (ERR_INLINE_CONST_SCHEMA_PROHIBITED)
+     :defs {
+       #BAD_COIL { #unsigned #size 16 } :Int 500
+       #BAD_PAIR :Tuple( :Int :Int ) ( 1 2 )
+     }
+     :type :Int
+     :body 0
+   }
+   ```
+2. **Payload Substitution & Law 1 Brand Equality:** Referencing a constant keyword (e.g., `#MAX_RETRY`) within `:body` or within another constant expression in `:defs` performs deterministic compile-time value substitution subject to symmetric nominal brand equality ($\text{Brand}(S_C) == \text{Brand}(S_{\text{target}})$, § 9.1):
    ```stvn
    :defs {
-     #MAX_RETRY  { #unsigned #size 8 } :Int 3
-     #API_HOST   { #regex "^[a-z.]+$" } :String "api.internal.net"
+     :RetryCount { #unsigned #size 8 } :Int
+     :ApiHost    { #regex "^[a-z.]+$" } :String
+
+     #MAX_RETRY  :RetryCount 3
+     #API_HOST   :ApiHost "api.internal.net"
+     #RAW_TAG    :String "v2"
    }
-   :type :Tuple( { #unsigned #size 8 } :Int :String )
-   :body ( #MAX_RETRY #API_HOST )
-   // Lowers to: ( 3 "api.internal.net" )
+   :type :Tuple( :RetryCount :ApiHost :String )
+   :body ( #MAX_RETRY #API_HOST #RAW_TAG )
+   // Lowers to: ( 3 "api.internal.net" "v2" )
    ```
 3. **Lexical Isolation:** Nominal type identifiers (`:`) **MUST NOT** appear in value positions. Value keywords (`#`) **MUST NOT** appear as nominal type declarations.
 4. **Bit-Width Range Validation:** Integer literals assigned to sized integer types `{ #unsigned #size n } :Int` or `{ #size n } :Int` must not exceed declared capacity bounds ($0 \le V \le 2^n - 1$ for unsigned, $-2^{n-1} \le V \le 2^{n-1} - 1$ for signed). Out-of-bounds assignments trigger `ERR_INTEGER_OVERFLOW` before IR lowering.
-5. **Type Soundness & Nominal Schema Attribution:** The assigned `value` payload **MUST** conform to the specified `schemaType` and all associated metadata constraints during `:defs` validation. When a `#CONST` declaration references a nominal `:TypeName` (`#TRAP_EXCLUDED_CONST :FinalizableState #CREATED`), Pass 2 preserves `:TypeName` (`schema.aliasName()`) on the governing schema so constraint and type-mismatch diagnostics attribute the violation to the governed nominal `:TypeName` (`':FinalizableState'`), falling back to the `#CONST` identifier only when the constant declares an anonymous inline schema (`#RESTRICTED_PORT { #minIncl 1024 } :Int 80`).
+5. **Type Soundness & Nominal Schema Attribution:** The assigned `value` payload **MUST** conform to the specified `schemaType` and all associated metadata constraints during `:defs` validation. When a `#CONST` declaration references a nominal `:TypeName` (`#TRAP_EXCLUDED_CONST :FinalizableState #CREATED`), Pass 2 preserves `:TypeName` (`schema.aliasName()`) on the governing schema so constraint and type-mismatch diagnostics attribute the violation to the governed nominal `:TypeName` (`':FinalizableState'`), falling back to the `#CONST` identifier only when the constant declares an unadorned literal primitive (`#BAD_STR :String 80`).
 6. **Symmetric Constant Cycle & Stem Rejection (`E007`):** Constant definitions MUST form a strict Directed Acyclic Graph (DAG) across both assigned `value` expressions and `#CONST`-referenced `metadataMap` facets. Whenever a direct, mutual (`#CONST_PING <-> #CONST_PONG`), or multi-hop (`#A -> #B -> #C -> #A`) constant dependency cycle occurs, Pass 2 **MUST** emit `ERR_CIRCULAR_TYPE` (`E007`) symmetrically once on **every** participating `#CONST` declaration (pinned to its `constantDefinition` span with its rotated cycle trace) and on any direct `#STEM_CONST` constant alias referencing a circular constant, registering each as a poisoned constant sentinel so downstream `#CONST` and `:body` sites emit zero secondary `E028` (`ERR_TYPE_MISMATCH`) cascades.
 
 ---
@@ -767,7 +789,7 @@ Authors can organize definitions into explicit namespace packages and import sym
 :defs {
   :package :org/example/network {
     :Port { #unsigned #size 16 } :Int
-    #DEFAULT_PORT { #unsigned #size 16 } :Int 8080
+    #DEFAULT_PORT :Port 8080
   }
   :package :org/example/service {
     :use [ :org/example/network { #strip } ]
@@ -956,9 +978,9 @@ The compiler strictly enforces the following attachment rules during schema reso
    // INVALID: Filter applied directly to inline enum constructor
    :BadSubset { #filterIncl [ #A ] } :Enum [ #A #B ] // Compile Error
    ```
-3. **Constant Definition Prohibition:** Filter facets must not attach to constant definitions.
+3. **Constant Definition Prohibition:** Filter facets (like all non-empty inline `{ ... }` metadata blocks under § 3.8.2 Law 2) must not attach to constant definitions and emit `ERR_INLINE_CONST_SCHEMA_PROHIBITED` (`E008`) pinned to the constant's `schemaType`.
    ```stvn
-   // INVALID: Filter applied to constant definition
+   // INVALID: Filter applied to constant definition emits E008 (ERR_INLINE_CONST_SCHEMA_PROHIBITED)
    #BAD_CONST { #filterIncl [ #Active ] } :Status #Active // Compile Error
    ```
 4. **Non-Enum Prohibition:** Filter facets must not attach to scalar types, collections, or composite product types.
@@ -1613,6 +1635,10 @@ $$\text{Tier 1: Definition} \longrightarrow \text{Tier 2: Trait} \longrightarrow
 * Continuous lower bounds `#minIncl` and `#minExcl` are mutually exclusive.
 * Continuous upper bounds `#maxIncl` and `#maxExcl` are mutually exclusive.
 5. **Tautological Default & Nominal-Parent Override Purging (`W003`):** Re-declaring an intrinsic root default (`#size 32` on `:Int`, `#size 64` on continuous `:Float`, `#minSize 0`, `#maxSize 16777216`, `#preserveIndent #FALSE` on root `:String`, natural integer bit-width bounds, or default `#equatable` / `#comparable` traits) or re-declaring an overridable Tier 2–Tier 4 facet (`#equatable`, `#comparable`, `#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`, `#preserveIndent`, `#regex`, or `#filterIncl` matching all parent active variants) identical to the effective constraint of a nominal ancestor emits non-blocking warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) pinned to the offending `MetadataEntry` and purges the redundant override from the lowered IR (§ 9.2).
+6. **Constant-Referenced Metadata Facet Bootstrap & Derived Nominal Lineage Rule:** When a metadata facet entry references a `#CONST` (`facetConstRef`):
+   * **Unadorned Primitive Bootstrap:** Unadorned `:Boolean`, `:Int`, `:Float`, and `:String` `#CONST`s are permitted on any structurally compatible metadata facet (`#size`, `#minSize`, `#maxSize`, `#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`, `#regex`, `#equatable`, `#comparable`, `#preserveIndent`), enabling zero-brand bootstrapping (such as `#UUID_LOWER_CASE_REGEX :String` in `prelude.stvn_core.stvn_d`).
+   * **Root Schema & Non-Interval Facet Compatibility:** On root `{ ... } :Base` schema constructors and non-interval facets (`#size`, `#minSize`, `#maxSize`, `#regex`, `#equatable`, `#comparable`, `#preserveIndent`), nominal scalar or temporal `#CONST`s whose underlying value domain (and `:TimeEpoch` scale or `:DateTime` mode) conforms to the facet parameter kind are permitted so arbitrary-precision bounds (`:Ticks64`, `:EpochMs`, `:ExactDec`) can bootstrap root nominal types.
+   * **Derived Nominal Interval Lineage Guard (`E027`):** On derived nominal interval bounds (`:Child { #minIncl #X #maxExcl #Y } :Parent`), any branded `#CONST` (`schema.aliasName().isPresent()`) MUST belong to the canonical FQNI ancestor lineage of `:Parent` (resolving transparently across `:package` namespaces, `:use` lexical aliases, and `:include` modules); referencing a `#CONST` from a disjoint nominal brand (such as `#PORT :Port` in `:SafeTimeout { #minIncl #PORT } :TimeoutMs`) emits `ERR_INCOMPATIBLE_NOMINAL_TYPE` (`E027`) pinned strictly to the `#CONST` token.
 
 ### 6.2 Trait Capability Matrix
 
@@ -1724,6 +1750,8 @@ All compiler and PSI diagnostics must pin their text spans strictly to the exact
 - Module `:include` per-element failure diagnostics (`E005` `MODULE_IMPORT_FAILED`, `E005` `DUPLICATE_MODULE_IMPORT`, `E006` `NAMESPACE_COLLISION`, `E007` `CYCLIC_MODULE_INCLUDE`, and `E034` `ERR_LEGACY_FILE_EXTENSION_PURGED`) pin strictly to the offending `includeElement` path string literal (`[includeElement.startOffset, includeElement.endOffset)`), leaving `:include`, `[`, `]`, and valid sibling path literals with zero diagnostics (while keeping `ERR_INCLUDES_PROHIBITED_IN_FLAT_DOCUMENT` pinned to `includeStmt` in hermetic documents). Scoped `:use` import/collision diagnostics pin strictly to the offending later `useElement`, `useMapAlias`, or `useMapAlias` RHS token—never underlining `[0, EOF)`.
 - Prohibited string `#size` pins strictly to `#size <val>`.
 - Missing temporal facet pins strictly to the type keyword token.
+- Prohibited inline `#CONST` schema or metadata block (`E008` / `ERR_INLINE_CONST_SCHEMA_PROHIBITED`, § 3.8.2 Law 2) pins strictly to the offending `constantDefinition.schemaType()` slice (`[schemaType.startOffset, schemaType.endOffset)`).
+- Symmetric nominal brand mismatch on a `#CONST` reference (`E027` / `ERR_INCOMPATIBLE_NOMINAL_TYPE`, § 9.1 Law 1 and § 6.1 Rule 6) pins strictly to the offending `#CONST` `valueKeyword` or `facetConstRef` token (`[tok.startOffset, tok.endOffset)`).
 - Valid sibling elements and parent delimiters maintain zero error diagnostics.
 
 #### 7.3.1 Document Bootstrap Clause Blame Pinning
@@ -1781,8 +1809,8 @@ STVN decoders support implicit tagging for sum types when the payload value is u
 ### 8.1 Inference Rules (Rule A through Rule J)
 
 * **Rule A (Implied Option `#Some`):** For schema `:Option( T )`, an untagged value matching type `T` is automatically parsed as `#Some value`.
-* **Rule B (Implied Either `#Right`):** For schema `:Either( L R )`, an untagged value matching type `R` is automatically parsed as `#Right value` if and only if `L` and `R` have non-intersecting value domains and distinct nominal identities. If `L` and `R` share identical nominal types or intersecting domains, implicit inference is disabled; untagged values trigger `ERR_AMBIGUOUS_SUM_INFERENCE` (`MalformedPayloadException`).
-* **Rule C (Implied Union Branch):** For schema `:Union( T1 T2 ... Tn )`, an untagged value matching the distinct structural domain of exactly one branch `Tk` is automatically parsed as `#k value`. If the untagged value matches more than one candidate branch, implicit inference is disabled; untagged values trigger `ERR_AMBIGUOUS_SUM_INFERENCE` (`StvnCollectionCollisionException`).
+* **Rule B (Implied Either `#Right`):** For schema `:Either( L R )`, an untagged value matching type `R` is automatically parsed as `#Right value` if and only if `L` and `R` have non-intersecting value domains and distinct nominal identities. If `L` and `R` share identical nominal types or intersecting domains, implicit inference is disabled; untagged values trigger `ERR_AMBIGUOUS_SUM_INFERENCE` (`MalformedPayloadException`). When the untagged operand is a `#CONST` reference, branch probing enforces Law 1 symmetric brand equality (§ 9.1); if all branches fail and a structurally compatible branch fails due to Law 1 nominal brand mismatch, the compiler surfaces `ERR_INCOMPATIBLE_NOMINAL_TYPE` (`E027`) pinned to the `#CONST` token rather than generic `E028`.
+* **Rule C (Implied Union Branch):** For schema `:Union( T1 T2 ... Tn )`, an untagged value matching the distinct structural or nominal domain of exactly one branch `Tk` is automatically parsed as `#k value` (for example, `#DEF_PORT :Port` uniquely selects `:Port` in `:Union( :Port :TimeoutMs )`). If the untagged value matches more than one candidate branch, implicit inference is disabled and triggers `ERR_AMBIGUOUS_SUM_INFERENCE` (`StvnCollectionCollisionException`); if an untagged `#CONST` (`#RAW_INT :Int`) matches zero branches because candidate nominal branches reject its brand under Law 1 (§ 9.1), the compiler emits `ERR_INCOMPATIBLE_NOMINAL_TYPE` (`E027`) pinned strictly to the `#CONST` token.
 * **Rule D (Ambiguity Resolution):** If an untagged value is structurally valid as both an explicit variant tag (e.g., enum or constant value token `#None`, `#Right`, etc.) and an inner scalar type `T`, explicit tagging is **mandatory**.
 * **Rule E (Asymmetric Non-Inferability):** The tags `#Left` and `#None` **must never be inferred**.
   * Untagged values matching type `L` in an `:Either( L R )` schema trigger a fatal type error (`MalformedPayloadException`).
@@ -1905,7 +1933,13 @@ When comparing schemas or evaluating structural equality (`isSameSchemaNodeRecur
 
 1. **Recursive Unwrapping Prohibited:** Compilers must not unwrap nominal definitions down to primitive scalars during AST or PSI unification.
 2. **FQNI Equality:** Two nominal types match if and only if their Fully Qualified Nominal Identifiers (FQNIs) match identically.
-3. **Incompatible Unification & Recursive `#CONST` Enforcement:** Unifying distinct nominal types (`:UserId` vs `:AccountId`) — whether on direct `#CONST` assignments or on branded elements nested inside anonymous composite `#CONST` values (`:Tuple`, `:Seq`, `:Set`, `:Map`, `:Option`, `:Either`, `:Union`) — triggers compile-time diagnostic `ERR_INCOMPATIBLE_NOMINAL_TYPE` (`E027`).
+3. **Law 1 — Symmetric Nominal Brand Partition on `#CONST` Value References (`E027` / `ERR_INCOMPATIBLE_NOMINAL_TYPE`):** Whenever a constant `#C` with lowered schema $S_C$ is referenced in any value slot (`:body` payload or another `#CONST` RHS — top-level or nested inside `:Tuple`, `:Seq`, `:Set`, `:Map` keys/values, `:Option`, `:Either`, or `:Union`) governed by target schema $S_{\text{target}}$, Pass 2 and Pass 3 enforce exact symmetric brand equality:
+   $$\text{Brand}(S_C) == \text{Brand}(S_{\text{target}})$$
+   where $\text{Brand}(S) = S.\text{aliasName}() \in \{\text{Optional.empty}()\} \cup \{\text{Optional.of}(\text{FQNI})\}$. Consequently:
+   * **Unbranded `#CONST` $\rightarrow$ Branded Target (`#RAW_KA :Int` into `:FlatTopSolenoidKa`):** Rejected with `ERR_INCOMPATIBLE_NOMINAL_TYPE` (`E027`). Raw literals (`500`) remain valid inhabitants of `:FlatTopSolenoidKa` when satisfying its constraints, whereas unbranded `#CONST` bindings cannot bypass nominal brand boundaries.
+   * **Branded `#CONST` $\rightarrow$ Unbranded Target (`#PORT :Port` into `:Int`):** Rejected with `ERR_INCOMPATIBLE_NOMINAL_TYPE` (`E027`).
+   * **Distinct Nominal Brands (`#PORT_A :PrimaryPort` into `:FallbackPort`, or parent `:CoilKa` into child `:FlatTopSolenoidKa`):** Rejected with `ERR_INCOMPATIBLE_NOMINAL_TYPE` (`E027`).
+   * **Matching Brand or Both Unbranded (`:Port == :Port` including `:use` lexical aliases to the same canonical FQNI, or `:Int == :Int`):** Permitted, followed by domain/capacity constraint verification (`E009` / `E012`).
 
 ### 9.1.1 The Anti-Subtyping & Total Nominal Override Principle
 

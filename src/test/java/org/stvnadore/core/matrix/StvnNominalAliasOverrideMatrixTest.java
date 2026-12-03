@@ -164,18 +164,18 @@ public class StvnNominalAliasOverrideMatrixTest {
           :defs {
             :ParentType { %s } %s
             :ChildType { %s } :ParentType
-            #CHILD_CONST { %s } :ParentType %s
+            :GrandChildType { %s } :ParentType
             :InlineHolder :Tuple( { %s } :ParentType )
           }
           :type :ChildType
           :body %s
         }
-        """.formatted(parentFacet, baseType, childFacet, childFacet, sampleBody, childFacet, sampleBody);
+        """.formatted(parentFacet, baseType, childFacet, childFacet, childFacet, sampleBody);
 
     var result = StvnCompiler.compileToResult(source, null, StvnParserConfig.DEFAULT);
 
     assertTrue(result.hasErrors());
-    assertEquals(3, result.diagnostics().size(), () -> "Expected 3 E040 diagnostics (nominal, #CONST, inline) and 0 :body cascade diagnostics, got: " + result.diagnostics());
+    assertEquals(3, result.diagnostics().size(), () -> "Expected 3 E040 diagnostics (nominal derivations + inline) and 0 :body cascade diagnostics, got: " + result.diagnostics());
 
     for (StvnDiagnostic d : result.diagnostics()) {
       assertEquals(DiagnosticBag.ERR_NON_OVERRIDABLE_FACET, d.errorCode().orElse(null));
@@ -369,8 +369,9 @@ public class StvnNominalAliasOverrideMatrixTest {
               :Seq(:Option({ #unsigned #size 16 } :ServicePort))
               :Map(:String :Either(:Boolean { #unsigned #size 8 } :LeafPort))
             )
-            #FORWARD_PORT { #unsigned #size 16 } :ServicePort 8080
-            #DEFAULT_PORT { #unsigned #size 16 #minIncl 1 } :ServicePort 8080
+            :ForwardPortAlias { #unsigned #size 16 } :ServicePort
+            :DefaultPortAlias { #unsigned #size 16 #minIncl 1 } :ServicePort
+            #DEFAULT_PORT :LeafPort 8080
           }
           :type :LeafPort
           :body #DEFAULT_PORT
@@ -387,19 +388,19 @@ public class StvnNominalAliasOverrideMatrixTest {
         .filter(d -> DiagnosticBag.WARN_REDUNDANT_METADATA_FACET.equals(d.symbolicId().orElse(null)))
         .toList();
 
-    assertEquals(13, e040s.size(), () -> "Expected 13 E040 diagnostics across forward ref, 3-hop chain, depth-3+ composite slots, and #CONST definitions, got: " + result.diagnostics());
-    assertEquals(1, w003s.size(), () -> "Expected 1 W003 warning (#DEFAULT_PORT #minIncl 1), got: " + result.diagnostics());
+    assertEquals(13, e040s.size(), () -> "Expected 13 E040 diagnostics across forward ref, 3-hop chain, depth-3+ composite slots, and derived aliases, got: " + result.diagnostics());
+    assertEquals(1, w003s.size(), () -> "Expected 1 W003 warning (:DefaultPortAlias #minIncl 1), got: " + result.diagnostics());
     assertEquals(14, result.diagnostics().size(), () -> "Must not emit secondary :body cascade diagnostics when :type is poisoned, got: " + result.diagnostics());
 
-    // Verify exact individual facet coordinate pinning on #DEFAULT_PORT (line 12)
+    // Verify exact individual facet coordinate pinning on :DefaultPortAlias (line 12)
     List<StvnDiagnostic> line12E040s = e040s.stream()
         .filter(d -> d.line() == 12)
         .toList();
-    assertEquals(2, line12E040s.size(), "Line 12 (#DEFAULT_PORT) must emit 2 individual E040 diagnostics");
+    assertEquals(2, line12E040s.size(), "Line 12 (:DefaultPortAlias) must emit 2 individual E040 diagnostics");
     assertEquals("#unsigned", source.substring(line12E040s.get(0).startOffset(), line12E040s.get(0).endOffset()));
     assertEquals("#size 16", source.substring(line12E040s.get(1).startOffset(), line12E040s.get(1).endOffset()));
 
-    // Verify W003 coordinate on #DEFAULT_PORT (line 12)
+    // Verify W003 coordinate on :DefaultPortAlias (line 12)
     StvnDiagnostic w003 = w003s.get(0);
     assertEquals(12, w003.line());
     assertEquals("#minIncl 1", source.substring(w003.startOffset(), w003.endOffset()));

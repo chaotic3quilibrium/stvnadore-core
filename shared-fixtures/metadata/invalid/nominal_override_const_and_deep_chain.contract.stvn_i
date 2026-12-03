@@ -18,10 +18,8 @@
     ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 14 32 448 456 "Constraint violation (:DeepCompositeOverride): non-overridable definition facet '#size' is already established by ancestor :ServicePort and cannot be re-specified" )
     ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 15 39 512 521 "Constraint violation (:DeepCompositeOverride): non-overridable definition facet '#unsigned' is already established by ancestor :LeafPort and cannot be re-specified" )
     ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 15 49 522 529 "Constraint violation (:DeepCompositeOverride): non-overridable definition facet '#size' is already established by ancestor :LeafPort and cannot be re-specified" )
-    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 17 21 570 579 "Constraint violation (#FORWARD_PORT): non-overridable definition facet '#unsigned' is already established by ancestor :ServicePort and cannot be re-specified" )
-    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 17 31 580 588 "Constraint violation (#FORWARD_PORT): non-overridable definition facet '#size' is already established by ancestor :ServicePort and cannot be re-specified" )
-    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 18 21 629 638 "Constraint violation (#DEFAULT_PORT): non-overridable definition facet '#unsigned' is already established by ancestor :ServicePort and cannot be re-specified" )
-    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 18 31 639 647 "Constraint violation (#DEFAULT_PORT): non-overridable definition facet '#size' is already established by ancestor :ServicePort and cannot be re-specified" )
-    ( #W003 #WARN_REDUNDANT_METADATA_FACET #WARNING 18 40 648 658 "Constraint violation (#DEFAULT_PORT): facet '#minIncl 1' is redundant; ancestor ':ServicePort' already establishes '#minIncl 1'" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 17 23 572 581 "Constraint violation (:RedeclaredPort): non-overridable definition facet '#unsigned' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 17 33 582 590 "Constraint violation (:RedeclaredPort): non-overridable definition facet '#size' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #W003 #WARN_REDUNDANT_METADATA_FACET #WARNING 17 42 591 601 "Constraint violation (:RedeclaredPort): facet '#minIncl 1' is redundant; ancestor ':ServicePort' already establishes '#minIncl 1'" )
   ]
 }

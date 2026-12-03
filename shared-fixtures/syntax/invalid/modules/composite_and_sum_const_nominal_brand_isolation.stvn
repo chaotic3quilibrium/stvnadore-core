@@ -24,13 +24,15 @@
       }
     ]
 
-    #ATTITUDE_SEQ :Seq(:AttitudeThrust) [ 12500 ]
+    :AttitudeSeq :Seq(:AttitudeThrust)
+    :ThrusterSeq :Seq(:ThrustMillinewtons)
+    #ATTITUDE_SEQ :AttitudeSeq [ 12500 ]
 
     :CompositeBrandMatrix :Tuple(
       :Option(:ThrustMillinewtons)
       :Either(:String :ThrustMillinewtons)
       :Union(:ThrustMillinewtons :String)
-      :Seq(:ThrustMillinewtons)
+      :ThrusterSeq
       :Int
     )
   }

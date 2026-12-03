@@ -5,11 +5,12 @@
     #kind #BODY
   }
   :defs {
+    :SafePressureKpa { #unsigned #size 16 } :Int
     :cooling/manifold/FlowTargetLpm { #unsigned #size 16 #maxExcl 5000 } :Int
     :ZoneFlowMap :Map(:String :cooling/manifold/FlowTargetLpm)
     :cooling/manifold/CoolantValveMode :Enum[#CLOSED #THROTTLED #OPEN]
     :cooling/manifold/ManifoldTempC { #size 16 #minIncl -60 #maxExcl 150 } :Int
-    :ManifoldReport :Tuple(:cooling/manifold/CoolantValveMode :cooling/manifold/ManifoldTempC :Int :Boolean :ZoneFlowMap)
+    :ManifoldReport :Tuple(:cooling/manifold/CoolantValveMode :cooling/manifold/ManifoldTempC :SafePressureKpa :Boolean :ZoneFlowMap)
   }
   :type :ManifoldReport
   :body (

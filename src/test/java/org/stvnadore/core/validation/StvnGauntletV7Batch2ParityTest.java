@@ -580,7 +580,7 @@ class StvnGauntletV7Batch2ParityTest {
   }
 
   @Test
-  @DisplayName("TC-GV7-D02: Anonymous inline #CONST schema continues to interpolate #CONST_NAME fallback label")
+  @DisplayName("TC-GV7-D02: Prohibited inline #CONST schema emits E008 (ERR_INLINE_CONST_SCHEMA_PROHIBITED) interpolating #CONST_NAME")
   void testAnonymousInlineConstContinuesToInterpolateConstName() {
     String source = """
         {
@@ -593,9 +593,11 @@ class StvnGauntletV7Batch2ParityTest {
         """;
     var result = StvnCompiler.compileToResult(source, null, StvnParserConfig.DEFAULT);
     assertTrue(result.hasErrors());
+    assertEquals(1, result.diagnostics().size());
+    assertEquals(DiagnosticBag.ERR_INLINE_CONST_SCHEMA_PROHIBITED, result.diagnostics().getFirst().errorCode().orElse(null));
     assertTrue(
         result.diagnostics().getFirst().message().contains("#RESTRICTED_PORT"),
-        () -> "Anonymous inline constant schema must retain #RESTRICTED_PORT fallback label, got: " + result.diagnostics()
+        () -> "Inline constant schema diagnostic must interpolate #RESTRICTED_PORT, got: " + result.diagnostics()
     );
   }
 

@@ -80,12 +80,12 @@ class StvnGauntletV11Batch1CoreSpanAndMessagePolishTest {
             :ChildInt { #maxIncl 500 } :ParentInt
             :ParentExact { #exact } :Float
             :ChildExact { #minExcl 1.5 } :ParentExact
-            #BOUNDED_CONST { #maxIncl 10 } :Int 5
             :CompositeCarrier :Tuple(
               { #minExcl-5 } :Int
               :Option( { #offset #maxIncl"2026-01-01T00:00:00Z" } :DateTime )
               :Seq( { #exact #maxIncl 9.9 } :Float )
             )
+            :BoundedConstType { #maxIncl 10 } :Int
           }
           :type { #minExcl 1 } :Int
           :body 5
@@ -239,7 +239,8 @@ class StvnGauntletV11Batch1CoreSpanAndMessagePolishTest {
         """
             {
               :defs {
-                #PAIR :Tuple( :Int :Boolean ) ( 1 true )
+                :PairType :Tuple( :Int :Boolean )
+                #PAIR :PairType ( 1 true )
               }
               :type :Int
               :body 1

@@ -592,10 +592,13 @@ class AstPrinterTest {
             #kind #DEFS
           }
           :defs {
-            #SHARED :Option(:Int) #None
+            :IntOpt :Option(:Int)
             :MyEnum :Enum[#SHARED #OK]
-            #TRICKY_OPT :Option(:MyEnum) #Some #SHARED
-            #TRICKY_NESTED :Option(:Either(:Int :MyEnum)) #Some #Right #SHARED
+            :EnumOpt :Option(:MyEnum)
+            :NestedOpt :Option(:Either(:Int :MyEnum))
+            #SHARED :IntOpt #None
+            #TRICKY_OPT :EnumOpt #Some #SHARED
+            #TRICKY_NESTED :NestedOpt #Some #Right #SHARED
           }
         }
         """;

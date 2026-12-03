@@ -101,7 +101,7 @@ class StvnGauntletV10Batch4SchemaFacetOrderKeywordPinningTest {
             :DtZoned { #minIncl "2026-01-01T00:00:00[UTC]" #zoned } :DateTime
             :DtAudited { #minIncl "2026-01-01T00:00:00Z[UTC]" #audited } :DateTime
             :InlineSeq :Seq( { #maxSize 4 #minSize 1 } :String )
-            #BAD_CONST { #minIncl 1 #size 16 #unsigned } :Int 4
+            :BadConstType { #minIncl 1 #size 16 #unsigned } :Int
           }
           :type { #maxIncl "Z" #minIncl "A" } :String
           :body "M"

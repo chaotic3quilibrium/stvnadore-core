@@ -207,7 +207,8 @@ public class StvnStructuralKindValidationTest {
     String source = """
         {
           :defs {
-            #BAD_SEQ :Seq( :Int ) 42
+            :IntSeq :Seq( :Int )
+            #BAD_SEQ :IntSeq 42
           }
           :type :Int
           :body 1
@@ -221,7 +222,7 @@ public class StvnStructuralKindValidationTest {
         .findFirst()
         .orElseThrow();
     assertEquals(DiagnosticBag.ERR_TYPE_MISMATCH, diag.errorCode().orElse(null));
-    assertTrue(diag.message().contains("Type mismatch (#BAD_SEQ): expected collection constructor :Seq, found scalar :Int"),
+    assertTrue(diag.message().contains("Type mismatch (:IntSeq): expected collection constructor :Seq, found scalar :Int"),
         "Message should report constant definition type mismatch: " + diag.message());
   }
 

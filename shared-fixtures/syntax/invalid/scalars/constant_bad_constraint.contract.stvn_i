@@ -9,6 +9,6 @@
   }
   :type :ErrorContract
   :body [
-    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 6 60 183 185 "Constraint violation (#RESTRICTED_PORT): Value 80 is outside allowable range (must be >= 1024)" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 7 38 219 221 "Constraint violation (:RestrictedPort): Value 80 is outside allowable range (must be >= 1024)" )
   ]
 }

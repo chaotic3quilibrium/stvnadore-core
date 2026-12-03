@@ -19,11 +19,12 @@
     :RetryMillis { #unsigned #size 16 #minIncl 10 #maxExcl 5000 } :Int
     :InnerOption :Option(:RetryMillis)
     :OuterOption :Option(:InnerOption)
+    :TupleSumTarget :Tuple(:Union(:PrimaryPort :FallbackPort) :Option(:InnerOption))
 
-    #RAW_THRUST { #unsigned } :Int 12500
+    #RAW_RETRY_COUNT :Int 3
     #FALLBACK_DEFAULT :FallbackPort 8443
     #INNER_DISPATCH :InnerOption #Some 250
-    #TUPLE_TO_SUM_SOURCE :Tuple(:FallbackPort :InnerOption) ( #FALLBACK_DEFAULT #INNER_DISPATCH )
+    #TUPLE_SUM_TARGET_CONST :TupleSumTarget ( #FALLBACK_DEFAULT #INNER_DISPATCH )
 
     :use [
       :propulsion/thruster { #strip }
@@ -36,21 +37,21 @@
     :NominalBrandValidMatrix :Tuple(
       :ThrustMillinewtons
       :AttitudeThrust
-      :ThrustMillinewtons
+      :Int
       :Union(:PrimaryPort :FallbackPort)
       :Either(:PrimaryPort :FallbackPort)
       :OuterOption
-      :Tuple(:Union(:PrimaryPort :FallbackPort) :Option(:InnerOption))
+      :TupleSumTarget
     )
   }
   :type :NominalBrandValidMatrix
   :body (
     #CRUISE_THRUST
     #ATTITUDE_PULSE
-    #RAW_THRUST
+    #RAW_RETRY_COUNT
     #FALLBACK_DEFAULT
     #FALLBACK_DEFAULT
     #INNER_DISPATCH
-    #TUPLE_TO_SUM_SOURCE
+    #TUPLE_SUM_TARGET_CONST
   )
 }

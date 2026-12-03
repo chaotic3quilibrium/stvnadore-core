@@ -21,7 +21,7 @@
     :RedeclaredOffset { #offset } :UtcInstant
     :SwitchedToZoned { #zoned } :UtcInstant
     :SwitchedToAudited { #audited } :UtcInstant
-    #EPOCH_INSTANT { #offset } :UtcInstant "1970-01-01T00:00:00Z"
+    :InlineOffsetTuple :Tuple( { #offset } :UtcInstant )
   }
   :type :UtcInstant
   :body "2026-01-01T00:00:00Z"

@@ -18,13 +18,14 @@
       [ ":RetryMillis" ( "{#unsigned #size 16 #minIncl 10 #maxExcl 5000}:Int" ":RetryMillis" ( #TRUE #TRUE ) ) ]
       [ ":InnerOption" ( ":Option(:RetryMillis)" ":InnerOption" ( #TRUE #TRUE ) ) ]
       [ ":OuterOption" ( ":Option(:InnerOption)" ":OuterOption" ( #TRUE #TRUE ) ) ]
-      [ ":NominalBrandValidMatrix" ( ":Tuple(:propulsion/thruster/ThrustMillinewtons :propulsion/attitude/ThrustMillinewtons :propulsion/thruster/ThrustMillinewtons :Union(:PrimaryPort :FallbackPort):Either(:PrimaryPort :FallbackPort):OuterOption :Tuple(:Union(:PrimaryPort :FallbackPort):Option(:InnerOption)))" ":NominalBrandValidMatrix" ( #TRUE #TRUE ) ) ]
-      [ "<:type>" ( ":Tuple(:propulsion/thruster/ThrustMillinewtons :propulsion/attitude/ThrustMillinewtons :propulsion/thruster/ThrustMillinewtons :Union(:PrimaryPort :FallbackPort):Either(:PrimaryPort :FallbackPort):OuterOption :Tuple(:Union(:PrimaryPort :FallbackPort):Option(:InnerOption)))" ":NominalBrandValidMatrix" ( #TRUE #TRUE ) ) ]
+      [ ":TupleSumTarget" ( ":Tuple(:Union(:PrimaryPort :FallbackPort):Option(:InnerOption))" ":TupleSumTarget" ( #TRUE #TRUE ) ) ]
+      [ ":NominalBrandValidMatrix" ( ":Tuple(:propulsion/thruster/ThrustMillinewtons :propulsion/attitude/ThrustMillinewtons :Int :Union(:PrimaryPort :FallbackPort):Either(:PrimaryPort :FallbackPort):OuterOption :TupleSumTarget)" ":NominalBrandValidMatrix" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:propulsion/thruster/ThrustMillinewtons :propulsion/attitude/ThrustMillinewtons :Int :Union(:PrimaryPort :FallbackPort):Either(:PrimaryPort :FallbackPort):OuterOption :TupleSumTarget)" ":NominalBrandValidMatrix" ( #TRUE #TRUE ) ) ]
     }
     #14 [
       #2 ( 12500 32 #TRUE )
       #2 ( 12500 32 #TRUE )
-      #2 ( 12500 32 #TRUE )
+      #2 ( 3 32 #FALSE )
       #13 ( 2
         #2 ( 8443 16 #TRUE )
       )

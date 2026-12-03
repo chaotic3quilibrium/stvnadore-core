@@ -251,7 +251,8 @@ class StvnGauntletV9Batch2ParityTest {
     String source = """
         {
           :defs {
-            #OFFSET_CONST { #offset } :DateTime "2026-01-01T00:00:00Z"
+            :OffsetStamp { #offset } :DateTime
+            #OFFSET_CONST :OffsetStamp "2026-01-01T00:00:00Z"
             :BadZonedFromConst { #zoned #minIncl #OFFSET_CONST } :DateTime
             :BadOffsetWithZone { #offset #minIncl "2026-01-01T00:00:00Z[UTC]" } :DateTime
             :BadOffsetMissingOffset { #offset #minIncl "2026-01-01T00:00:00" } :DateTime

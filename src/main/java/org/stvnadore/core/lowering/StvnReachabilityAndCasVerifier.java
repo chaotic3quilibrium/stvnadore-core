@@ -149,6 +149,10 @@ public final class StvnReachabilityAndCasVerifier {
           visitCatalogTypePostOrder(entry.getKey(), entry.getValue(), srcCatalog, reachableTypes, activeStack);
         }
       }
+      for (var constEntry : srcCatalog.constants().values()) {
+        collectReachableTypesPostOrder(constEntry.schema(), srcCatalog, reachableTypes, activeStack);
+        collectReachableFromValue(constEntry.value(), srcCatalog, reachableTypes, activeStack);
+      }
       Map<String, StvnSchema> sortedDefsTypes = topologicalSortLexicographical(reachableTypes);
       StvnDefsCatalog defsOut = new StvnDefsCatalog(sortedDefsTypes, filterNonPreludeConstants(srcCatalog.constants()));
       return new StvnDocument(

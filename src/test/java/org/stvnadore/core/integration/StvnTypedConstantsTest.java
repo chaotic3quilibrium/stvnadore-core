@@ -59,10 +59,12 @@ public class StvnTypedConstantsTest {
     String payload = """
         {
           :defs {
-            #DEFAULT_COORDINATES :Tuple( :Float :Float ) ( 12.34 56.78 )
-            #ALLOWED_PORTS :Seq( :Int ) [ 80 443 8080 ]
+            :CoordPair :Tuple( :Float :Float )
+            :PortSeq :Seq( :Int )
+            #DEFAULT_COORDINATES :CoordPair ( 12.34 56.78 )
+            #ALLOWED_PORTS :PortSeq [ 80 443 8080 ]
           }
-          :type :Tuple( :Tuple( :Float :Float ) :Seq( :Int ) )
+          :type :Tuple( :CoordPair :PortSeq )
           :body ( #DEFAULT_COORDINATES #ALLOWED_PORTS )
         }
         """;
@@ -98,9 +100,10 @@ public class StvnTypedConstantsTest {
     String payload = """
         {
           :defs {
-            #HTTP_PORT { #minIncl 1024 #maxExcl 65536 } :Int 8080
+            :HttpPort { #minIncl 1024 #maxExcl 65536 } :Int
+            #HTTP_PORT :HttpPort 8080
           }
-          :type :Int
+          :type :HttpPort
           :body #HTTP_PORT
         }
         """;
@@ -115,15 +118,16 @@ public class StvnTypedConstantsTest {
     String payload = """
         {
           :defs {
-            #HTTP_PORT { #minIncl 1024 #maxExcl 65536 } :Int 80
+            :HttpPort { #minIncl 1024 #maxExcl 65536 } :Int
+            #HTTP_PORT :HttpPort 80
           }
-          :type :Int
+          :type :HttpPort
           :body #HTTP_PORT
         }
         """;
 
     var ex = Assertions.assertThrows(MalformedSchemaException.class, () -> StvnCompiler.compilePayload(payload));
-    Assertions.assertTrue(ex.getMessage().contains("Constraint violation (#HTTP_PORT)"));
+    Assertions.assertTrue(ex.getMessage().contains("Constraint violation (:HttpPort)"));
   }
 
   @Test
@@ -131,15 +135,16 @@ public class StvnTypedConstantsTest {
     String payload = """
         {
           :defs {
-            #SEMVER { #regex "^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$" } :String "v1.0-beta"
+            :SemVerStr { #regex "^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$" } :String
+            #SEMVER :SemVerStr "v1.0-beta"
           }
-          :type :String
+          :type :SemVerStr
           :body #SEMVER
         }
         """;
 
     var ex = Assertions.assertThrows(MalformedSchemaException.class, () -> StvnCompiler.compilePayload(payload));
-    Assertions.assertTrue(ex.getMessage().contains("Constraint violation (#SEMVER)"));
+    Assertions.assertTrue(ex.getMessage().contains("Constraint violation (:SemVerStr)"));
   }
 
   @Test

@@ -5,7 +5,7 @@
     #kind #DEFS
   }
   :defs {
-    #DEFAULT_TIMEOUT_MS { #ms } :TimeEpoch 5000
+    #DEFAULT_TIMEOUT_MS :TimeoutMs 5000
     :RecordEnvelope :Tuple(:Identifier :TimeoutMs :AuditInstant)
     :TimeoutMs { #ms #minIncl 0 #maxExcl 86400000 } :TimeEpoch
     :Identifier { #minSize 2 #maxSize 64 #preserveIndent #T #regex "^[a-z][a-z0-9_]+$" } :String

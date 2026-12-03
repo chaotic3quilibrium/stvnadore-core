@@ -126,6 +126,8 @@ public final class DiagnosticBag {
   public static final String ERR_BARE_HASH_PROHIBITED = "ERR_BARE_HASH_PROHIBITED";
   /** Error code emitted when a bare un-sigiled boolean word ({@code true} or {@code false}, case-insensitive) is encountered instead of {@code #TRUE}/{@code #FALSE} or {@code #T}/{@code #F} (E002). */
   public static final String ERR_BARE_BOOLEAN_PROHIBITED = StvnVocabulary.ERR_BARE_BOOLEAN_PROHIBITED;
+  /** Error code emitted when a {@code #CONST} declaration specifies inline {@code { ... }} metadata or a non-nominal schema constructor (SPEC § 3.8.2, E008). */
+  public static final String ERR_INLINE_CONST_SCHEMA_PROHIBITED = StvnVocabulary.ERR_INLINE_CONST_SCHEMA_PROHIBITED;
   /** Error code emitted when a negative zero integer literal is encountered (prohibited on :Int). */
   public static final String ERR_INVALID_NUMERIC_LITERAL = "ERR_INVALID_NUMERIC_LITERAL";
   /** Error code emitted when a fenced string closing tag mismatches or is unclosed (Rule STR-04, E025). */
@@ -285,6 +287,7 @@ public final class DiagnosticBag {
       Map.entry(ERR_RECURSIVE_NOMINAL_BACK_EDGE, "E007"),
       Map.entry(ERR_INVALID_METADATA_FACET, "E008"),
       Map.entry(ERR_INCOMPLETE_TRAIT_FACET, "E008"),
+      Map.entry(ERR_INLINE_CONST_SCHEMA_PROHIBITED, "E008"),
       Map.entry("INVALID_FACET_TARGET", "E008"),
       Map.entry(ERR_FACET_ORDER_VIOLATION, "E008"),
       Map.entry(ERR_DUPLICATE_METADATA_FACET, "E008"),

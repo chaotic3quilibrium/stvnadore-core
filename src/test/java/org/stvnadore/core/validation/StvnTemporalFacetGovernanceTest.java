@@ -87,12 +87,13 @@ public class StvnTemporalFacetGovernanceTest {
   }
 
   @Test
-  @DisplayName("TC-TEMP-04: Constant definition :TimeEpoch without scale facet emits ERR_MISSING_TEMPORAL_FACET")
+  @DisplayName("TC-TEMP-04: Constant definitions declaring bare or faceted :TimeEpoch emit strictly 1 E008 (ERR_INLINE_CONST_SCHEMA_PROHIBITED) pinned to schemaType")
   void testConstantMissingScaleFacetRejected() {
     String stvn = """
         {
           :defs {
             #DEFAULT_EPOCH :TimeEpoch 1700000000
+            #FACETED_EPOCH { #ms } :TimeEpoch 0
           }
           :type :Int
           :body 1
@@ -100,15 +101,24 @@ public class StvnTemporalFacetGovernanceTest {
         """;
     var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
-    var diagOpt = result.diagnostics().stream()
-        .filter(d -> DiagnosticBag.ERR_MISSING_TEMPORAL_FACET.equals(d.errorCode().orElse(null)))
-        .findFirst();
-    assertTrue(diagOpt.isPresent(), "Expected ERR_MISSING_TEMPORAL_FACET diagnostic on constant");
-    var diag = diagOpt.get();
-    int expectedStart = stvn.indexOf(":TimeEpoch");
-    int expectedEnd = expectedStart + ":TimeEpoch".length();
-    assertEquals(expectedStart, diag.startOffset(), "startOffset must pin strictly to :TimeEpoch");
-    assertEquals(expectedEnd, diag.endOffset(), "endOffset must pin strictly to :TimeEpoch");
+    assertEquals(2, result.diagnostics().size(), () -> "Expected strictly 2 Law-2 E008 diagnostics, got: " + result.diagnostics());
+
+    var diag1 = result.diagnostics().get(0);
+    assertEquals("E008", diag1.canonicalCode().orElse(null));
+    assertEquals(DiagnosticBag.ERR_INLINE_CONST_SCHEMA_PROHIBITED, diag1.errorCode().orElse(null));
+    int expectedStart1 = stvn.indexOf(":TimeEpoch");
+    int expectedEnd1 = expectedStart1 + ":TimeEpoch".length();
+    assertEquals(expectedStart1, diag1.startOffset(), "startOffset must pin strictly to bare :TimeEpoch");
+    assertEquals(expectedEnd1, diag1.endOffset(), "endOffset must pin strictly to bare :TimeEpoch");
+
+    var diag2 = result.diagnostics().get(1);
+    assertEquals("E008", diag2.canonicalCode().orElse(null));
+    assertEquals(DiagnosticBag.ERR_INLINE_CONST_SCHEMA_PROHIBITED, diag2.errorCode().orElse(null));
+    String facetedSlice = "{ #ms } :TimeEpoch";
+    int expectedStart2 = stvn.indexOf(facetedSlice);
+    int expectedEnd2 = expectedStart2 + facetedSlice.length();
+    assertEquals(expectedStart2, diag2.startOffset(), "startOffset must pin strictly to '{ #ms } :TimeEpoch'");
+    assertEquals(expectedEnd2, diag2.endOffset(), "endOffset must pin strictly to '{ #ms } :TimeEpoch'");
   }
 
   @Test

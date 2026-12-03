@@ -2765,6 +2765,18 @@ public final class StvnPayloadLowerer {
         diagnosticBag.add(specific);
         throw new LoweringAbortException(specific);
       }
+      if (peek instanceof KeywordTokenItem kw) {
+        var resolvedConst = constantResolver.resolve(kw.tokenText(), kw.sourceCtx()).orElse(null);
+        StvnDiagnostic e027Diag = pickConstantNominalMismatchFromFailedProbes(
+            resolvedConst,
+            List.of(rightSchema, leftSchema),
+            List.of(rightProbe.bag(), leftProbe.bag())
+        );
+        if (e027Diag != null) {
+          diagnosticBag.add(e027Diag);
+          throw new LoweringAbortException(e027Diag);
+        }
+      }
       String msg = "Type mismatch: Value matches neither Left nor Right branch of " + StvnVocabulary.TYPE_EITHER;
       throw abort(
           msg, itemSpan,
@@ -2914,6 +2926,14 @@ public final class StvnPayloadLowerer {
             diagnosticBag.add(d);
             throw new LoweringAbortException(d);
           }
+        }
+      }
+      if (peek instanceof KeywordTokenItem kw) {
+        var resolvedConst = constantResolver.resolve(kw.tokenText(), kw.sourceCtx()).orElse(null);
+        StvnDiagnostic e027Diag = pickConstantNominalMismatchFromFailedProbes(resolvedConst, branches, failedBags);
+        if (e027Diag != null) {
+          diagnosticBag.add(e027Diag);
+          throw new LoweringAbortException(e027Diag);
         }
       }
       String msg = "Type mismatch: Value does not match any branch of " + StvnVocabulary.TYPE_UNION;
@@ -3106,8 +3126,7 @@ public final class StvnPayloadLowerer {
         return new StvnErrorValue(targetSchema, errVal.diagnostic());
       }
 
-      // § 9.1 Opaque Nominal Branding check: a constant carrying an explicit nominal brand
-      // cannot be assigned to a distinct nominal target brand. Unbranded constants revalidate and rebrand.
+      // § 9.1 Law 1 Symmetric Nominal Brand Partition: Brand(sourceSchema) == Brand(targetSchema)
       verifyNominalBrandCompatibility(sourceSchema, targetSchema, rawTokenText, span);
 
       // Verify structural, domain, and nested-element nominal brand compatibility against targetSchema
@@ -3120,17 +3139,104 @@ public final class StvnPayloadLowerer {
         String rawTokenText,
         Span span
     ) {
-      if (sourceSchema.aliasName().isPresent()
-          && !sourceSchema.aliasName().equals(targetSchema.aliasName())) {
-        String srcName = sourceSchema.aliasName().get();
+      if (!sourceSchema.aliasName().equals(targetSchema.aliasName())) {
         String tgtName = targetSchema.aliasName().orElseGet(() -> baseTypeName(targetSchema));
-        String msg = "Incompatible nominal type: constant '" + rawTokenText + "' of nominal type '"
-            + srcName + "' cannot be assigned to target nominal type '" + tgtName + "'";
+        String msg = sourceSchema.aliasName().isPresent()
+            ? "Incompatible nominal type: constant '" + rawTokenText + "' of nominal type '"
+                + sourceSchema.aliasName().get() + "' cannot be assigned to target nominal type '" + tgtName + "'"
+            : "Incompatible nominal type: unbranded constant '" + rawTokenText + "' of type '"
+                + baseTypeName(sourceSchema) + "' cannot be assigned to target nominal type '" + tgtName + "'";
         throw abort(
             msg, span,
             new MalformedPayloadException(msg, span.start(), span.end()),
             "E027", DiagnosticBag.ERR_INCOMPATIBLE_NOMINAL_TYPE);
       }
+    }
+
+    private boolean hasMatchingUnderlyingValueKind(
+        StvnValue value,
+        StvnSchema rawSchema,
+        Set<String> visitedAliases
+    ) {
+      StvnSchema schema = unwrapRecursiveBackEdge(rawSchema, nominalSchemaResolver);
+      if (schema.aliasName().isPresent() && !visitedAliases.add(schema.aliasName().get())) {
+        return false;
+      }
+      return switch (schema) {
+        case StvnSchema.BooleanSchema ignored -> value instanceof StvnValue.StvnBoolean;
+        case StvnSchema.IntSchema ignored -> value instanceof StvnValue.StvnInt;
+        case StvnSchema.FloatSchema ignored -> value instanceof StvnValue.StvnFloat;
+        case StvnSchema.StringSchema ignored -> value instanceof StvnValue.StvnString;
+        case StvnSchema.TimeEpochSchema te ->
+            value instanceof StvnValue.StvnTimeEpoch vte && vte.scale() == te.scale();
+        case StvnSchema.DateTimeSchema dt ->
+            value instanceof StvnValue.StvnDateTime vdt && vdt.mode() == dt.mode();
+        case StvnSchema.EnumSchema en ->
+            value instanceof StvnValue.StvnEnum ven && en.rootVariants().contains(ven.variantTag());
+        case StvnSchema.EnumSubsetSchema sub ->
+            value instanceof StvnValue.StvnEnum ven && sub.activeVariants().contains(ven.variantTag());
+        case StvnSchema.TupleSchema tup ->
+            value instanceof StvnValue.StvnTuple vt && vt.elements().size() == tup.fieldSchemas().size();
+        case StvnSchema.SeqSchema ignored -> value instanceof StvnValue.StvnSeq;
+        case StvnSchema.SetSchema ignored -> value instanceof StvnValue.StvnSet;
+        case StvnSchema.MapSchema ignored -> value instanceof StvnValue.StvnMap;
+        case StvnSchema.OptionSchema opt ->
+            value instanceof StvnValue.StvnOption
+                || hasMatchingUnderlyingValueKind(value, opt.valueSchema(), new LinkedHashSet<>(visitedAliases));
+        case StvnSchema.EitherSchema eith ->
+            value instanceof StvnValue.StvnEither
+                || hasMatchingUnderlyingValueKind(value, eith.rightSchema(), new LinkedHashSet<>(visitedAliases))
+                || hasMatchingUnderlyingValueKind(value, eith.leftSchema(), new LinkedHashSet<>(visitedAliases));
+        case StvnSchema.UnionSchema un ->
+            value instanceof StvnValue.StvnUnion
+                || un.branchSchemas().stream()
+                    .anyMatch(b -> hasMatchingUnderlyingValueKind(value, b, new LinkedHashSet<>(visitedAliases)));
+        case StvnSchema.PoisonedSchema ignored -> false;
+      };
+    }
+
+    private @Nullable StvnDiagnostic pickConstantNominalMismatchFromFailedProbes(
+        StvnDefsCatalog.@Nullable StvnConstant resolvedConst,
+        List<StvnSchema> candidateBranches,
+        List<DiagnosticBag> failedBags
+    ) {
+      if (resolvedConst == null
+          || resolvedConst.schema() instanceof StvnSchema.PoisonedSchema
+          || resolvedConst.value() instanceof StvnErrorValue) {
+        return null;
+      }
+      return pickConstantNominalMismatchFromValueProbes(resolvedConst.value(), candidateBranches, failedBags);
+    }
+
+    private @Nullable StvnDiagnostic pickConstantNominalMismatchFromValueProbes(
+        StvnValue constValue,
+        List<StvnSchema> candidateBranches,
+        List<DiagnosticBag> failedBags
+    ) {
+      if (constValue instanceof StvnErrorValue
+          || constValue.schema() instanceof StvnSchema.PoisonedSchema) {
+        return null;
+      }
+      StvnDiagnostic fallbackE027 = null;
+      boolean anyUnbrandedE028 = false;
+      for (int i = 0; i < failedBags.size() && i < candidateBranches.size(); i++) {
+        StvnSchema branch = unwrapRecursiveBackEdge(candidateBranches.get(i), nominalSchemaResolver);
+        boolean structurallyCompatible = hasMatchingUnderlyingValueKind(constValue, branch, new LinkedHashSet<>());
+        for (StvnDiagnostic d : failedBags.get(i).toList()) {
+          if (DiagnosticBag.ERR_INCOMPATIBLE_NOMINAL_TYPE.equals(d.symbolicId().orElse(null))) {
+            if (structurallyCompatible) {
+              return d;
+            }
+            if (fallbackE027 == null) {
+              fallbackE027 = d;
+            }
+          } else if (branch.aliasName().isEmpty()
+              && DiagnosticBag.ERR_TYPE_MISMATCH.equals(d.symbolicId().orElse(null))) {
+            anyUnbrandedE028 = true;
+          }
+        }
+      }
+      return anyUnbrandedE028 ? null : fallbackE027;
     }
 
     private boolean canAcceptSumSchemaKind(
@@ -3159,7 +3265,9 @@ public final class StvnPayloadLowerer {
       return false;
     }
 
-    private @Nullable StvnValue probeRevalidateBranch(
+    private record RevalidateProbeResult(@Nullable StvnValue value, DiagnosticBag bag) {}
+
+    private RevalidateProbeResult probeRevalidateBranchWithBag(
         StvnValue value,
         StvnSchema rawBranchSchema,
         String rawTokenText,
@@ -3167,15 +3275,16 @@ public final class StvnPayloadLowerer {
     ) {
       StvnSchema branchSchema = unwrapRecursiveBackEdge(rawBranchSchema, nominalSchemaResolver);
       if (branchSchema instanceof StvnSchema.PoisonedSchema) {
-        return null;
+        return new RevalidateProbeResult(null, new DiagnosticBag());
       }
       DiagnosticBag probeBag = new DiagnosticBag();
       LoweringSession probeSession = withBag(probeBag);
       try {
         StvnValue candidate = probeSession.revalidateAndRebrandValue(value, branchSchema, rawTokenText, span);
-        return (!probeBag.hasErrors() && !containsErrorValue(candidate)) ? candidate : null;
+        boolean ok = !probeBag.hasErrors() && !containsErrorValue(candidate);
+        return new RevalidateProbeResult(ok ? candidate : null, probeBag);
       } catch (LoweringAbortException e) {
-        return null;
+        return new RevalidateProbeResult(null, probeBag);
       }
     }
 
@@ -3195,8 +3304,10 @@ public final class StvnPayloadLowerer {
             new MalformedPayloadException(msg, span.start(), span.end()),
             "E024", DiagnosticBag.ERR_AMBIGUOUS_SUM_INFERENCE);
       }
-      StvnValue rightVal = probeRevalidateBranch(value, rightSchema, rawTokenText, span);
-      StvnValue leftVal = probeRevalidateBranch(value, leftSchema, rawTokenText, span);
+      RevalidateProbeResult rightProbe = probeRevalidateBranchWithBag(value, rightSchema, rawTokenText, span);
+      RevalidateProbeResult leftProbe = probeRevalidateBranchWithBag(value, leftSchema, rawTokenText, span);
+      StvnValue rightVal = rightProbe.value();
+      StvnValue leftVal = leftProbe.value();
       if (rightVal != null && leftVal != null) {
         String msg = "Ambiguous implicit resolution: Value matches both Left and Right branches of "
             + StvnVocabulary.TYPE_EITHER;
@@ -3217,6 +3328,13 @@ public final class StvnPayloadLowerer {
             new MalformedPayloadException(msg, span.start(), span.end()),
             "E023", DiagnosticBag.ERR_EITHER_LEFT_MISSING_TAG);
       }
+      StvnDiagnostic e027Diag = pickConstantNominalMismatchFromValueProbes(
+          value, List.of(rightSchema, leftSchema), List.of(rightProbe.bag(), leftProbe.bag())
+      );
+      if (e027Diag != null) {
+        diagnosticBag.add(e027Diag);
+        throw new LoweringAbortException(e027Diag);
+      }
       verifyNominalBrandCompatibility(value.schema(), eitherSchema, rawTokenText, span);
       throw typeMismatch(eitherSchema, value, span);
     }
@@ -3231,12 +3349,15 @@ public final class StvnPayloadLowerer {
       int matchCount = 0;
       int matchedIndex = -1;
       StvnValue winningVal = null;
+      List<DiagnosticBag> failedBags = new ArrayList<>(branches.size());
       for (int i = 0; i < branches.size(); i++) {
-        StvnValue candidate = probeRevalidateBranch(value, branches.get(i), rawTokenText, span);
-        if (candidate != null) {
+        RevalidateProbeResult probe = probeRevalidateBranchWithBag(value, branches.get(i), rawTokenText, span);
+        if (probe.value() != null) {
           matchCount++;
           matchedIndex = i;
-          winningVal = candidate;
+          winningVal = probe.value();
+        } else {
+          failedBags.add(probe.bag());
         }
       }
       if (matchCount > 1) {
@@ -3248,6 +3369,11 @@ public final class StvnPayloadLowerer {
       }
       if (matchCount == 1 && winningVal != null) {
         return new StvnValue.StvnUnion(unionSchema, BigInteger.valueOf(matchedIndex + 1L), winningVal);
+      }
+      StvnDiagnostic e027Diag = pickConstantNominalMismatchFromValueProbes(value, branches, failedBags);
+      if (e027Diag != null) {
+        diagnosticBag.add(e027Diag);
+        throw new LoweringAbortException(e027Diag);
       }
       verifyNominalBrandCompatibility(value.schema(), unionSchema, rawTokenText, span);
       throw typeMismatch(unionSchema, value, span);

@@ -2567,8 +2567,7 @@ public final class MetadataFixtureGenerator {
               :Seq(:Option({ #unsigned #size 16 } :ServicePort))
               :Map(:String :Either(:Boolean { #unsigned #size 8 } :LeafPort))
             )
-            #FORWARD_PORT { #unsigned #size 16 } :ServicePort 8080
-            #DEFAULT_PORT { #unsigned #size 16 #minIncl 1 } :ServicePort 8080
+            :RedeclaredPort { #unsigned #size 16 #minIncl 1 } :ServicePort
           }
           :type :Int
           :body 0
@@ -2606,7 +2605,7 @@ public final class MetadataFixtureGenerator {
             :RedeclaredOffset { #offset } :UtcInstant
             :SwitchedToZoned { #zoned } :UtcInstant
             :SwitchedToAudited { #audited } :UtcInstant
-            #EPOCH_INSTANT { #offset } :UtcInstant "1970-01-01T00:00:00Z"
+            :InlineOffsetTuple :Tuple( { #offset } :UtcInstant )
           }
           :type :UtcInstant
           :body "2026-01-01T00:00:00Z"
@@ -2644,7 +2643,7 @@ public final class MetadataFixtureGenerator {
             :RedeclaredSeconds { #s } :UnixSeconds
             :SwitchedToMillis { #ms } :UnixSeconds
             :SwitchedToNanos { #ns } :UnixSeconds
-            #GENESIS_EPOCH { #s } :UnixSeconds 0
+            :InlineSecondsTuple :Tuple( { #s } :UnixSeconds )
           }
           :type :UnixSeconds
           :body 1700000000
@@ -2693,7 +2692,6 @@ public final class MetadataFixtureGenerator {
             :TrapOverrideImplicitSetMinSize { #minSize 1 } :ImplicitSet
             :ImplicitMap :Map( :String :Int )
             :TrapOverrideImplicitMapMaxSize { #maxSize 32 } :ImplicitMap
-            #TRAP_CONST_STR { #maxSize 64 } :ImplicitString "hello"
             :InlineHolder :Tuple( { #maxSize 64 } :ImplicitString :Int )
           }
           :type :TrapOverrideImplicitStringMaxSize

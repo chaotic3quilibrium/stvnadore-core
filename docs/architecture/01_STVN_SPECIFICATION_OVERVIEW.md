@@ -44,7 +44,7 @@ Strongly Typed Value Notation (STVN) partitions identifiers, tokens, and type co
    * All literal values, sum type algebraic tags, boolean literals, metadata facet tags, enum constants, and constant bindings begin with a hash (`#`).
    * Examples: `#TRUE`, `#FALSE`, `#T`, `#F`, `#Some`, `#None`, `#Left`, `#Right`, `#1`, `#2`, `#HTTP`, `#MAX_RETRY`.
    * Constant names support forward-slash namespaces (e.g., `#net/http/OK`).
-   * Compile-time typed constant bindings in `:defs` bind immutable values: `#PORT { #unsigned #size 16 } :Int 8080`.
+   * Compile-time typed constant bindings in `:defs` bind immutable values to a named nominal `:Type` or an unadorned literal primitive (`:Boolean`, `:Int`, `:Float`, `:String`): `:Port { #unsigned #size 16 } :Int` followed by `#DEFAULT_PORT :Port 8080` or `#MAX_RETRY :Int 3`.
 
 3. **Exhaustive Structural Delimiters**:
    * The *only* structural grouping delimiters in STVN are `{`, `}`, `[`, `]`, `(`, and `)`.

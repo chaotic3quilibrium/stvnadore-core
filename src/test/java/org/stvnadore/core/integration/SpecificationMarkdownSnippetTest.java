@@ -60,7 +60,7 @@ public class SpecificationMarkdownSnippetTest {
     Path typesDir = sharedTempDir.resolve("types");
     Files.createDirectories(typesDir);
     Files.writeString(typesDir.resolve("network.types.stvn_di"),
-        "{\n  :meta { #name \"network\" #domain \"types\" #kind #DEFS_INCLUDE }\n  :defs {\n    :org/example/Endpoint :String\n    #org/example/TIMEOUT { #unsigned #size 8 } :Int 30\n  }\n}");
+        "{\n  :meta { #name \"network\" #domain \"types\" #kind #DEFS_INCLUDE }\n  :defs {\n    :org/example/Endpoint :String\n    :org/example/TimeoutSec { #unsigned #size 8 } :Int\n    #org/example/TIMEOUT :org/example/TimeoutSec 30\n  }\n}");
     Files.writeString(sharedTempDir.resolve("shared_models.shared.stvn_di"),
         "{\n  :meta { #name \"shared_models\" #domain \"shared\" #kind #DEFS_INCLUDE }\n  :defs {\n    :HostName :String\n    :Port { #unsigned #size 16 } :Int\n  }\n}");
     Files.writeString(sharedTempDir.resolve("networking.net.stvn_di"),

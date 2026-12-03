@@ -719,4 +719,14 @@ public final class StvnVocabulary {
    * @since 2.0.0
    */
   public static final String ERR_BARE_BOOLEAN_PROHIBITED = "ERR_BARE_BOOLEAN_PROHIBITED";
+
+  /**
+   * Symbolic diagnostic identifier emitted when a {@code #CONST} declaration specifies inline
+   * {@code { ... }} metadata or a non-nominal schema constructor instead of a named {@code :Type}
+   * reference or unadorned {@code :Boolean}, {@code :Int}, {@code :Float}, or {@code :String}
+   * ({@code E008}).
+   *
+   * @since 2.0.0
+   */
+  public static final String ERR_INLINE_CONST_SCHEMA_PROHIBITED = "ERR_INLINE_CONST_SCHEMA_PROHIBITED";
 }

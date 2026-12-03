@@ -214,17 +214,18 @@ class StvnGauntletV9Batch3CoreRemediationTest {
             #INNER_OPT_CONST :InnerOpt #Some 443
             #INNER_EITHER_CONST :InnerEither #Right 443
             #INNER_UNION_CONST :InnerUnion #1 443
-            #TUPLE_SUM_WRAP :Tuple(:FallbackPort :FallbackPort :InnerOpt) ( #FALLBACK_VAL #FALLBACK_VAL #INNER_OPT_CONST )
+            :TupleSumWrap :Tuple(
+              :Union(:PrimaryPort :FallbackPort)
+              :Either(:PrimaryPort :FallbackPort)
+              :Option(:InnerOpt)
+            )
+            #TUPLE_SUM_WRAP :TupleSumWrap ( #FALLBACK_VAL #FALLBACK_VAL #INNER_OPT_CONST )
           }
           :type :Tuple(
             :OuterOpt
             :OuterEither
             :OuterUnion
-            :Tuple(
-              :Union(:PrimaryPort :FallbackPort)
-              :Either(:PrimaryPort :FallbackPort)
-              :Option(:InnerOpt)
-            )
+            :TupleSumWrap
           )
           :body (
             #INNER_OPT_CONST

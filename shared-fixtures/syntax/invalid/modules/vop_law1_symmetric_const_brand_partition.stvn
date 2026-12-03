@@ -1,0 +1,56 @@
+{
+  :meta {
+    #name "vop_law1_symmetric_const_brand_partition"
+    #kind #BODY
+  }
+  :defs {
+    :CoilKa { #unsigned #size 16 } :Int
+    :StartupSolenoidKa { #minIncl 10 } :CoilKa
+    :FlatTopSolenoidKa { #minIncl 100 } :CoilKa
+    :Port { #unsigned #size 16 #minIncl 1 } :Int
+    :TimeoutMs { #ms } :TimeEpoch
+    :ErrCode :String
+
+    #RAW_KA :Int 500
+    #RAW_INT :Int 8080
+    #PARENT_KA :CoilKa 500
+    #STARTUP_KA :StartupSolenoidKa 500
+    #FLAT_TOP_KA :FlatTopSolenoidKa 500
+    #PORT_CONST :Port 8080
+
+    // Law 1 in :defs (#CONST RHS + derived metadata bound lineage guard)
+    #UNBRANDED_TO_BRAND_CONST :FlatTopSolenoidKa #RAW_KA
+    #BRAND_TO_UNBRANDED_CONST :Int #STARTUP_KA
+    #PARENT_TO_CHILD_CONST :FlatTopSolenoidKa #PARENT_KA
+    #CHILD_TO_PARENT_CONST :CoilKa #FLAT_TOP_KA
+    :BadSafeTimeout { #minIncl #PORT_CONST } :TimeoutMs
+
+    :Law1BodyMatrix :Tuple(
+      :FlatTopSolenoidKa
+      :Tuple( :FlatTopSolenoidKa )
+      :Seq( :FlatTopSolenoidKa )
+      :Set( :FlatTopSolenoidKa )
+      :Map( :FlatTopSolenoidKa :FlatTopSolenoidKa )
+      :Option( :FlatTopSolenoidKa )
+      :Either( :ErrCode :FlatTopSolenoidKa )
+      :Union( :FlatTopSolenoidKa :ErrCode )
+      :Int
+      :Union( :Port :TimeoutMs )
+      :Either( :ErrCode :Port )
+    )
+  }
+  :type :Law1BodyMatrix
+  :body (
+    #RAW_KA
+    ( #RAW_KA )
+    [ #RAW_KA ]
+    [ #RAW_KA ]
+    { [ #RAW_KA #RAW_KA ] }
+    #Some #RAW_KA
+    #Right #RAW_KA
+    #1 #RAW_KA
+    #STARTUP_KA
+    #RAW_INT
+    #RAW_INT
+  )
+}

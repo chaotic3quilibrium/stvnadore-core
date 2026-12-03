@@ -809,15 +809,26 @@ public final class StvnDefsLowerer {
       Optional<BigInteger> explicitMinSize,
       Optional<BigInteger> explicitMaxSize,
       Optional<TemporalScale> explicitScale,
-      Optional<DateTimeMode> explicitMode
+      Optional<DateTimeMode> explicitMode,
+      Set<String> lineageBrands
   ) {
     static final AncestorFacetLedger EMPTY = new AncestorFacetLedger(
         Optional.empty(), Optional.empty(), Optional.empty(),
         Optional.empty(), Optional.empty(), Optional.empty(),
-        Optional.empty(), Optional.empty()
+        Optional.empty(), Optional.empty(), Set.of()
     );
 
     AncestorFacetLedger mergeChild(AncestorFacetLedger child) {
+      Set<String> mergedBrands;
+      if (this.lineageBrands.isEmpty()) {
+        mergedBrands = child.lineageBrands;
+      } else if (child.lineageBrands.isEmpty()) {
+        mergedBrands = this.lineageBrands;
+      } else {
+        Set<String> union = new LinkedHashSet<>(this.lineageBrands);
+        union.addAll(child.lineageBrands);
+        mergedBrands = Collections.unmodifiableSet(union);
+      }
       return new AncestorFacetLedger(
           child.lockedUnsigned.isPresent() ? child.lockedUnsigned : this.lockedUnsigned,
           child.lockedExact.isPresent() ? child.lockedExact : this.lockedExact,
@@ -826,7 +837,27 @@ public final class StvnDefsLowerer {
           child.explicitMinSize.isPresent() ? child.explicitMinSize : this.explicitMinSize,
           child.explicitMaxSize.isPresent() ? child.explicitMaxSize : this.explicitMaxSize,
           child.explicitScale.isPresent() ? child.explicitScale : this.explicitScale,
-          child.explicitMode.isPresent() ? child.explicitMode : this.explicitMode
+          child.explicitMode.isPresent() ? child.explicitMode : this.explicitMode,
+          mergedBrands
+      );
+    }
+
+    AncestorFacetLedger withNominalBrand(Optional<String> canonicalBrand) {
+      if (canonicalBrand.isEmpty() || this.lineageBrands.contains(canonicalBrand.get())) {
+        return this;
+      }
+      Set<String> next = new LinkedHashSet<>(this.lineageBrands);
+      next.add(canonicalBrand.get());
+      return new AncestorFacetLedger(
+          lockedUnsigned,
+          lockedExact,
+          lockedInvertible,
+          lockedSize,
+          explicitMinSize,
+          explicitMaxSize,
+          explicitScale,
+          explicitMode,
+          Collections.unmodifiableSet(next)
       );
     }
   }
@@ -2335,11 +2366,12 @@ public final class StvnDefsLowerer {
     }
 
     private static AncestorFacetLedger inferLedgerFromSchema(StvnSchema schema) {
+      Set<String> brandSet = schema.aliasName().map(Set::of).orElse(Set.of());
       return switch (schema) {
         case StvnSchema.IntSchema i -> new AncestorFacetLedger(
             Optional.of(i.unsigned()), Optional.empty(), Optional.empty(),
             Optional.of(i.bitWidth()),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), brandSet
         );
         case StvnSchema.FloatSchema f -> new AncestorFacetLedger(
             Optional.empty(),
@@ -2353,41 +2385,41 @@ public final class StvnDefsLowerer {
             Optional.empty(),
             f.representation() == FloatRepresentation.EXACT_DECIMAL
                 ? Optional.of(f.exactMaxDigits()) : Optional.empty(),
-            Optional.empty(), Optional.empty()
+            Optional.empty(), Optional.empty(), brandSet
         );
         case StvnSchema.StringSchema s -> new AncestorFacetLedger(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.of(s.minSize()),
             Optional.of(s.maxSize()),
-            Optional.empty(), Optional.empty()
+            Optional.empty(), Optional.empty(), brandSet
         );
         case StvnSchema.TimeEpochSchema te -> new AncestorFacetLedger(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.of(te.scale()), Optional.empty()
+            Optional.of(te.scale()), Optional.empty(), brandSet
         );
         case StvnSchema.DateTimeSchema dt -> new AncestorFacetLedger(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.of(dt.mode())
+            Optional.empty(), Optional.of(dt.mode()), brandSet
         );
         case StvnSchema.SeqSchema sq -> new AncestorFacetLedger(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.of(sq.minSize()),
             Optional.of(sq.maxSize()),
-            Optional.empty(), Optional.empty()
+            Optional.empty(), Optional.empty(), brandSet
         );
         case StvnSchema.SetSchema st -> new AncestorFacetLedger(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.of(st.minSize()),
             Optional.of(st.maxSize()),
-            Optional.empty(), Optional.empty()
+            Optional.empty(), Optional.empty(), brandSet
         );
         case StvnSchema.MapSchema mp -> new AncestorFacetLedger(
             Optional.empty(), Optional.empty(), Optional.of(mp.invertible()), Optional.empty(),
             Optional.of(mp.minSize()),
             Optional.of(mp.maxSize()),
-            Optional.empty(), Optional.empty()
+            Optional.empty(), Optional.empty(), brandSet
         );
-        default -> AncestorFacetLedger.EMPTY;
+        default -> AncestorFacetLedger.EMPTY.withNominalBrand(schema.aliasName());
       };
     }
 
@@ -2478,7 +2510,8 @@ public final class StvnDefsLowerer {
           explicitMinSize,
           explicitMaxSize,
           explicitScale,
-          explicitMode
+          explicitMode,
+          ledger.withNominalBrand(schema.aliasName()).lineageBrands()
       );
     }
 
@@ -4185,6 +4218,33 @@ public final class StvnDefsLowerer {
         ScopeFrame scope = decl.packageCtx() != null
             ? packageScopes.getOrDefault(decl.packageCtx(), rootScope)
             : rootScope;
+        StvnParser.SchemaTypeContext constSchemaCtx = decl.ctx().schemaType();
+        if (constSchemaCtx != null && !isLaw2PermittedOrEmptyMetaConstantSchema(constSchemaCtx)) {
+          boolean facetCycle = checkAndEmitFacetCircularConstantRefs(fqni, constSchemaCtx.metadataMap(), scope);
+          boolean stemCycle = checkAndEmitDirectCircularConstantStem(fqni, decl, scope);
+          if (facetCycle || stemCycle || circularConstants.contains(fqni)) {
+            StvnPayloadLowerer.scanLexicalSimpleStringEscapesInSubtree(constSchemaCtx, diagnosticBag);
+            StvnPayloadLowerer.scanLexicalSimpleStringEscapesInSubtree(decl.ctx().value(), diagnosticBag);
+            return Optional.of(registerPoisonedConstant(fqni, DiagnosticBag.ERR_CIRCULAR_TYPE));
+          }
+          Span schemaSpan = Span.ofContext(constSchemaCtx);
+          String law2Msg = "Inline constant schema prohibited (" + decl.displayName()
+              + "): extract a named '" + StvnVocabulary.SIGIL_TYPIC + "Type' declaration in '"
+              + StvnVocabulary.KEYWORD_DEFS + "' or use unadorned '"
+              + StvnVocabulary.TYPE_BOOLEAN + "', '"
+              + StvnVocabulary.TYPE_INT + "', '"
+              + StvnVocabulary.TYPE_FLOAT + "', or '"
+              + StvnVocabulary.TYPE_STRING + "'";
+          diagnosticBag.addError(
+              law2Msg,
+              schemaSpan.start(), schemaSpan.end(), schemaSpan.line(), schemaSpan.column(),
+              new MalformedSchemaException(law2Msg),
+              DiagnosticBag.ERR_INLINE_CONST_SCHEMA_PROHIBITED
+          );
+          StvnPayloadLowerer.scanLexicalSimpleStringEscapesInSubtree(constSchemaCtx, diagnosticBag);
+          StvnPayloadLowerer.scanLexicalSimpleStringEscapesInSubtree(decl.ctx().value(), diagnosticBag);
+          return Optional.of(registerPoisonedConstant(fqni, DiagnosticBag.ERR_INLINE_CONST_SCHEMA_PROHIBITED));
+        }
         LoweredSchemaBundle schemaBundle = lowerSchemaNode(
             fqni,
             Optional.empty(),
@@ -4266,6 +4326,84 @@ public final class StvnDefsLowerer {
       } finally {
         evaluatingConstants.remove(fqni);
       }
+    }
+
+    private static boolean isLaw2PermittedBaseTarget(StvnParser.SchemaTypeContext schemaCtx) {
+      if (schemaCtx.typeKeyword() != null) {
+        return true;
+      }
+      var ctor = schemaCtx.schemaConstructor();
+      if (ctor == null || ctor.atomicType() == null || ctor.atomicType().start == null) {
+        return false;
+      }
+      int tokType = ctor.atomicType().start.getType();
+      return tokType == StvnLexer.ATOM_BOOLEAN
+          || tokType == StvnLexer.ATOM_INT
+          || tokType == StvnLexer.ATOM_FLOAT
+          || tokType == StvnLexer.ATOM_STRING;
+    }
+
+    private static boolean isLaw2PermittedOrEmptyMetaConstantSchema(StvnParser.SchemaTypeContext schemaCtx) {
+      if (!isLaw2PermittedBaseTarget(schemaCtx)) {
+        return false;
+      }
+      var metaMap = schemaCtx.metadataMap();
+      if (metaMap == null) {
+        return true;
+      }
+      // Preserve E003 ERR_EMPTY_METADATA_BLOCK precedence on '#CONST {} :Int <val>'
+      return (metaMap.metadataEntry() == null || metaMap.metadataEntry().isEmpty())
+          && metaMap.RBRACE() != null
+          && !metaMap.RBRACE().getSymbol().getText().startsWith("<missing");
+    }
+
+    private static StvnParser.@Nullable FacetConstRefContext extractFacetConstRefFromEntry(
+        StvnParser.MetadataEntryContext entry
+    ) {
+      StvnParser.MetadataValueContext mv = null;
+      if (entry.metadataSize() != null) {
+        mv = entry.metadataSize().metadataValue();
+      } else if (entry.metadataRange() != null) {
+        mv = entry.metadataRange().metadataValue();
+      } else if (entry.metadataString() != null) {
+        mv = entry.metadataString().metadataValue();
+      } else if (entry.metadataBool() != null) {
+        mv = entry.metadataBool().metadataValue();
+      } else if (entry.metadataTrait() != null) {
+        mv = entry.metadataTrait().metadataValue();
+      }
+      if (mv != null && mv.facetConstRef() != null) {
+        return mv.facetConstRef();
+      }
+      if (entry.metadataUnknownEntry() != null
+          && entry.metadataUnknownEntry().metadataUnknownArg() != null) {
+        return entry.metadataUnknownEntry().metadataUnknownArg().facetConstRef();
+      }
+      return null;
+    }
+
+    private boolean checkAndEmitFacetCircularConstantRefs(
+        String ownerFqni,
+        StvnParser.@Nullable MetadataMapContext metaMap,
+        ScopeFrame scope
+    ) {
+      if (metaMap == null || metaMap.metadataEntry() == null) {
+        return false;
+      }
+      boolean foundCycle = false;
+      for (var entry : metaMap.metadataEntry()) {
+        StvnParser.FacetConstRefContext fcRef = extractFacetConstRefFromEntry(entry);
+        if (fcRef != null) {
+          String kw = fcRef.getText();
+          if (!isBuiltinNonConstantValueKeyword(kw)) {
+            resolveConstantInScope(kw, scope);
+            if (circularConstants.contains(ownerFqni)) {
+              foundCycle = true;
+            }
+          }
+        }
+      }
+      return foundCycle;
     }
 
     private void emitConstantCycleRingDiagnostics(String closingFqni) {
@@ -5154,6 +5292,9 @@ public final class StvnDefsLowerer {
                 ? targetNominalAlias
                 : parentSchema.aliasName();
             Optional<StvnSchema> bestEffort = extractBestEffortFallback(parentSchema, effectiveBrand);
+            AncestorFacetLedger emptyErrLedger = parentBundle.ledger()
+                .withNominalBrand(parentSchema.aliasName())
+                .withNominalBrand(effectiveBrand);
             return new LoweredSchemaBundle(
                 new StvnSchema.PoisonedSchema(
                     effectiveBrand,
@@ -5161,13 +5302,16 @@ public final class StvnDefsLowerer {
                     bestEffort,
                     parentSchema.traits()
                 ),
-                parentBundle.ledger()
+                emptyErrLedger
             );
           }
           StvnSchema outSchema = targetNominalAlias.isPresent()
               ? rebrandSchema(parentSchema, targetNominalAlias)
               : parentSchema;
-          return new LoweredSchemaBundle(outSchema, parentBundle.ledger());
+          AncestorFacetLedger rebrandedLedger = parentBundle.ledger()
+              .withNominalBrand(parentSchema.aliasName())
+              .withNominalBrand(outSchema.aliasName());
+          return new LoweredSchemaBundle(outSchema, rebrandedLedger);
         }
 
         // Apply derivation facets on top of parentSchema!
@@ -5175,13 +5319,14 @@ public final class StvnDefsLowerer {
         Optional<String> effectiveBrand = targetNominalAlias.isPresent()
             ? targetNominalAlias
             : parentSchema.aliasName();
+        AncestorFacetLedger parentLineageLedger = parentBundle.ledger().withNominalBrand(parentSchema.aliasName());
         return applyFacetsToBaseSchema(
             ownerLabel,
             effectiveBrand,
             baseTypeKeywordOf(parentSchema),
             parentSchema,
             parentName,
-            parentBundle.ledger(),
+            parentLineageLedger,
             true,
             metaMap,
             schemaCtx,
@@ -6299,7 +6444,8 @@ public final class StvnDefsLowerer {
           Optional.ofNullable(childMinSize),
           Optional.ofNullable(childMaxSize),
           Optional.ofNullable(childScale),
-          Optional.ofNullable(childMode)
+          Optional.ofNullable(childMode),
+          effectiveBrand.map(Set::of).orElse(Set.of())
       );
       AncestorFacetLedger mergedLedger = parentLedger.mergeChild(childExplicitLedger);
 
@@ -6508,25 +6654,25 @@ public final class StvnDefsLowerer {
         }
 
         case StvnSchema.FloatSchema floatBase -> lowerFloatFacets(
-            ownerLabel, effectiveBrand, floatBase, parentName, isNominalDerivation,
+            ownerLabel, effectiveBrand, floatBase, parentName, parentLedger, isNominalDerivation,
             childExact, hasFloatSizeExactConflict, childSize, childSizeSpan, childMaxSize, childMaxSizeSpan,
             minBoundCtx, minBoundName, minBoundPin, maxBoundCtx, maxBoundName, maxBoundPin, finalTraits, scope
         );
 
         case StvnSchema.StringSchema strBase -> lowerStringFacets(
-            ownerLabel, effectiveBrand, strBase, parentName, isNominalDerivation,
+            ownerLabel, effectiveBrand, strBase, parentName, parentLedger, isNominalDerivation,
             childMinSize, childMinSizeSpan, childMinSizePin, childMaxSize, childMaxSizeSpan, childMaxSizePin,
             minBoundCtx, minBoundName, minBoundPin, maxBoundCtx, maxBoundName, maxBoundPin, regexCtx,
             childPreserveIndent, childPreserveIndentSpan, finalTraits, scope
         );
 
         case StvnSchema.TimeEpochSchema teBase -> lowerTimeEpochFacets(
-            ownerLabel, effectiveBrand, teBase, parentName, isNominalDerivation,
+            ownerLabel, effectiveBrand, teBase, parentName, parentLedger, isNominalDerivation,
             childScale, minBoundCtx, minBoundPin, maxBoundCtx, maxBoundPin, finalTraits, scope
         );
 
         case StvnSchema.DateTimeSchema dtBase -> lowerDateTimeFacets(
-            ownerLabel, effectiveBrand, dtBase, parentName, isNominalDerivation,
+            ownerLabel, effectiveBrand, dtBase, parentName, parentLedger, isNominalDerivation,
             childMode, minBoundCtx, minBoundPin, maxBoundCtx, maxBoundPin, finalTraits, scope
         );
 
@@ -6783,7 +6929,10 @@ public final class StvnDefsLowerer {
 
       if (minBoundCtx != null) {
         Span bSpan = Span.ofContext(minBoundCtx);
-        BigInteger minVal = resolveIntegerMetadataArg(ownerLabel, StvnVocabulary.FACET_KW_MIN_INCL, minBoundCtx.metadataValue(), scope);
+        BigInteger minVal = resolveIntegerBoundMetadataArg(
+            ownerLabel, StvnVocabulary.FACET_KW_MIN_INCL, minBoundCtx.metadataValue(),
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (minVal != null) {
           if (!widthCarrier.acceptsWidth(minVal)) {
             diagnosticBag.addError(
@@ -6825,7 +6974,10 @@ public final class StvnDefsLowerer {
 
       if (maxBoundCtx != null) {
         Span bSpan = Span.ofContext(maxBoundCtx);
-        BigInteger maxVal = resolveIntegerMetadataArg(ownerLabel, StvnVocabulary.FACET_KW_MAX_EXCL, maxBoundCtx.metadataValue(), scope);
+        BigInteger maxVal = resolveIntegerBoundMetadataArg(
+            ownerLabel, StvnVocabulary.FACET_KW_MAX_EXCL, maxBoundCtx.metadataValue(),
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (maxVal != null) {
           // Note: For half-open [min, maxExcl), maxExcl == 2^s (unsigned) or 2^(s-1) (signed) is the exact architectural ceiling!
           boolean isExactUnsignedCeiling = effectiveUnsigned && isExactPowerOfTwo(maxVal, effectiveBitWidth);
@@ -7001,6 +7153,7 @@ public final class StvnDefsLowerer {
         Optional<String> effectiveBrand,
         StvnSchema.FloatSchema floatBase,
         @Nullable String parentName,
+        AncestorFacetLedger parentLedger,
         boolean isNominalDerivation,
         boolean childExact,
         boolean hasFloatSizeExactConflict,
@@ -7074,7 +7227,10 @@ public final class StvnDefsLowerer {
 
       if (minBoundCtx != null && minBoundName != null) {
         String minKw = StvnVocabulary.SIGIL_VALUE + minBoundName;
-        BigDecimal bd = resolveDecimalMetadataArg(ownerLabel, minKw, minBoundCtx.metadataValue(), rep, exactMaxDigits, scope);
+        BigDecimal bd = resolveDecimalMetadataArg(
+            ownerLabel, minKw, minBoundCtx.metadataValue(), rep, exactMaxDigits,
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (bd != null) {
           BoundKind kind = "minIncl".equals(minBoundName) ? BoundKind.INCLUSIVE : BoundKind.EXCLUSIVE;
           if (isNominalDerivation && lower.isPresent()
@@ -7093,7 +7249,10 @@ public final class StvnDefsLowerer {
 
       if (maxBoundCtx != null && maxBoundName != null) {
         String maxKw = StvnVocabulary.SIGIL_VALUE + maxBoundName;
-        BigDecimal bd = resolveDecimalMetadataArg(ownerLabel, maxKw, maxBoundCtx.metadataValue(), rep, exactMaxDigits, scope);
+        BigDecimal bd = resolveDecimalMetadataArg(
+            ownerLabel, maxKw, maxBoundCtx.metadataValue(), rep, exactMaxDigits,
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (bd != null) {
           BoundKind kind = "maxIncl".equals(maxBoundName) ? BoundKind.INCLUSIVE : BoundKind.EXCLUSIVE;
           if (isNominalDerivation && upper.isPresent()
@@ -7184,6 +7343,7 @@ public final class StvnDefsLowerer {
         Optional<String> effectiveBrand,
         StvnSchema.StringSchema strBase,
         @Nullable String parentName,
+        AncestorFacetLedger parentLedger,
         boolean isNominalDerivation,
         @Nullable BigInteger childMinSize,
         @Nullable Span childMinSizeSpan,
@@ -7218,7 +7378,10 @@ public final class StvnDefsLowerer {
 
       if (minBoundCtx != null && minBoundName != null) {
         String minKw = StvnVocabulary.SIGIL_VALUE + minBoundName;
-        String sVal = resolveStringMetadataArg(ownerLabel, minKw, minBoundCtx.metadataValue(), scope);
+        String sVal = resolveStringBoundMetadataArg(
+            ownerLabel, minKw, minBoundCtx.metadataValue(),
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (sVal != null) {
           BoundKind kind = "minIncl".equals(minBoundName) ? BoundKind.INCLUSIVE : BoundKind.EXCLUSIVE;
           if (isNominalDerivation && lowerBound.isPresent()
@@ -7236,7 +7399,10 @@ public final class StvnDefsLowerer {
 
       if (maxBoundCtx != null && maxBoundName != null) {
         String maxKw = StvnVocabulary.SIGIL_VALUE + maxBoundName;
-        String sVal = resolveStringMetadataArg(ownerLabel, maxKw, maxBoundCtx.metadataValue(), scope);
+        String sVal = resolveStringBoundMetadataArg(
+            ownerLabel, maxKw, maxBoundCtx.metadataValue(),
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (sVal != null) {
           BoundKind kind = "maxIncl".equals(maxBoundName) ? BoundKind.INCLUSIVE : BoundKind.EXCLUSIVE;
           if (isNominalDerivation && upperBound.isPresent()
@@ -7400,6 +7566,7 @@ public final class StvnDefsLowerer {
         Optional<String> effectiveBrand,
         StvnSchema.TimeEpochSchema teBase,
         @Nullable String parentName,
+        AncestorFacetLedger parentLedger,
         boolean isNominalDerivation,
         @Nullable TemporalScale childScale,
         StvnParser.@Nullable MetadataRangeContext minBoundCtx,
@@ -7424,7 +7591,10 @@ public final class StvnDefsLowerer {
 
       if (minBoundCtx != null) {
         Span bSpan = Span.ofContext(minBoundCtx);
-        BigInteger v = resolveIntegerMetadataArg(ownerLabel, StvnVocabulary.FACET_KW_MIN_INCL, minBoundCtx.metadataValue(), scope);
+        BigInteger v = resolveTimeEpochBoundArg(
+            ownerLabel, StvnVocabulary.FACET_KW_MIN_INCL, minBoundCtx.metadataValue(),
+            scale, parentName, isNominalDerivation, parentLedger, scope
+        );
         if (v != null) {
           if (!widthCarrier.acceptsWidth(v)) {
             diagnosticBag.addError(
@@ -7449,7 +7619,10 @@ public final class StvnDefsLowerer {
       }
       if (maxBoundCtx != null) {
         Span bSpan = Span.ofContext(maxBoundCtx);
-        BigInteger v = resolveIntegerMetadataArg(ownerLabel, StvnVocabulary.FACET_KW_MAX_EXCL, maxBoundCtx.metadataValue(), scope);
+        BigInteger v = resolveTimeEpochBoundArg(
+            ownerLabel, StvnVocabulary.FACET_KW_MAX_EXCL, maxBoundCtx.metadataValue(),
+            scale, parentName, isNominalDerivation, parentLedger, scope
+        );
         if (v != null) {
           if (!widthCarrier.acceptsWidth(v)) {
             diagnosticBag.addError(
@@ -7552,6 +7725,7 @@ public final class StvnDefsLowerer {
         Optional<String> effectiveBrand,
         StvnSchema.DateTimeSchema dtBase,
         @Nullable String parentName,
+        AncestorFacetLedger parentLedger,
         boolean isNominalDerivation,
         @Nullable DateTimeMode childMode,
         StvnParser.@Nullable MetadataRangeContext minBoundCtx,
@@ -7574,7 +7748,10 @@ public final class StvnDefsLowerer {
 
       if (minBoundCtx != null) {
         Span bSpan = Span.ofContext(minBoundCtx);
-        String rawStr = resolveDateTimeBoundStringArg(ownerLabel, StvnVocabulary.FACET_KW_MIN_INCL, minBoundCtx.metadataValue(), scope);
+        String rawStr = resolveDateTimeBoundStringArg(
+            ownerLabel, StvnVocabulary.FACET_KW_MIN_INCL, minBoundCtx.metadataValue(),
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (rawStr != null) {
           BigInteger epochNanos = parseDateTimeBoundEpochNanos(ownerLabel, StvnVocabulary.FACET_KW_MIN_INCL, rawStr, mode, bSpan);
           if (epochNanos != null) {
@@ -7596,7 +7773,10 @@ public final class StvnDefsLowerer {
 
       if (maxBoundCtx != null) {
         Span bSpan = Span.ofContext(maxBoundCtx);
-        String rawStr = resolveDateTimeBoundStringArg(ownerLabel, StvnVocabulary.FACET_KW_MAX_EXCL, maxBoundCtx.metadataValue(), scope);
+        String rawStr = resolveDateTimeBoundStringArg(
+            ownerLabel, StvnVocabulary.FACET_KW_MAX_EXCL, maxBoundCtx.metadataValue(),
+            parentName, isNominalDerivation, parentLedger, scope
+        );
         if (rawStr != null) {
           BigInteger epochNanos = parseDateTimeBoundEpochNanos(ownerLabel, StvnVocabulary.FACET_KW_MAX_EXCL, rawStr, mode, bSpan);
           if (epochNanos != null) {
@@ -8070,6 +8250,36 @@ public final class StvnDefsLowerer {
     // METADATA ARGUMENT EVALUATION & W003 TRAIT WARNING HELPERS
     // =========================================================================
 
+    private boolean verifyDerivedBoundConstantLineage(
+        String ownerLabel,
+        String facetLabel,
+        @Nullable String parentName,
+        boolean isNominalDerivation,
+        AncestorFacetLedger ancestorLedger,
+        StvnDefsCatalog.StvnConstant constant,
+        String rawConstToken,
+        Span span
+    ) {
+      if (!isNominalDerivation || constant.schema().aliasName().isEmpty()) {
+        return true;
+      }
+      String constBrand = constant.schema().aliasName().get();
+      if (ancestorLedger.lineageBrands().contains(constBrand)) {
+        return true;
+      }
+      String ancLabel = parentName != null ? parentName : ownerLabel;
+      String msg = "Incompatible nominal type (" + ownerLabel + "): constant '" + rawConstToken
+          + "' of nominal type '" + constBrand + "' is not in the nominal lineage of ancestor '"
+          + ancLabel + "' for facet '" + facetLabel + "'";
+      diagnosticBag.addError(
+          msg,
+          span.start(), span.end(), span.line(), span.column(),
+          new MalformedSchemaException(msg),
+          DiagnosticBag.ERR_INCOMPATIBLE_NOMINAL_TYPE
+      );
+      return false;
+    }
+
     private @Nullable BigInteger resolveIntegerMetadataArgQuiet(
         StvnParser.@Nullable MetadataValueContext mv,
         ScopeFrame scope
@@ -8096,9 +8306,6 @@ public final class StvnDefsLowerer {
         StvnValue cv = cOpt.get().value();
         if (cv instanceof StvnValue.StvnInt si) {
           return si.value();
-        }
-        if (cv instanceof StvnValue.StvnTimeEpoch te) {
-          return te.epochTicks();
         }
       }
       return null;
@@ -8154,9 +8361,6 @@ public final class StvnDefsLowerer {
         if (cv instanceof StvnValue.StvnInt si) {
           return si.value();
         }
-        if (cv instanceof StvnValue.StvnTimeEpoch te) {
-          return te.epochTicks();
-        }
         diagnosticBag.addError(
             "Constraint violation (" + ownerLabel + "): constant '" + kw + "' in facet '"
                 + facetLabel + "' must resolve to an integer, got " + cOpt.get().schema().getClass().getSimpleName(),
@@ -8190,12 +8394,173 @@ public final class StvnDefsLowerer {
       return null;
     }
 
+    private @Nullable BigInteger resolveIntegerBoundMetadataArg(
+        String ownerLabel,
+        String facetLabel,
+        StvnParser.@Nullable MetadataValueContext mv,
+        @Nullable String parentName,
+        boolean isNominalDerivation,
+        AncestorFacetLedger parentLedger,
+        ScopeFrame scope
+    ) {
+      if (mv == null || mv.stringLiteral() instanceof StvnParser.StringMalformedFencedContext) {
+        return null;
+      }
+      Span sp = Span.ofContext(mv);
+      if (mv.integerLiteral() != null) {
+        String raw = mv.integerLiteral().getText();
+        if (StvnLiteralParser.isNegativeZero(raw)) {
+          diagnosticBag.addError(
+              "Negative zero '" + raw + "' is prohibited on integer facet '" + facetLabel + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL
+          );
+          return null;
+        }
+        return StvnLiteralParser.parseBigInteger(raw);
+      }
+      if (mv.facetConstRef() != null) {
+        String kw = mv.facetConstRef().getText();
+        if (isBuiltinNonConstantValueKeyword(kw)) {
+          diagnosticBag.addError(
+              "Constraint violation (" + ownerLabel + "): facet '" + facetLabel
+                  + "' requires an integer argument, got '" + kw + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+          );
+          return null;
+        }
+        Optional<StvnDefsCatalog.StvnConstant> cOpt = resolveConstantInScope(kw, scope);
+        if (cOpt.isEmpty()) {
+          diagnosticBag.addError(
+              "Undefined constant '" + kw + "' referenced in metadata facet '" + facetLabel + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_UNDEFINED_CONSTANT
+          );
+          return null;
+        }
+        if (isPoisonedConstant(cOpt.get())) {
+          this.suppressedPoisonedConstRefCount++;
+          return null;
+        }
+        StvnValue cv = cOpt.get().value();
+        if (cv instanceof StvnValue.StvnInt si) {
+          if (!verifyDerivedBoundConstantLineage(
+              ownerLabel, facetLabel, parentName, isNominalDerivation, parentLedger, cOpt.get(), kw, sp
+          )) {
+            return null;
+          }
+          return si.value();
+        }
+        diagnosticBag.addError(
+            "Constraint violation (" + ownerLabel + "): constant '" + kw + "' in facet '"
+                + facetLabel + "' must resolve to an integer, got " + cOpt.get().schema().getClass().getSimpleName(),
+            sp.start(), sp.end(), sp.line(), sp.column(), null,
+            DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+        );
+        return null;
+      }
+      return resolveIntegerMetadataArg(ownerLabel, facetLabel, mv, scope);
+    }
+
+    private @Nullable BigInteger resolveTimeEpochBoundArg(
+        String ownerLabel,
+        String facetLabel,
+        StvnParser.@Nullable MetadataValueContext mv,
+        TemporalScale effectiveScale,
+        @Nullable String parentName,
+        boolean isNominalDerivation,
+        AncestorFacetLedger parentLedger,
+        ScopeFrame scope
+    ) {
+      if (mv == null || mv.stringLiteral() instanceof StvnParser.StringMalformedFencedContext) {
+        return null;
+      }
+      Span sp = Span.ofContext(mv);
+      if (mv.integerLiteral() != null) {
+        String raw = mv.integerLiteral().getText();
+        if (StvnLiteralParser.isNegativeZero(raw)) {
+          diagnosticBag.addError(
+              "Negative zero '" + raw + "' is prohibited on integer facet '" + facetLabel + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL
+          );
+          return null;
+        }
+        return StvnLiteralParser.parseBigInteger(raw);
+      }
+      if (mv.facetConstRef() != null) {
+        String kw = mv.facetConstRef().getText();
+        if (isBuiltinNonConstantValueKeyword(kw)) {
+          diagnosticBag.addError(
+              "Constraint violation (" + ownerLabel + "): facet '" + facetLabel
+                  + "' requires an integer argument, got '" + kw + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+          );
+          return null;
+        }
+        Optional<StvnDefsCatalog.StvnConstant> cOpt = resolveConstantInScope(kw, scope);
+        if (cOpt.isEmpty()) {
+          diagnosticBag.addError(
+              "Undefined constant '" + kw + "' referenced in metadata facet '" + facetLabel + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_UNDEFINED_CONSTANT
+          );
+          return null;
+        }
+        if (isPoisonedConstant(cOpt.get())) {
+          this.suppressedPoisonedConstRefCount++;
+          return null;
+        }
+        StvnValue cv = cOpt.get().value();
+        if (cv instanceof StvnValue.StvnInt si) {
+          if (!verifyDerivedBoundConstantLineage(
+              ownerLabel, facetLabel, parentName, isNominalDerivation, parentLedger, cOpt.get(), kw, sp
+          )) {
+            return null;
+          }
+          return si.value();
+        }
+        if (cv instanceof StvnValue.StvnTimeEpoch te) {
+          if (!verifyDerivedBoundConstantLineage(
+              ownerLabel, facetLabel, parentName, isNominalDerivation, parentLedger, cOpt.get(), kw, sp
+          )) {
+            return null;
+          }
+          if (te.scale() != effectiveScale) {
+            diagnosticBag.addError(
+                "Constraint violation (" + ownerLabel + "): constant '" + kw + "' has temporal scale '"
+                    + temporalScaleKeyword(te.scale()) + "', expected '"
+                    + temporalScaleKeyword(effectiveScale) + "' for facet '" + facetLabel + "'",
+                sp.start(), sp.end(), sp.line(), sp.column(), null,
+                DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+            );
+            return null;
+          }
+          return te.epochTicks();
+        }
+        diagnosticBag.addError(
+            "Constraint violation (" + ownerLabel + "): constant '" + kw + "' in facet '"
+                + facetLabel + "' must resolve to an integer or " + StvnVocabulary.TYPE_TIME_EPOCH
+                + ", got " + cOpt.get().schema().getClass().getSimpleName(),
+            sp.start(), sp.end(), sp.line(), sp.column(), null,
+            DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+        );
+        return null;
+      }
+      return resolveIntegerMetadataArg(ownerLabel, facetLabel, mv, scope);
+    }
+
     private @Nullable BigDecimal resolveDecimalMetadataArg(
         String ownerLabel,
         String facetLabel,
         StvnParser.@Nullable MetadataValueContext mv,
         FloatRepresentation rep,
         BigInteger exactMaxDigits,
+        @Nullable String parentName,
+        boolean isNominalDerivation,
+        AncestorFacetLedger parentLedger,
         ScopeFrame scope
     ) {
       if (mv == null || mv.stringLiteral() instanceof StvnParser.StringMalformedFencedContext) {
@@ -8248,6 +8613,11 @@ public final class StvnDefsLowerer {
         }
         StvnValue cv = cOpt.get().value();
         if (cv instanceof StvnValue.StvnFloat sf) {
+          if (!verifyDerivedBoundConstantLineage(
+              ownerLabel, facetLabel, parentName, isNominalDerivation, parentLedger, cOpt.get(), kw, sp
+          )) {
+            return null;
+          }
           bd = sf.decimalValue();
         } else {
           diagnosticBag.addError(
@@ -8492,10 +8862,69 @@ public final class StvnDefsLowerer {
       return null;
     }
 
+    private @Nullable String resolveStringBoundMetadataArg(
+        String ownerLabel,
+        String facetLabel,
+        StvnParser.@Nullable MetadataValueContext mv,
+        @Nullable String parentName,
+        boolean isNominalDerivation,
+        AncestorFacetLedger parentLedger,
+        ScopeFrame scope
+    ) {
+      if (isMissingOrAbortedMetadataValue(mv) || mv.stringLiteral() instanceof StvnParser.StringMalformedFencedContext) {
+        return null;
+      }
+      if (mv.facetConstRef() != null) {
+        Span sp = Span.ofContext(mv);
+        String kw = mv.facetConstRef().getText();
+        if (isBuiltinNonConstantValueKeyword(kw)) {
+          diagnosticBag.addError(
+              "Constraint violation (" + ownerLabel + "): facet '" + facetLabel
+                  + "' requires a string argument, got '" + kw + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+          );
+          return null;
+        }
+        Optional<StvnDefsCatalog.StvnConstant> cOpt = resolveConstantInScope(kw, scope);
+        if (cOpt.isEmpty()) {
+          diagnosticBag.addError(
+              "Undefined constant '" + kw + "' referenced in metadata facet '" + facetLabel + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_UNDEFINED_CONSTANT
+          );
+          return null;
+        }
+        if (isPoisonedConstant(cOpt.get())) {
+          this.suppressedPoisonedConstRefCount++;
+          return null;
+        }
+        if (cOpt.get().value() instanceof StvnValue.StvnString ss) {
+          if (!verifyDerivedBoundConstantLineage(
+              ownerLabel, facetLabel, parentName, isNominalDerivation, parentLedger, cOpt.get(), kw, sp
+          )) {
+            return null;
+          }
+          return ss.value();
+        }
+        diagnosticBag.addError(
+            "Constraint violation (" + ownerLabel + "): constant '" + kw + "' in facet '"
+                + facetLabel + "' must resolve to " + StvnVocabulary.TYPE_STRING,
+            sp.start(), sp.end(), sp.line(), sp.column(), null,
+            DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+        );
+        return null;
+      }
+      return resolveStringMetadataArg(ownerLabel, facetLabel, mv, scope);
+    }
+
     private @Nullable String resolveDateTimeBoundStringArg(
         String ownerLabel,
         String facetLabel,
         StvnParser.@Nullable MetadataValueContext mv,
+        @Nullable String parentName,
+        boolean isNominalDerivation,
+        AncestorFacetLedger parentLedger,
         ScopeFrame scope
     ) {
       if (isMissingOrAbortedMetadataValue(mv) || mv.stringLiteral() instanceof StvnParser.StringMalformedFencedContext) {
@@ -8520,6 +8949,15 @@ public final class StvnDefsLowerer {
       }
       if (mv.facetConstRef() != null) {
         String kw = mv.facetConstRef().getText();
+        if (isBuiltinNonConstantValueKeyword(kw)) {
+          diagnosticBag.addError(
+              "Constraint violation (" + ownerLabel + "): facet '" + facetLabel
+                  + "' on " + StvnVocabulary.TYPE_DATE_TIME + " requires an ISO-8601 string literal, got '" + kw + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INCOMPATIBLE_TYPE
+          );
+          return null;
+        }
         Optional<StvnDefsCatalog.StvnConstant> cOpt = resolveConstantInScope(kw, scope);
         if (cOpt.isEmpty()) {
           diagnosticBag.addError(
@@ -8534,8 +8972,22 @@ public final class StvnDefsLowerer {
           return null;
         }
         return switch (cOpt.get().value()) {
-          case StvnValue.StvnString ss -> ss.value();
-          case StvnValue.StvnDateTime dt -> dt.canonicalIsoText();
+          case StvnValue.StvnString ss -> {
+            if (!verifyDerivedBoundConstantLineage(
+                ownerLabel, facetLabel, parentName, isNominalDerivation, parentLedger, cOpt.get(), kw, sp
+            )) {
+              yield null;
+            }
+            yield ss.value();
+          }
+          case StvnValue.StvnDateTime dt -> {
+            if (!verifyDerivedBoundConstantLineage(
+                ownerLabel, facetLabel, parentName, isNominalDerivation, parentLedger, cOpt.get(), kw, sp
+            )) {
+              yield null;
+            }
+            yield dt.canonicalIsoText();
+          }
           default -> {
             diagnosticBag.addError(
                 "Constraint violation (" + ownerLabel + "): constant '" + kw + "' in facet '"

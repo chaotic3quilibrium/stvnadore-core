@@ -31,14 +31,16 @@
       }
     ]
 
-    // Group C: 4-Column Mixed Constrained & Unconstrained #CONST Alignment
-  #MIN_SAFE_PRESSURE_KPA    {#size 16  #unsigned}   :Int     100
-  #MAX_SAFE_PRESSURE_KPA    { #size 16 #unsigned }  :Int     950
-      #FALLBACK_RETRY_LIMIT                         :Int     3
-    #LOOP_ENABLED_DEFAULT                           :Boolean #TRUE
+  :SafePressureKpa          {#size 16  #unsigned}   :Int
+
+    // Group C: 3-Column Mixed Nominal & Primitive #CONST Alignment
+  #MIN_SAFE_PRESSURE_KPA    :SafePressureKpa   100
+  #MAX_SAFE_PRESSURE_KPA    :SafePressureKpa   950
+    #FALLBACK_RETRY_LIMIT   :Int               3
+    #LOOP_ENABLED_DEFAULT   :Boolean           #TRUE
 
     :ZoneFlowMap           :Map ( :String :LoopFlowLpm )
-    :ManifoldReport        :Tuple ( :ValveMode :LoopTempC :Int :Boolean :ZoneFlowMap )
+    :ManifoldReport        :Tuple ( :ValveMode :LoopTempC :SafePressureKpa :Boolean :ZoneFlowMap )
   }
 
   :type :ManifoldReport

@@ -1552,8 +1552,8 @@ public class StvnDiagnosticsTest {
             :InvertedBoundsTrap { #unsigned #size 16 #minIncl 2000 #maxExcl 1000 } :Int
 
             // 4. Compile-Time #CONST Bound References & Chained #CONST Validation
-            #MIN_DYNAMIC_PORT { #unsigned #size 16 } :Int 1024
-            #MAX_DYNAMIC_PORT { #unsigned #size 16 } :Int 4096
+            #MIN_DYNAMIC_PORT :Int 1024
+            #MAX_DYNAMIC_PORT :Int 4096
 
             :DynamicPortChannel {
               #unsigned
@@ -1562,7 +1562,8 @@ public class StvnDiagnosticsTest {
               #maxExcl #MAX_DYNAMIC_PORT
             } :Int
 
-            #DEFAULT_DYNAMIC_PORT :DynamicPortChannel #MIN_DYNAMIC_PORT
+            #BASE_DYNAMIC_PORT :DynamicPortChannel 1024
+            #DEFAULT_DYNAMIC_PORT :DynamicPortChannel #BASE_DYNAMIC_PORT
             #ILLEGAL_DYNAMIC_PORT :DynamicPortChannel 512
           }
         }

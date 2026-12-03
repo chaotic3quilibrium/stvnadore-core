@@ -21,7 +21,7 @@
     :RedeclaredSeconds { #s } :UnixSeconds
     :SwitchedToMillis { #ms } :UnixSeconds
     :SwitchedToNanos { #ns } :UnixSeconds
-    #GENESIS_EPOCH { #s } :UnixSeconds 0
+    :InlineSecondsTuple :Tuple( { #s } :UnixSeconds )
   }
   :type :UnixSeconds
   :body 1700000000
