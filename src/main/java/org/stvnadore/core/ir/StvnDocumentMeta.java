@@ -28,12 +28,14 @@ public record StvnDocumentMeta(
    * Immutable source coordinate span identifying the declaration locus of a document metadata frame.
    * <p>
    * Coordinate conventions match {@link org.stvnadore.core.StvnDiagnostic}: 1-based {@code line},
-   * 0-based {@code column}, 0-based inclusive {@code startOffset}, and 0-based exclusive {@code endOffset}.
+   * 0-based Unicode code-point {@code column}, 0-based inclusive Unicode code-point {@code startOffset},
+   * and 0-based exclusive Unicode code-point {@code endOffset} in textual mode (or 0-based byte offsets
+   * in binary mode).
    *
    * @param line        the 1-based source line index
-   * @param column      the 0-based column or byte offset on the line
-   * @param startOffset the 0-based inclusive start character or byte offset
-   * @param endOffset   the 0-based exclusive end character or byte offset
+   * @param column      the 0-based Unicode code-point column in textual mode, or byte offset in binary mode
+   * @param startOffset the 0-based inclusive Unicode code-point start offset in textual mode, or byte offset in binary mode
+   * @param endOffset   the 0-based exclusive Unicode code-point end offset in textual mode, or byte offset in binary mode
    * @since 2.0.0
    */
   public record SourceSpan(

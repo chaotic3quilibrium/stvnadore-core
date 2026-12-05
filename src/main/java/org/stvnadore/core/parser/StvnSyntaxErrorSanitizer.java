@@ -1,5 +1,6 @@
 package org.stvnadore.core.parser;
 
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Lexer;
 import org.antlr.v4.runtime.LexerNoViableAltException;
@@ -78,6 +79,7 @@ public final class StvnSyntaxErrorSanitizer {
     char[] chars = source.toCharArray();
     int len = chars.length;
     int i = 0;
+    int cpIdx = 0;
     int line = 1;
     int col = 0;
 
@@ -87,19 +89,26 @@ public final class StvnSyntaxErrorSanitizer {
       // 1. Single-line '//' comment: scan to end of line, sanitizing any tabs inside the comment
       if (c == '/' && i + 1 < len && chars[i + 1] == '/') {
         i += 2;
+        cpIdx += 2;
         col += 2;
         while (i < len && chars[i] != '\n' && chars[i] != '\r') {
           if (chars[i] == '\t') {
-            int tabStart = i;
+            int tabStart = cpIdx;
             int tabStartCol = col;
             while (i < len && chars[i] == '\t') {
               chars[i] = ' ';
               i++;
+              cpIdx++;
               col++;
             }
-            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
+          } else if (isPairedSurrogateAt(chars, i, len)) {
+            i += 2;
+            cpIdx++;
+            col++;
           } else {
             i++;
+            cpIdx++;
             col++;
           }
         }
@@ -126,29 +135,35 @@ public final class StvnSyntaxErrorSanitizer {
               String closeSeq = "[" + fenceTag + "]\"\"\"";
               int openPrefixLen = afterBracket - i;
               i = afterBracket;
+              cpIdx += openPrefixLen;
               col += openPrefixLen;
               while (i < scan) {
                 if (chars[i] == '\t') {
-                  int tabStart = i;
+                  int tabStart = cpIdx;
                   int tabStartCol = col;
                   while (i < scan && chars[i] == '\t') {
                     chars[i] = ' ';
                     i++;
+                    cpIdx++;
                     col++;
                   }
-                  recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+                  recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
                 } else {
                   i++;
+                  cpIdx++;
                   col++;
                 }
               }
               if (chars[i] == '\r') {
                 i++;
+                cpIdx++;
                 if (i < len && chars[i] == '\n') {
                   i++;
+                  cpIdx++;
                 }
               } else {
                 i++;
+                cpIdx++;
               }
               line++;
               col = 0;
@@ -158,23 +173,32 @@ public final class StvnSyntaxErrorSanitizer {
                 while (i < len) {
                   if (chars[i] == '[' && source.startsWith(closeSeq, i)) {
                     i += closeLen;
+                    cpIdx += closeLen;
                     col += closeLen;
                     break;
                   }
                   char bodyChar = chars[i];
                   if (bodyChar == '\r') {
                     i++;
+                    cpIdx++;
                     if (i < len && chars[i] == '\n') {
                       i++;
+                      cpIdx++;
                     }
                     line++;
                     col = 0;
                   } else if (bodyChar == '\n') {
                     i++;
+                    cpIdx++;
                     line++;
                     col = 0;
+                  } else if (isPairedSurrogateAt(chars, i, len)) {
+                    i += 2;
+                    cpIdx++;
+                    col++;
                   } else {
                     i++;
+                    cpIdx++;
                     col++;
                   }
                 }
@@ -188,27 +212,42 @@ public final class StvnSyntaxErrorSanitizer {
       // 3. Simple single-line double-quoted string '"..."' (not starting with '"""')
       if (c == '"' && !(i + 2 < len && chars[i + 1] == '"' && chars[i + 2] == '"')) {
         i++;
+        cpIdx++;
         col++;
         while (i < len && chars[i] != '"' && chars[i] != '\n' && chars[i] != '\r') {
           if (chars[i] == '\\' && i + 1 < len && chars[i + 1] != '\n' && chars[i + 1] != '\r' && chars[i + 1] != '\t') {
-            i += 2;
-            col += 2;
+            if (isPairedSurrogateAt(chars, i + 1, len)) {
+              i += 3;
+              cpIdx += 2;
+              col += 2;
+            } else {
+              i += 2;
+              cpIdx += 2;
+              col += 2;
+            }
           } else if (chars[i] == '\t') {
-            int tabStart = i;
+            int tabStart = cpIdx;
             int tabStartCol = col;
             while (i < len && chars[i] == '\t') {
               chars[i] = ' ';
               i++;
+              cpIdx++;
               col++;
             }
-            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
+          } else if (isPairedSurrogateAt(chars, i, len)) {
+            i += 2;
+            cpIdx++;
+            col++;
           } else {
             i++;
+            cpIdx++;
             col++;
           }
         }
         if (i < len && chars[i] == '"') {
           i++;
+          cpIdx++;
           col++;
         }
         continue;
@@ -216,27 +255,36 @@ public final class StvnSyntaxErrorSanitizer {
 
       // 4. Normal structural context
       if (c == '\t') {
-        int tabStart = i;
+        int tabStart = cpIdx;
         int tabStartCol = col;
         while (i < len && chars[i] == '\t') {
           chars[i] = ' ';
           i++;
+          cpIdx++;
           col++;
         }
-        recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+        recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
       } else if (c == '\r') {
         i++;
+        cpIdx++;
         if (i < len && chars[i] == '\n') {
           i++;
+          cpIdx++;
         }
         line++;
         col = 0;
       } else if (c == '\n') {
         i++;
+        cpIdx++;
         line++;
         col = 0;
+      } else if (isPairedSurrogateAt(chars, i, len)) {
+        i += 2;
+        cpIdx++;
+        col++;
       } else {
         i++;
+        cpIdx++;
         col++;
       }
     }
@@ -276,6 +324,7 @@ public final class StvnSyntaxErrorSanitizer {
     boolean mutated = false;
     int len = chars.length;
     int i = 0;
+    int cpIdx = 0;
     int line = 1;
     int col = 0;
 
@@ -285,51 +334,58 @@ public final class StvnSyntaxErrorSanitizer {
       // 1. Single-line '//' comment (terminated by '\r\n', '\r', or '\n')
       if (c == '/' && i + 1 < len && chars[i + 1] == '/') {
         i += 2;
+        cpIdx += 2;
         col += 2;
         while (i < len && chars[i] != '\n' && chars[i] != '\r') {
           char cc = chars[i];
           if (cc == '\t') {
-            int tabStart = i;
+            int tabStart = cpIdx;
             int tabStartCol = col;
             while (i < len && chars[i] == '\t') {
               chars[i] = ' ';
               mutated = true;
               i++;
+              cpIdx++;
               col++;
             }
-            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
           } else if (Character.isHighSurrogate(cc)) {
             if (i + 1 < len && Character.isLowSurrogate(chars[i + 1])) {
               int cp = Character.toCodePoint(cc, chars[i + 1]);
               if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-                recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, i, i + 2);
+                recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, cpIdx, cpIdx + 1);
                 chars[i] = ' ';
                 chars[i + 1] = ' ';
                 mutated = true;
               }
               i += 2;
-              col += 2;
+              cpIdx++;
+              col++;
             } else {
-              recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, cc, line, col, i, i + 1);
+              recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, cc, line, col, cpIdx, cpIdx + 1);
               chars[i] = ' ';
               mutated = true;
               i++;
+              cpIdx++;
               col++;
             }
           } else if (Character.isLowSurrogate(cc)) {
-            recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, cc, line, col, i, i + 1);
+            recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, cc, line, col, cpIdx, cpIdx + 1);
             chars[i] = ' ';
             mutated = true;
             i++;
+            cpIdx++;
             col++;
           } else if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cc)) {
-            recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cc, line, col, i, i + 1);
+            recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cc, line, col, cpIdx, cpIdx + 1);
             chars[i] = ' ';
             mutated = true;
             i++;
+            cpIdx++;
             col++;
           } else {
             i++;
+            cpIdx++;
             col++;
           }
         }
@@ -356,30 +412,36 @@ public final class StvnSyntaxErrorSanitizer {
               String closeSeq = "[" + fenceTag + "]\"\"\"";
               int openPrefixLen = afterBracket - i;
               i = afterBracket;
+              cpIdx += openPrefixLen;
               col += openPrefixLen;
               while (i < scan) {
                 if (chars[i] == '\t') {
-                  int tabStart = i;
+                  int tabStart = cpIdx;
                   int tabStartCol = col;
                   while (i < scan && chars[i] == '\t') {
                     chars[i] = ' ';
                     mutated = true;
                     i++;
+                    cpIdx++;
                     col++;
                   }
-                  recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+                  recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
                 } else {
                   i++;
+                  cpIdx++;
                   col++;
                 }
               }
               if (chars[i] == '\r') {
                 i++;
+                cpIdx++;
                 if (i < len && chars[i] == '\n') {
                   i++;
+                  cpIdx++;
                 }
               } else {
                 i++;
+                cpIdx++;
               }
               line++;
               col = 0;
@@ -389,47 +451,55 @@ public final class StvnSyntaxErrorSanitizer {
                 while (i < len) {
                   if (chars[i] == '[' && source.startsWith(closeSeq, i)) {
                     i += closeLen;
+                    cpIdx += closeLen;
                     col += closeLen;
                     break;
                   }
                   char bc = chars[i];
                   if (bc == '\r') {
                     i++;
+                    cpIdx++;
                     if (i < len && chars[i] == '\n') {
                       i++;
+                      cpIdx++;
                     }
                     line++;
                     col = 0;
                   } else if (bc == '\n') {
                     i++;
+                    cpIdx++;
                     line++;
                     col = 0;
                   } else if (Character.isHighSurrogate(bc)) {
                     if (i + 1 < len && Character.isLowSurrogate(chars[i + 1])) {
                       int cp = Character.toCodePoint(bc, chars[i + 1]);
                       if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-                        recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, i, i + 2);
+                        recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, cpIdx, cpIdx + 1);
                       }
                       i += 2;
-                      col += 2;
+                      cpIdx++;
+                      col++;
                     } else {
-                      recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, bc, line, col, i, i + 1);
+                      recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, bc, line, col, cpIdx, cpIdx + 1);
                       chars[i] = '\u0000';
                       mutated = true;
                       i++;
+                      cpIdx++;
                       col++;
                     }
                   } else if (Character.isLowSurrogate(bc)) {
-                    recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, bc, line, col, i, i + 1);
+                    recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, bc, line, col, cpIdx, cpIdx + 1);
                     chars[i] = '\u0000';
                     mutated = true;
                     i++;
+                    cpIdx++;
                     col++;
                   } else {
                     if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(bc)) {
-                      recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, bc, line, col, i, i + 1);
+                      recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, bc, line, col, cpIdx, cpIdx + 1);
                     }
                     i++;
+                    cpIdx++;
                     col++;
                   }
                 }
@@ -443,6 +513,7 @@ public final class StvnSyntaxErrorSanitizer {
       // 3. Simple single-line double-quoted string '"..."'
       if (c == '"' && !(i + 2 < len && chars[i + 1] == '"' && chars[i + 2] == '"')) {
         i++;
+        cpIdx++;
         col++;
         while (i < len && chars[i] != '"' && chars[i] != '\n' && chars[i] != '\r') {
           char sc = chars[i];
@@ -451,52 +522,60 @@ public final class StvnSyntaxErrorSanitizer {
             if (Character.isSurrogate(escapedNext)
                 || StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(escapedNext)) {
               i++;
+              cpIdx++;
               col++;
             } else {
               i += 2;
+              cpIdx += 2;
               col += 2;
             }
           } else if (sc == '\t') {
-            int tabStart = i;
+            int tabStart = cpIdx;
             int tabStartCol = col;
             while (i < len && chars[i] == '\t') {
               chars[i] = ' ';
               mutated = true;
               i++;
+              cpIdx++;
               col++;
             }
-            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+            recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
           } else if (Character.isHighSurrogate(sc)) {
             if (i + 1 < len && Character.isLowSurrogate(chars[i + 1])) {
               int cp = Character.toCodePoint(sc, chars[i + 1]);
               if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-                recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, i, i + 2);
+                recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, cpIdx, cpIdx + 1);
               }
               i += 2;
-              col += 2;
+              cpIdx++;
+              col++;
             } else {
-              recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, sc, line, col, i, i + 1);
+              recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, sc, line, col, cpIdx, cpIdx + 1);
               chars[i] = '\u0000';
               mutated = true;
               i++;
+              cpIdx++;
               col++;
             }
           } else if (Character.isLowSurrogate(sc)) {
-            recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, sc, line, col, i, i + 1);
+            recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, sc, line, col, cpIdx, cpIdx + 1);
             chars[i] = '\u0000';
             mutated = true;
             i++;
+            cpIdx++;
             col++;
           } else {
             if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(sc)) {
-              recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, sc, line, col, i, i + 1);
+              recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, sc, line, col, cpIdx, cpIdx + 1);
             }
             i++;
+            cpIdx++;
             col++;
           }
         }
         if (i < len && chars[i] == '"') {
           i++;
+          cpIdx++;
           col++;
         }
         continue;
@@ -504,58 +583,67 @@ public final class StvnSyntaxErrorSanitizer {
 
       // 4. Structural syntax context
       if (c == '\t') {
-        int tabStart = i;
+        int tabStart = cpIdx;
         int tabStartCol = col;
         while (i < len && chars[i] == '\t') {
           chars[i] = ' ';
           mutated = true;
           i++;
+          cpIdx++;
           col++;
         }
-        recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, i);
+        recordTabDiagnostic(diagnosticBag, strict, line, tabStartCol, tabStart, cpIdx);
       } else if (c == '\r') {
         i++;
+        cpIdx++;
         if (i < len && chars[i] == '\n') {
           i++;
+          cpIdx++;
         }
         line++;
         col = 0;
       } else if (c == '\n') {
         i++;
+        cpIdx++;
         line++;
         col = 0;
       } else if (Character.isHighSurrogate(c)) {
         if (i + 1 < len && Character.isLowSurrogate(chars[i + 1])) {
           int cp = Character.toCodePoint(c, chars[i + 1]);
           if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-            recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, i, i + 2);
+            recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, cp, line, col, cpIdx, cpIdx + 1);
             chars[i] = ' ';
             chars[i + 1] = ' ';
             mutated = true;
           }
           i += 2;
-          col += 2;
+          cpIdx++;
+          col++;
         } else {
-          recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, c, line, col, i, i + 1);
+          recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, c, line, col, cpIdx, cpIdx + 1);
           chars[i] = ' ';
           mutated = true;
           i++;
+          cpIdx++;
           col++;
         }
       } else if (Character.isLowSurrogate(c)) {
-        recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, c, line, col, i, i + 1);
+        recordUnpairedSurrogateDiagnostic(diagnosticBag, strict, c, line, col, cpIdx, cpIdx + 1);
         chars[i] = ' ';
         mutated = true;
         i++;
+        cpIdx++;
         col++;
       } else if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(c)) {
-        recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, c, line, col, i, i + 1);
+        recordForbiddenRawCharacterDiagnostic(diagnosticBag, strict, c, line, col, cpIdx, cpIdx + 1);
         chars[i] = ' ';
         mutated = true;
         i++;
+        cpIdx++;
         col++;
       } else {
         i++;
+        cpIdx++;
         col++;
       }
     }
@@ -681,6 +769,12 @@ public final class StvnSyntaxErrorSanitizer {
           DiagnosticBag.ERR_UNPAIRED_SURROGATE
       );
     }
+  }
+
+  private static boolean isPairedSurrogateAt(char[] chars, int index, int len) {
+    return Character.isHighSurrogate(chars[index])
+        && index + 1 < len
+        && Character.isLowSurrogate(chars[index + 1]);
   }
 
   private static boolean isFenceTagChar(char c) {
@@ -982,42 +1076,43 @@ public final class StvnSyntaxErrorSanitizer {
       }
 
       var input = lexerRec.getInputStream();
-      String source = input != null ? input.getText(Interval.of(0, input.size())) : "";
+      int streamSize = input != null ? input.size() : 0;
 
       int matchedEnd = lexerRec.getCharIndex();
       if (matchedEnd <= startOffset) {
         matchedEnd = startOffset + 1;
       }
 
-      int eol = source.length();
-      for (int i = startOffset; i < source.length(); i++) {
-        char c = source.charAt(i);
-        if (c == '\r' || c == '\n') {
+      int scanLimit = Math.min(streamSize, Math.max(startOffset, 0) + 4096);
+      int eol = streamSize;
+      for (int i = Math.max(0, startOffset); i < scanLimit; i++) {
+        int cp = codePointAtStream(input, i);
+        if (cp == '\r' || cp == '\n' || cp < 0) {
           eol = i;
           break;
         }
       }
 
-      while (matchedEnd > startOffset && matchedEnd <= source.length()
-          && (source.charAt(matchedEnd - 1) == '\n' || source.charAt(matchedEnd - 1) == '\r')) {
+      while (matchedEnd > startOffset && matchedEnd <= streamSize
+          && isLineBreakCodePoint(codePointAtStream(input, matchedEnd - 1))) {
         matchedEnd--;
       }
 
       endOffset = Math.min(matchedEnd, eol);
 
-      if (startOffset >= 0 && startOffset < source.length()) {
-        char c = source.charAt(startOffset);
-        if (c == '#') {
+      if (startOffset >= 0 && startOffset < streamSize) {
+        int cp = codePointAtStream(input, startOffset);
+        if (cp == '#') {
           endOffset = startOffset + 1;
           isBareHash = true;
-        } else if (c == ':') {
+        } else if (cp == ':') {
           endOffset = startOffset + 1;
           isBareColon = true;
         }
       }
 
       if (endOffset <= startOffset) {
-        endOffset = Math.min(startOffset + 1, source.length());
+        endOffset = Math.min(startOffset + 1, streamSize);
       }
     }
 
@@ -1403,6 +1498,18 @@ public final class StvnSyntaxErrorSanitizer {
     return "STVN_SYNTAX_ERROR";
   }
 
+  private static int codePointAtStream(@Nullable CharStream input, int cpIndex) {
+    if (input == null || cpIndex < 0 || cpIndex >= input.size()) {
+      return -1;
+    }
+    String slice = input.getText(Interval.of(cpIndex, cpIndex));
+    return slice.isEmpty() ? -1 : slice.codePointAt(0);
+  }
+
+  private static boolean isLineBreakCodePoint(int cp) {
+    return cp == '\r' || cp == '\n';
+  }
+
   private static @Nullable Token findLastFenceStart(org.antlr.v4.runtime.TokenStream stream) {
     Token found = null;
     for (int i = 0; i < stream.size(); i++) {
@@ -1449,8 +1556,9 @@ public final class StvnSyntaxErrorSanitizer {
     if (tag.contains(" ") || tag.contains("\t") || tag.contains("\r") || tag.contains("\n")) {
       return "Rule STR-04 violation: Fenced string delimiter tag must not contain whitespace, got '" + tag + "'";
     }
-    if (tag.length() > 256) {
-      return "Rule STR-04 violation: Fenced string delimiter tag length exceeds maximum of 256 characters, got " + tag.length();
+    int tagCodePoints = tag.codePointCount(0, tag.length());
+    if (tagCodePoints > 256) {
+      return "Rule STR-04 violation: Fenced string delimiter tag length exceeds maximum of 256 characters, got " + tagCodePoints;
     }
     if (isValidFenceTag(tag) && (tokenText.endsWith("\n") || tokenText.endsWith("\r"))) {
       if (closingTokenText != null && closingTokenText.startsWith("[") && closingTokenText.endsWith("]\"\"\"")) {

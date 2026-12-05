@@ -694,15 +694,17 @@ public final class StvnPayloadLowerer {
     StringBuilder sb = new StringBuilder(end - 1);
     List<SimpleStringEscapeDiagnostic> errors = null;
     int i = 1;
+    int cpIdx = 1;
     while (i < end) {
       char c = rawText.charAt(i);
       if (c != '\\') {
         if (c == '\t') {
-          int tabStart = i;
+          int tabStartCp = cpIdx;
           while (i < end && rawText.charAt(i) == '\t') {
             i++;
+            cpIdx++;
           }
-          Span tabSpan = literalSpan.subSpan(tabStart, i);
+          Span tabSpan = literalSpan.subSpan(tabStartCp, cpIdx);
           String msg = "STVN Syntax Error: Tab character ('\\t', U+0009) is strictly forbidden in STVN syntax outside fenced string literals; use standard spaces instead ("
               + DiagnosticBag.ERR_TAB_CHARACTER_FORBIDDEN + ")";
           if (errors == null) {
@@ -718,7 +720,7 @@ public final class StvnPayloadLowerer {
           if (i + 1 < end && Character.isLowSurrogate(rawText.charAt(i + 1))) {
             int cp = Character.toCodePoint(c, rawText.charAt(i + 1));
             if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-              Span cpSpan = literalSpan.subSpan(i, i + 2);
+              Span cpSpan = literalSpan.subSpan(cpIdx, cpIdx + 1);
               String msg = formatForbiddenRawCharacterMessage(cp);
               if (errors == null) {
                 errors = new ArrayList<>(2);
@@ -731,8 +733,9 @@ public final class StvnPayloadLowerer {
               sb.append(c).append(rawText.charAt(i + 1));
             }
             i += 2;
+            cpIdx += 1;
           } else {
-            Span surrSpan = literalSpan.subSpan(i, i + 1);
+            Span surrSpan = literalSpan.subSpan(cpIdx, cpIdx + 1);
             String msg = formatRawUnpairedSurrogateMessage(c);
             if (errors == null) {
               errors = new ArrayList<>(2);
@@ -742,11 +745,12 @@ public final class StvnPayloadLowerer {
                 new StvnMalformedLiteralException(msg, surrSpan.start(), surrSpan.end())
             ));
             i++;
+            cpIdx++;
           }
           continue;
         }
         if (Character.isLowSurrogate(c)) {
-          Span surrSpan = literalSpan.subSpan(i, i + 1);
+          Span surrSpan = literalSpan.subSpan(cpIdx, cpIdx + 1);
           String msg = formatRawUnpairedSurrogateMessage(c);
           if (errors == null) {
             errors = new ArrayList<>(2);
@@ -756,10 +760,11 @@ public final class StvnPayloadLowerer {
               new StvnMalformedLiteralException(msg, surrSpan.start(), surrSpan.end())
           ));
           i++;
+          cpIdx++;
           continue;
         }
         if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(c)) {
-          Span cpSpan = literalSpan.subSpan(i, i + 1);
+          Span cpSpan = literalSpan.subSpan(cpIdx, cpIdx + 1);
           String msg = formatForbiddenRawCharacterMessage(c);
           if (errors == null) {
             errors = new ArrayList<>(2);
@@ -769,16 +774,18 @@ public final class StvnPayloadLowerer {
               new StvnMalformedLiteralException(msg, cpSpan.start(), cpSpan.end())
           ));
           i++;
+          cpIdx++;
           continue;
         }
         if (errors == null) {
           sb.append(c);
         }
         i++;
+        cpIdx++;
         continue;
       }
       if (i + 1 >= end) {
-        Span escSpan = literalSpan.subSpan(i, i + 1);
+        Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 1);
         String msg = "Illegal trailing backslash escape in string literal";
         if (errors == null) {
           errors = new ArrayList<>(2);
@@ -796,64 +803,85 @@ public final class StvnPayloadLowerer {
             sb.append('"');
           }
           i += 2;
+          cpIdx += 2;
         }
         case '\\' -> {
           if (errors == null) {
             sb.append('\\');
           }
           i += 2;
+          cpIdx += 2;
         }
         case '/' -> {
           if (errors == null) {
             sb.append('/');
           }
           i += 2;
+          cpIdx += 2;
         }
         case 'b' -> {
           if (errors == null) {
             sb.append('\b');
           }
           i += 2;
+          cpIdx += 2;
         }
         case 'f' -> {
           if (errors == null) {
             sb.append('\f');
           }
           i += 2;
+          cpIdx += 2;
         }
         case 'n' -> {
           if (errors == null) {
             sb.append('\n');
           }
           i += 2;
+          cpIdx += 2;
         }
         case 'r' -> {
           if (errors == null) {
             sb.append('\r');
           }
           i += 2;
+          cpIdx += 2;
         }
         case 't' -> {
           if (errors == null) {
             sb.append('\t');
           }
           i += 2;
+          cpIdx += 2;
         }
         case 'u' -> {
           int j = i + 2;
-          int maxEnd = Math.min(end, i + 6);
-          while (j < maxEnd) {
+          int hexCpCount = 0;
+          while (j < end && hexCpCount < 4) {
             char ch = rawText.charAt(j);
-            if (ch == '\\' || ch == '"' || ch == '\r' || ch == '\n' || ch == '\t'
-                || Character.isSurrogate(ch)
-                || StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(ch)) {
+            if (ch == '\\' || ch == '"' || ch == '\r' || ch == '\n' || ch == '\t') {
+              break;
+            }
+            if (Character.isHighSurrogate(ch)) {
+              if (j + 1 < end && Character.isLowSurrogate(rawText.charAt(j + 1))) {
+                int cp = Character.toCodePoint(ch, rawText.charAt(j + 1));
+                if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
+                  break;
+                }
+                j += 2;
+                hexCpCount++;
+                continue;
+              }
+              break;
+            }
+            if (Character.isLowSurrogate(ch) || StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(ch)) {
               break;
             }
             j++;
+            hexCpCount++;
           }
-          int hexLen = j - (i + 2);
-          if (hexLen < 4) {
-            Span escSpan = literalSpan.subSpan(i, j);
+          if (hexCpCount < 4) {
+            Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 2 + hexCpCount);
             String msg = "Incomplete Unicode escape sequence in string literal; expected '\\uXXXX'";
             if (errors == null) {
               errors = new ArrayList<>(2);
@@ -863,11 +891,12 @@ public final class StvnPayloadLowerer {
                 new StvnMalformedLiteralException(msg, escSpan.start(), escSpan.end())
             ));
             i = j;
+            cpIdx += 2 + hexCpCount;
           } else {
-            String hex = rawText.substring(i + 2, i + 6);
-            int codeUnit = parseFourHexDigits(hex);
+            String hex = rawText.substring(i + 2, j);
+            int codeUnit = hex.length() == 4 ? parseFourHexDigits(hex) : -1;
             if (codeUnit < 0) {
-              Span escSpan = literalSpan.subSpan(i, i + 6);
+              Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 6);
               String msg = "Invalid hexadecimal digits in Unicode escape '\\u" + hex + "'";
               if (errors == null) {
                 errors = new ArrayList<>(2);
@@ -876,7 +905,8 @@ public final class StvnPayloadLowerer {
                   msg, escSpan, "E002", "STVN_SYNTAX_ERROR",
                   new StvnMalformedLiteralException(msg, escSpan.start(), escSpan.end())
               ));
-              i = i + 6;
+              i = j;
+              cpIdx += 6;
             } else if (Character.isHighSurrogate((char) codeUnit)) {
               int pairedLow = -1;
               if (i + 12 <= end && rawText.charAt(i + 6) == '\\' && rawText.charAt(i + 7) == 'u') {
@@ -889,9 +919,10 @@ public final class StvnPayloadLowerer {
                 if (errors == null) {
                   sb.append((char) codeUnit).append((char) pairedLow);
                 }
-                i = i + 12;
+                i += 12;
+                cpIdx += 12;
               } else {
-                Span escSpan = literalSpan.subSpan(i, i + 6);
+                Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 6);
                 String msg = "Unpaired high UTF-16 surrogate escape '\\u" + hex + "' ("
                     + StvnStringCharacterPolicy.formatUnicodeScalarId(codeUnit)
                     + "); follow immediately with a low surrogate escape ('\\uDC00'..'\\uDFFF') to form a valid Unicode scalar value";
@@ -902,10 +933,11 @@ public final class StvnPayloadLowerer {
                     msg, escSpan, "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE,
                     new StvnMalformedLiteralException(msg, escSpan.start(), escSpan.end())
                 ));
-                i = i + 6;
+                i += 6;
+                cpIdx += 6;
               }
             } else if (Character.isLowSurrogate((char) codeUnit)) {
-              Span escSpan = literalSpan.subSpan(i, i + 6);
+              Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 6);
               String msg = "Unpaired low UTF-16 surrogate escape '\\u" + hex + "' ("
                   + StvnStringCharacterPolicy.formatUnicodeScalarId(codeUnit)
                   + "); precede immediately with a high surrogate escape ('\\uD800'..'\\uDBFF') to form a valid Unicode scalar value";
@@ -916,18 +948,20 @@ public final class StvnPayloadLowerer {
                   msg, escSpan, "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE,
                   new StvnMalformedLiteralException(msg, escSpan.start(), escSpan.end())
               ));
-              i = i + 6;
+              i += 6;
+              cpIdx += 6;
             } else {
               if (errors == null) {
                 sb.append((char) codeUnit);
               }
-              i = i + 6;
+              i += 6;
+              cpIdx += 6;
             }
           }
         }
         default -> {
           if (next == '\t') {
-            Span tabSpan = literalSpan.subSpan(i + 1, i + 2);
+            Span tabSpan = literalSpan.subSpan(cpIdx + 1, cpIdx + 2);
             String msg = "STVN Syntax Error: Tab character ('\\t', U+0009) is strictly forbidden in STVN syntax outside fenced string literals; use standard spaces instead ("
                 + DiagnosticBag.ERR_TAB_CHARACTER_FORBIDDEN + ")";
             if (errors == null) {
@@ -938,8 +972,38 @@ public final class StvnPayloadLowerer {
                 new StvnMalformedLiteralException(msg, tabSpan.start(), tabSpan.end())
             ));
             i += 2;
+            cpIdx += 2;
+          } else if (Character.isHighSurrogate(next)
+              && i + 2 < end
+              && Character.isLowSurrogate(rawText.charAt(i + 2))) {
+            int escapedCp = Character.toCodePoint(next, rawText.charAt(i + 2));
+            if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(escapedCp)) {
+              Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 1);
+              String escMsg = "Illegal backslash before forbidden raw character in simple string literal";
+              if (errors == null) {
+                errors = new ArrayList<>(2);
+              }
+              errors.add(new SimpleStringEscapeDiagnostic(
+                  escMsg, escSpan, "E002", "STVN_SYNTAX_ERROR",
+                  new StvnMalformedLiteralException(escMsg, escSpan.start(), escSpan.end())
+              ));
+              i += 1;
+              cpIdx += 1;
+            } else {
+              Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 2);
+              String msg = "Illegal escape sequence '\\" + Character.toString(escapedCp) + "' in simple string literal";
+              if (errors == null) {
+                errors = new ArrayList<>(2);
+              }
+              errors.add(new SimpleStringEscapeDiagnostic(
+                  msg, escSpan, "E002", "STVN_SYNTAX_ERROR",
+                  new StvnMalformedLiteralException(msg, escSpan.start(), escSpan.end())
+              ));
+              i += 3;
+              cpIdx += 2;
+            }
           } else if (Character.isSurrogate(next) || StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(next)) {
-            Span escSpan = literalSpan.subSpan(i, i + 1);
+            Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 1);
             String escMsg = "Illegal backslash before forbidden raw character in simple string literal";
             if (errors == null) {
               errors = new ArrayList<>(2);
@@ -949,8 +1013,9 @@ public final class StvnPayloadLowerer {
                 new StvnMalformedLiteralException(escMsg, escSpan.start(), escSpan.end())
             ));
             i += 1;
+            cpIdx += 1;
           } else {
-            Span escSpan = literalSpan.subSpan(i, i + 2);
+            Span escSpan = literalSpan.subSpan(cpIdx, cpIdx + 2);
             String msg = "Illegal escape sequence '\\" + next + "' in simple string literal";
             if (errors == null) {
               errors = new ArrayList<>(2);
@@ -960,6 +1025,7 @@ public final class StvnPayloadLowerer {
                 new StvnMalformedLiteralException(msg, escSpan.start(), escSpan.end())
             ));
             i += 2;
+            cpIdx += 2;
           }
         }
       }
@@ -1003,14 +1069,17 @@ public final class StvnPayloadLowerer {
       Span literalSpan,
       boolean checkTabs
   ) {
+    int cpIdx = rawText.codePointCount(0, from);
     for (int i = from; i < to; ) {
       char c = rawText.charAt(i);
       if ((checkTabs || c == '\t') && c == '\t') {
         int tabEnd = i + 1;
+        int tabEndCp = cpIdx + 1;
         while (tabEnd < to && rawText.charAt(tabEnd) == '\t') {
           tabEnd++;
+          tabEndCp++;
         }
-        Span sp = literalSpan.subSpan(i, tabEnd);
+        Span sp = literalSpan.subSpan(cpIdx, tabEndCp);
         String msg = "STVN Syntax Error: Tab character ('\\t', U+0009) is strictly forbidden in STVN syntax outside fenced string literals; use standard spaces instead ("
             + DiagnosticBag.ERR_TAB_CHARACTER_FORBIDDEN + ")";
         throw new LoweringLiteralException(
@@ -1022,7 +1091,7 @@ public final class StvnPayloadLowerer {
         if (i + 1 < to && Character.isLowSurrogate(rawText.charAt(i + 1))) {
           int cp = Character.toCodePoint(c, rawText.charAt(i + 1));
           if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-            Span sp = literalSpan.subSpan(i, i + 2);
+            Span sp = literalSpan.subSpan(cpIdx, cpIdx + 1);
             String msg = formatForbiddenRawCharacterMessage(cp);
             throw new LoweringLiteralException(
                 msg, sp, "E001", DiagnosticBag.ERR_FORBIDDEN_RAW_CHARACTER,
@@ -1030,8 +1099,9 @@ public final class StvnPayloadLowerer {
             );
           }
           i += 2;
+          cpIdx++;
         } else {
-          Span sp = literalSpan.subSpan(i, i + 1);
+          Span sp = literalSpan.subSpan(cpIdx, cpIdx + 1);
           String msg = formatRawUnpairedSurrogateMessage(c);
           throw new LoweringLiteralException(
               msg, sp, "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE,
@@ -1039,14 +1109,14 @@ public final class StvnPayloadLowerer {
           );
         }
       } else if (Character.isLowSurrogate(c)) {
-        Span sp = literalSpan.subSpan(i, i + 1);
+        Span sp = literalSpan.subSpan(cpIdx, cpIdx + 1);
         String msg = formatRawUnpairedSurrogateMessage(c);
         throw new LoweringLiteralException(
             msg, sp, "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE,
             new StvnMalformedLiteralException(msg, sp.start(), sp.end())
         );
       } else if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(c)) {
-        Span sp = literalSpan.subSpan(i, i + 1);
+        Span sp = literalSpan.subSpan(cpIdx, cpIdx + 1);
         String msg = formatForbiddenRawCharacterMessage(c);
         throw new LoweringLiteralException(
             msg, sp, "E001", DiagnosticBag.ERR_FORBIDDEN_RAW_CHARACTER,
@@ -1054,6 +1124,7 @@ public final class StvnPayloadLowerer {
         );
       } else {
         i++;
+        cpIdx++;
       }
     }
   }
@@ -1066,24 +1137,28 @@ public final class StvnPayloadLowerer {
   ) {
     int curLine = literalSpan.line() + 1;
     int curCol = 0;
+    int cpIdx = rawText.codePointCount(0, bodyStart);
     for (int i = bodyStart; i < bodyEnd; ) {
       char c = rawText.charAt(i);
       if (c == '\r') {
         i++;
+        cpIdx++;
         if (i < bodyEnd && rawText.charAt(i) == '\n') {
           i++;
+          cpIdx++;
         }
         curLine++;
         curCol = 0;
       } else if (c == '\n') {
         i++;
+        cpIdx++;
         curLine++;
         curCol = 0;
       } else if (Character.isHighSurrogate(c)) {
         if (i + 1 < bodyEnd && Character.isLowSurrogate(rawText.charAt(i + 1))) {
           int cp = Character.toCodePoint(c, rawText.charAt(i + 1));
           if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-            Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 2, curLine, curCol);
+            Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
             String msg = formatForbiddenRawCharacterMessage(cp);
             throw new LoweringLiteralException(
                 msg, sp, "E001", DiagnosticBag.ERR_FORBIDDEN_RAW_CHARACTER,
@@ -1091,9 +1166,10 @@ public final class StvnPayloadLowerer {
             );
           }
           i += 2;
-          curCol += 2;
+          cpIdx++;
+          curCol++;
         } else {
-          Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 1, curLine, curCol);
+          Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
           String msg = formatRawUnpairedSurrogateMessage(c);
           throw new LoweringLiteralException(
               msg, sp, "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE,
@@ -1101,14 +1177,14 @@ public final class StvnPayloadLowerer {
           );
         }
       } else if (Character.isLowSurrogate(c)) {
-        Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 1, curLine, curCol);
+        Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
         String msg = formatRawUnpairedSurrogateMessage(c);
         throw new LoweringLiteralException(
             msg, sp, "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE,
             new StvnMalformedLiteralException(msg, sp.start(), sp.end())
         );
       } else if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(c)) {
-        Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 1, curLine, curCol);
+        Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
         String msg = formatForbiddenRawCharacterMessage(c);
         throw new LoweringLiteralException(
             msg, sp, "E001", DiagnosticBag.ERR_FORBIDDEN_RAW_CHARACTER,
@@ -1116,6 +1192,7 @@ public final class StvnPayloadLowerer {
         );
       } else {
         i++;
+        cpIdx++;
         curCol++;
       }
     }
@@ -1129,24 +1206,28 @@ public final class StvnPayloadLowerer {
     int curLine = literalSpan.line();
     int curCol = literalSpan.column();
     int len = rawText.length();
+    int cpIdx = 0;
     for (int i = 0; i < len; ) {
       char c = rawText.charAt(i);
       if (c == '\r') {
         i++;
+        cpIdx++;
         if (i < len && rawText.charAt(i) == '\n') {
           i++;
+          cpIdx++;
         }
         curLine++;
         curCol = 0;
       } else if (c == '\n') {
         i++;
+        cpIdx++;
         curLine++;
         curCol = 0;
       } else if (Character.isHighSurrogate(c)) {
         if (i + 1 < len && Character.isLowSurrogate(rawText.charAt(i + 1))) {
           int cp = Character.toCodePoint(c, rawText.charAt(i + 1));
           if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(cp)) {
-            Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 2, curLine, curCol);
+            Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
             String msg = formatForbiddenRawCharacterMessage(cp);
             recordLiteralDiagnosticIdempotent(
                 diagnosticBag, msg, sp, new StvnMalformedLiteralException(msg, sp.start(), sp.end()),
@@ -1154,37 +1235,42 @@ public final class StvnPayloadLowerer {
             );
           }
           i += 2;
-          curCol += 2;
+          cpIdx++;
+          curCol++;
         } else {
-          Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 1, curLine, curCol);
+          Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
           String msg = formatRawUnpairedSurrogateMessage(c);
           recordLiteralDiagnosticIdempotent(
               diagnosticBag, msg, sp, new StvnMalformedLiteralException(msg, sp.start(), sp.end()),
               "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE
           );
           i++;
+          cpIdx++;
           curCol++;
         }
       } else if (Character.isLowSurrogate(c)) {
-        Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 1, curLine, curCol);
+        Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
         String msg = formatRawUnpairedSurrogateMessage(c);
         recordLiteralDiagnosticIdempotent(
             diagnosticBag, msg, sp, new StvnMalformedLiteralException(msg, sp.start(), sp.end()),
             "E001", DiagnosticBag.ERR_UNPAIRED_SURROGATE
         );
         i++;
+        cpIdx++;
         curCol++;
       } else if (StvnStringCharacterPolicy.isForbiddenRawSourceCodePoint(c)) {
-        Span sp = new Span(literalSpan.start() + i, literalSpan.start() + i + 1, curLine, curCol);
+        Span sp = new Span(literalSpan.start() + cpIdx, literalSpan.start() + cpIdx + 1, curLine, curCol);
         String msg = formatForbiddenRawCharacterMessage(c);
         recordLiteralDiagnosticIdempotent(
             diagnosticBag, msg, sp, new StvnMalformedLiteralException(msg, sp.start(), sp.end()),
             "E001", DiagnosticBag.ERR_FORBIDDEN_RAW_CHARACTER
         );
         i++;
+        cpIdx++;
         curCol++;
       } else {
         i++;
+        cpIdx++;
         curCol++;
       }
     }

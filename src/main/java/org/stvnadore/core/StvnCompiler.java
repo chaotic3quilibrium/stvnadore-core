@@ -885,26 +885,28 @@ public final class StvnCompiler {
     if (embeddedMetaOpt.isEmpty()) {
       boolean alreadyReportedMetaStructureFault = diagnosticBag.toList().stream().anyMatch(d -> {
         String sym = d.symbolicId().orElse("");
-        return (DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH.equals(sym) && d.message().contains("Mandatory :meta block"))
+        return (DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH.equals(sym)
+                && d.message().contains("Mandatory " + StvnVocabulary.KEYWORD_META + " block"))
             || DiagnosticBag.ERR_EMPTY_META_BLOCK.equals(sym)
             || DiagnosticBag.ERR_META_POSITION_INVALID.equals(sym);
       });
       if (!alreadyReportedMetaStructureFault) {
+        StvnSourceOffsets defsOffsets = StvnSourceOffsets.fromSource(defsSource);
         int foundBrace = defsSource.indexOf('{');
-        int braceIdx = Math.max(0, foundBrace);
-        int endIdx = Math.min(defsSource.length(), braceIdx + 1);
-        if (endIdx <= braceIdx) {
-          braceIdx = 0;
-          endIdx = 1;
+        int braceCp = foundBrace >= 0 ? defsOffsets.utf16ToCodePointOffset(foundBrace) : 0;
+        int endCp = Math.min(defsOffsets.codePointLength(), braceCp + 1);
+        if (endCp <= braceCp) {
+          braceCp = 0;
+          endCp = 1;
         }
-        int[] lineCol = computeLineAndColumn(defsSource, braceIdx);
+        StvnSourceOffsets.LineColumn lineCol = defsOffsets.lineAndColumnAtCodePoint(braceCp);
         diagnosticBag.addError(
-            "Mandatory :meta block missing in embedded definitions payload; binary Byte 5 header declares "
+            "Mandatory " + StvnVocabulary.KEYWORD_META + " block missing in embedded definitions payload; binary Byte 5 header declares "
                 + StvnBinaryDecoder.describeMetaSummary(outerMeta),
-            braceIdx,
-            endIdx,
-            lineCol[0],
-            lineCol[1],
+            braceCp,
+            endCp,
+            lineCol.line(),
+            lineCol.column(),
             null,
             DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH
         );
@@ -927,11 +929,13 @@ public final class StvnCompiler {
       if (innerMetaHasFacetParseError) {
         return;
       }
+      int defsCpLen = defsSource.codePointCount(0, defsSource.length());
       StvnDocumentMeta.SourceSpan span = innerMeta.sourceSpan()
-          .orElseGet(() -> new StvnDocumentMeta.SourceSpan(1, 0, 0, Math.max(1, Math.min(1, defsSource.length()))));
+          .orElseGet(() -> new StvnDocumentMeta.SourceSpan(1, 0, 0, Math.max(1, Math.min(1, defsCpLen))));
       diagnosticBag.addError(
           "Binary Byte 5 metadata header (" + StvnBinaryDecoder.describeMetaSummary(outerMeta)
-              + ") contradicts embedded ':meta' block (" + StvnBinaryDecoder.describeMetaSummary(innerMeta) + ")",
+              + ") contradicts embedded '" + StvnVocabulary.KEYWORD_META + "' block ("
+              + StvnBinaryDecoder.describeMetaSummary(innerMeta) + ")",
           span.startOffset(),
           span.endOffset(),
           span.line(),
@@ -940,21 +944,6 @@ public final class StvnCompiler {
           DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH
       );
     }
-  }
-
-  private static int[] computeLineAndColumn(String source, int offset) {
-    int clamped = Math.max(0, Math.min(offset, source.length()));
-    int line = 1;
-    int col = 0;
-    for (int i = 0; i < clamped; i++) {
-      if (source.charAt(i) == '\n') {
-        line++;
-        col = 0;
-      } else {
-        col++;
-      }
-    }
-    return new int[]{line, col};
   }
 
   /**
@@ -1391,10 +1380,11 @@ public final class StvnCompiler {
     }
     int line = -1;
     int column = -1;
-    if (startOffset >= 0 && startOffset <= source.length()) {
-      int[] resolved = resolveLineColumn(source, startOffset);
-      line = resolved[0];
-      column = resolved[1];
+    StvnSourceOffsets sourceOffsets = StvnSourceOffsets.fromSource(source);
+    if (startOffset >= 0 && startOffset <= sourceOffsets.codePointLength()) {
+      StvnSourceOffsets.LineColumn resolved = sourceOffsets.lineAndColumnAtCodePoint(startOffset);
+      line = resolved.line();
+      column = resolved.column();
     }
     String rawMsg = t.getMessage() != null ? t.getMessage() : t.toString();
     String sanitizedMsg = StvnSyntaxErrorSanitizer.purgeResidualAntlrJargon(rawMsg);
@@ -1423,20 +1413,5 @@ public final class StvnCompiler {
       }
     }
     return false;
-  }
-
-  private static int[] resolveLineColumn(String source, int offset) {
-    int line = 1;
-    int column = 0;
-    for (int i = 0; i < offset; i++) {
-      char c = source.charAt(i);
-      if (c == '\n') {
-        line++;
-        column = 0;
-      } else if (c != '\r') {
-        column++;
-      }
-    }
-    return new int[]{line, column};
   }
 }

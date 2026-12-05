@@ -355,7 +355,7 @@ public final class StvnSourceFormatter {
     }
 
     private int currentLineCol() {
-      return sb.length() - (sb.lastIndexOf("\n") + 1);
+      return sb.codePointCount(sb.lastIndexOf("\n") + 1, sb.length());
     }
 
     private void markLineAnchor(Token firstTokOnOutputLine) {

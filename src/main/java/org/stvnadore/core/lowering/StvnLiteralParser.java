@@ -313,8 +313,9 @@ public final class StvnLiteralParser {
       }
       int bodyEnd = rawText.length() - expectedClosing.length();
       try {
+        int rawCodePointLen = rawText.codePointCount(0, rawText.length());
         StvnPayloadLowerer.validateRawFencedBodyCharacters(
-            rawText, bodyStart, bodyEnd, new StvnPayloadLowerer.Span(0, rawText.length(), 1, 0)
+            rawText, bodyStart, bodyEnd, new StvnPayloadLowerer.Span(0, rawCodePointLen, 1, 0)
         );
       } catch (StvnPayloadLowerer.LoweringLiteralException lle) {
         if (lle.getCause() instanceof org.stvnadore.core.validation.StvnMalformedLiteralException mle) {
@@ -329,8 +330,9 @@ public final class StvnLiteralParser {
     }
     if (rawText.startsWith("\"") && rawText.endsWith("\"") && rawText.length() >= 2) {
       try {
+        int rawCodePointLen = rawText.codePointCount(0, rawText.length());
         String decoded = StvnPayloadLowerer.decodeStringLiteral(
-            rawText, true, new StvnPayloadLowerer.Span(0, rawText.length(), 1, 0)
+            rawText, true, new StvnPayloadLowerer.Span(0, rawCodePointLen, 1, 0)
         );
         return new ParsedString(decoded, StringStyle.SIMPLE, Optional.empty());
       } catch (StvnPayloadLowerer.LoweringLiteralException lle) {

@@ -13,16 +13,18 @@ import java.util.regex.Pattern;
  * <p>
  * Carries both the canonical alphanumeric specification code ({@code E001}–{@code E040},
  * {@code W001}–{@code W003}) via {@link #canonicalCode()} and the symbolic diagnostic identifier
- * ({@code ERR_*} / {@code WARN_*}) via {@link #symbolicId()}, alongside exact half-open character
- * span coordinates {@code [startOffset, endOffset)} and the POSIX-normalized originating compilation
- * unit path via {@link #sourcePath()}.
+ * ({@code ERR_*} / {@code WARN_*}) via {@link #symbolicId()}, alongside exact half-open 0-based
+ * Unicode code-point (Unicode Scalar Value) span coordinates {@code [startOffset, endOffset)} on
+ * textual compilation units (or 0-based byte offsets on binary {@code .stvn_b}/{@code .stvn_bd}
+ * frames) and the POSIX-normalized originating compilation unit path via {@link #sourcePath()}.
+ * Use {@link StvnSourceOffsets} to convert textual USV offsets to JVM / IDE UTF-16 {@code char} spans.
  *
  * @param message       the descriptive diagnostic message free of parser-generator jargon
  * @param severity      the diagnostic severity classification
  * @param line          the 1-based source line index where the diagnostic occurred, or {@code -1} if unlocated
- * @param column        the 0-based character column offset in the source line, or {@code -1} if unlocated
- * @param startOffset   the 0-based inclusive character start offset in the source stream, or {@code -1} if unlocated
- * @param endOffset     the 0-based exclusive character end offset in the source stream, or {@code -1} if unlocated
+ * @param column        the 0-based Unicode code-point column offset in textual mode (or byte offset in binary mode), or {@code -1} if unlocated
+ * @param startOffset   the 0-based inclusive Unicode code-point start offset in textual mode (or byte offset in binary mode), or {@code -1} if unlocated
+ * @param endOffset     the 0-based exclusive Unicode code-point end offset in textual mode (or byte offset in binary mode), or {@code -1} if unlocated
  * @param cause         the underlying exception that triggered the diagnostic, or {@code null}
  * @param errorCode     the primary diagnostic code identifier (populated from {@code symbolicId} or {@code canonicalCode})
  * @param canonicalCode the optional canonical specification code ({@code E001}–{@code E040}, {@code W001}–{@code W003})

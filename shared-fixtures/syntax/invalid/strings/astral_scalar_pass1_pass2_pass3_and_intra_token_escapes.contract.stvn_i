@@ -1,0 +1,21 @@
+{
+  :meta {
+    #name "astral_scalar_pass1_pass2_pass3_and_intra_token_escapes"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E001 #ERR_TAB_CHARACTER_FORBIDDEN #ERROR 8 1 168 169 "STVN Syntax Error: Tab character ('\\t', U+0009) is strictly forbidden in STVN syntax outside fenced string literals; use standard spaces instead (ERR_TAB_CHARACTER_FORBIDDEN)" )
+    ( #E001 #ERR_FORBIDDEN_RAW_CHARACTER #ERROR 19 4 449 450 "STVN Syntax Error: Forbidden raw control or format character U+200B (ZERO WIDTH SPACE); encode inside a double-quoted string using \\u200B if intentional (ERR_FORBIDDEN_RAW_CHARACTER)" )
+    ( #E011 #ERR_DISCRETE_BOUND_KIND_PROHIBITED #ERROR 8 12 179 187 "Discrete type ':Int' prohibits bound '#maxIncl'; use half-open bound '#maxExcl'" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 16 7 408 410 "Illegal escape sequence '\\q' in simple string literal" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 16 9 410 416 "Invalid hexadecimal digits in Unicode escape '\\u12G4'" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 16 15 416 418 "Illegal escape sequence '\\🧪' in simple string literal" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 17 6 425 431 "Invalid hexadecimal digits in Unicode escape '\\u12🔬4'" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 21 5 464 469 "Constraint violation (:TwoCharStr): String length exceeds maximum length of 2 characters, got 3 (Size 3 outside allowable range [0, 2])" )
+  ]
+}

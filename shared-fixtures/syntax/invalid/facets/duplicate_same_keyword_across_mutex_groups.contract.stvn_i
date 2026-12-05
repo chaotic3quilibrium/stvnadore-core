@@ -1,0 +1,24 @@
+{
+  :meta {
+    #name "duplicate_same_keyword_across_mutex_groups"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 9 33 161 171 "Metadata violation (:DupMinInclInt): Duplicate facet '#minIncl' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 10 37 215 227 "Metadata violation (:DupMinExclFloat): Duplicate facet '#minExcl' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 11 34 270 281 "Metadata violation (:DupMaxExclInt): Duplicate facet '#maxExcl' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 12 37 325 337 "Metadata violation (:DupMaxInclFloat): Duplicate facet '#maxIncl' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 13 28 374 382 "Metadata violation (:DupSizeInt): Duplicate facet '#size' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 14 30 419 427 "Metadata violation (:DupSizeFloat): Duplicate facet '#size' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 15 29 465 471 "Metadata violation (:DupExactFloat): Duplicate facet '#exact' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 16 26 506 509 "Metadata violation (:DupScaleEpoch): Duplicate facet '#ms' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 17 32 554 561 "Metadata violation (:DupModeDateTime): Duplicate facet '#offset' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 18 45 618 636 "Metadata violation (:DupFilterInclEnum): Duplicate facet '#filterIncl' is prohibited; each facet may appear at most once per metadata block" )
+    ( #E008 #ERR_DUPLICATE_METADATA_FACET #ERROR 19 45 691 709 "Metadata violation (:DupFilterExclEnum): Duplicate facet '#filterExcl' is prohibited; each facet may appear at most once per metadata block" )
+  ]
+}
