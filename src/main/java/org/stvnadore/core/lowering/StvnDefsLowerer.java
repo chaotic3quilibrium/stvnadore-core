@@ -2650,13 +2650,15 @@ public final class StvnDefsLowerer {
         if (de.includeStmt() != null) {
           this.hasIncludes = true;
         } else if (de.packageEnclosure() != null && de.packageEnclosure().packagePath() != null) {
-          var pkgPathCtx = de.packageEnclosure().packagePath();
-          String candidatePkg = pkgPathCtx.packagePathIllegal() != null
-              ? pkgPathCtx.packagePathIllegal().typeKeyword().getText()
-              : pkgPathCtx.getText();
-          if (!candidatePkg.isEmpty()
-              && (moduleCtx.isSystemAuthority() || !isReservedPackage(candidatePkg))) {
-            locallyDeclaredPackages.add(candidatePkg);
+          if (hasDirectSymbolDeclarations(de.packageEnclosure())) {
+            var pkgPathCtx = de.packageEnclosure().packagePath();
+            String candidatePkg = pkgPathCtx.packagePathIllegal() != null
+                ? pkgPathCtx.packagePathIllegal().typeKeyword().getText()
+                : pkgPathCtx.getText();
+            if (!candidatePkg.isEmpty()
+                && (moduleCtx.isSystemAuthority() || !isReservedPackage(candidatePkg))) {
+              locallyDeclaredPackages.add(candidatePkg);
+            }
           }
         } else if (de.typeDefinition() != null) {
           String rawName = de.typeDefinition().typeDefTarget().getText();
@@ -2991,6 +2993,24 @@ public final class StvnDefsLowerer {
       if (pkgEnc.packageElement() == null) {
         return;
       }
+      if (pkgEnc.packageElement().isEmpty()) {
+        reportEmptyPackageBracesIfApplicable(pkgEnc);
+        return;
+      }
+      if (!hasDirectSymbolDeclarations(pkgEnc)
+          && !hasNestedPackageIllegal(pkgEnc)
+          && !hasPass1SyntaxErrorInPackageBody(pkgEnc)) {
+        Span headerSpan = resolvePackageHeaderSpan(pkgEnc);
+        diagnosticBag.addError(
+            formatDeclarationFreePackageMessage(pkgPath),
+            headerSpan.start(),
+            headerSpan.end(),
+            headerSpan.line(),
+            headerSpan.column(),
+            null,
+            DiagnosticBag.ERR_EMPTY_PACKAGE_BLOCK
+        );
+      }
 
       Set<String> seenPkgUseTargets = new HashSet<>();
       for (var pe : pkgEnc.packageElement()) {
@@ -3059,6 +3079,10 @@ public final class StvnDefsLowerer {
       if (pkgEnc.packageElement() == null) {
         return;
       }
+      if (pkgEnc.packageElement().isEmpty()) {
+        reportEmptyPackageBracesIfApplicable(pkgEnc);
+        return;
+      }
       Set<String> seenInvalidPkgUseTargets = new HashSet<>();
       for (var pe : pkgEnc.packageElement()) {
         if (pe.nestedPackageIllegal() != null) {
@@ -3073,6 +3097,107 @@ public final class StvnDefsLowerer {
           validateUseStmt(pe.useStmt(), seenInvalidPkgUseTargets);
         }
       }
+    }
+
+    private static boolean hasDirectSymbolDeclarations(StvnParser.PackageEnclosureContext pkgEnc) {
+      if (pkgEnc.packageElement() == null) {
+        return false;
+      }
+      for (var pe : pkgEnc.packageElement()) {
+        if (pe.typeDefinition() != null || pe.constantDefinition() != null) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    private static boolean hasNestedPackageIllegal(StvnParser.PackageEnclosureContext pkgEnc) {
+      if (pkgEnc.packageElement() == null) {
+        return false;
+      }
+      for (var pe : pkgEnc.packageElement()) {
+        if (pe.nestedPackageIllegal() != null) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    private boolean hasPass1SyntaxErrorInPackageBody(StvnParser.PackageEnclosureContext pkgEnc) {
+      if (isMissingToken(pkgEnc.LBRACE())) {
+        return true;
+      }
+      Token lb = pkgEnc.LBRACE().getSymbol();
+      if (isMissingToken(pkgEnc.RBRACE())) {
+        Span openToStreamEnd = new Span(lb.getStartIndex(), Integer.MAX_VALUE, lb.getLine(), lb.getCharPositionInLine());
+        return hasPass1SyntaxErrorInSpan(diagnosticBag, openToStreamEnd);
+      }
+      Token rb = pkgEnc.RBRACE().getSymbol();
+      Span braceSpan = new Span(lb.getStartIndex(), rb.getStopIndex(), lb.getLine(), lb.getCharPositionInLine());
+      return hasPass1SyntaxErrorInSpan(diagnosticBag, braceSpan);
+    }
+
+    private void reportEmptyPackageBracesIfApplicable(StvnParser.PackageEnclosureContext pkgEnc) {
+      if (isMissingToken(pkgEnc.LBRACE()) || hasPass1SyntaxErrorInPackageBody(pkgEnc)) {
+        return;
+      }
+      Span braceSpan = resolveEmptyPackageBraceSpan(pkgEnc);
+      diagnosticBag.addError(
+          formatEmptyPackageBlockMessage(),
+          braceSpan.start(),
+          braceSpan.end(),
+          braceSpan.line(),
+          braceSpan.column(),
+          null,
+          DiagnosticBag.ERR_EMPTY_PACKAGE_BLOCK
+      );
+    }
+
+    private static Span resolveEmptyPackageBraceSpan(StvnParser.PackageEnclosureContext pkgEnc) {
+      if (!isMissingToken(pkgEnc.LBRACE())) {
+        Token lb = pkgEnc.LBRACE().getSymbol();
+        if (!isMissingToken(pkgEnc.RBRACE())) {
+          Token rb = pkgEnc.RBRACE().getSymbol();
+          return new Span(lb.getStartIndex(), rb.getStopIndex() + 1, lb.getLine(), lb.getCharPositionInLine());
+        }
+        return Span.ofToken(lb);
+      }
+      return Span.ofContext(pkgEnc);
+    }
+
+    private static Span resolvePackageHeaderSpan(StvnParser.PackageEnclosureContext pkgEnc) {
+      Token startTok = !isMissingToken(pkgEnc.KW_PACKAGE())
+          ? pkgEnc.KW_PACKAGE().getSymbol()
+          : pkgEnc.getStart();
+      Token stopTok = (pkgEnc.packagePath() != null
+          && pkgEnc.packagePath().getStop() != null
+          && pkgEnc.packagePath().getStop().getStartIndex() >= 0)
+              ? pkgEnc.packagePath().getStop()
+              : startTok;
+      if (startTok == null) {
+        return Span.ofContext(pkgEnc);
+      }
+      int start = Math.max(0, startTok.getStartIndex());
+      int stop = stopTok != null ? Math.max(start + 1, stopTok.getStopIndex() + 1) : start + 1;
+      return new Span(start, stop, startTok.getLine(), startTok.getCharPositionInLine());
+    }
+
+    private static String formatEmptyPackageBlockMessage() {
+      return "Empty '" + StvnVocabulary.KEYWORD_PACKAGE + "' block '"
+          + StvnVocabulary.DELIM_OPEN_BRACE + StvnVocabulary.DELIM_CLOSE_BRACE
+          + "' is prohibited; declare at least one '" + StvnVocabulary.SIGIL_TYPIC
+          + "Type' or '" + StvnVocabulary.SIGIL_VALUE + "CONST' definition or remove the '"
+          + StvnVocabulary.KEYWORD_PACKAGE + "' enclosure";
+    }
+
+    private static String formatDeclarationFreePackageMessage(String rawPkgPath) {
+      String normalizedPath = rawPkgPath.startsWith(StvnVocabulary.SIGIL_TYPIC)
+          ? rawPkgPath
+          : StvnVocabulary.SIGIL_TYPIC + rawPkgPath;
+      return "Package enclosure '" + normalizedPath + "' declares zero '"
+          + StvnVocabulary.SIGIL_TYPIC + "Type' or '" + StvnVocabulary.SIGIL_VALUE
+          + "CONST' definitions; declare at least one symbol or move '"
+          + StvnVocabulary.KEYWORD_USE + "' to '" + StvnVocabulary.KEYWORD_DEFS + "'";
     }
 
     private void validateUseStmt(StvnParser.UseStmtContext useStmt, Set<String> seenTargetsInScope) {

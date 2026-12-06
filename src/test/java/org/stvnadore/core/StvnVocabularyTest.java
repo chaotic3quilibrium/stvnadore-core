@@ -324,4 +324,18 @@ class StvnVocabularyTest {
     assertEquals(4096, StvnVocabulary.DEFAULT_INSPECTION_THRESHOLD);
     assertEquals(2, StvnVocabulary.DEFAULT_INDENT_WIDTH);
   }
+
+  @Test
+  @DisplayName("TC-VOCAB-15: Assert ERR_EMPTY_PACKAGE_BLOCK constant parity with DiagnosticBag E002 mapping")
+  void testEmptyPackageBlockDiagnosticConstantParity() {
+    assertEquals("ERR_EMPTY_PACKAGE_BLOCK", StvnVocabulary.ERR_EMPTY_PACKAGE_BLOCK);
+    assertEquals(
+        StvnVocabulary.ERR_EMPTY_PACKAGE_BLOCK,
+        org.stvnadore.core.validation.DiagnosticBag.ERR_EMPTY_PACKAGE_BLOCK
+    );
+    assertEquals(
+        java.util.Optional.of("E002"),
+        org.stvnadore.core.validation.DiagnosticBag.resolveCanonicalCode(StvnVocabulary.ERR_EMPTY_PACKAGE_BLOCK)
+    );
+  }
 }

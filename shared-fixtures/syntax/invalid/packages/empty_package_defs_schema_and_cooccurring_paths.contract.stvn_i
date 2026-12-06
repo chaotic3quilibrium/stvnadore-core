@@ -1,0 +1,17 @@
+{
+  :meta {
+    #name "empty_package_defs_schema_and_cooccurring_paths"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 8 32 157 159 "Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure" )
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 10 5 165 197 "Package enclosure ':limno/only_prelude_use' declares zero ':Type' or '#CONST' definitions; declare at least one symbol or move ':use' to ':defs'" )
+    ( #E002 #ERR_TRAILING_SLASH_PROHIBITED #ERROR 14 14 269 291 "Trailing slash prohibited in :package path ':limno/slash_use_only/'; use ':limno/slash_use_only'" )
+    ( #E037 #ERR_RESERVED_PACKAGE_PROHIBITED #ERROR 18 14 363 387 "Reserved package namespace prohibited: ':org/stvnadore/rogue_use' is reserved for runtime and standard library definitions" )
+  ]
+}

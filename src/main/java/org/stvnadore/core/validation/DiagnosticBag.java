@@ -100,6 +100,8 @@ public final class DiagnosticBag {
   public static final String ERR_EMPTY_META_BLOCK = "ERR_EMPTY_META_BLOCK";
   /** Error code emitted when an empty ':defs {}' section is encountered (E002). */
   public static final String ERR_EMPTY_DEFS_BLOCK = "ERR_EMPTY_DEFS_BLOCK";
+  /** Error code emitted when an empty or declaration-free ':package' enclosure block is encountered (SPEC § 3.9 Invariant 11, E002). */
+  public static final String ERR_EMPTY_PACKAGE_BLOCK = StvnVocabulary.ERR_EMPTY_PACKAGE_BLOCK;
   /** Error code emitted when a duplicate ':defs', ':type', or ':body' root section is declared (E002). */
   public static final String ERR_DUPLICATE_ROOT_SECTION = "ERR_DUPLICATE_ROOT_SECTION";
   /** Error code emitted when a unique ':defs' or ':type' root section violates canonical ':meta -> :defs -> :type -> :body' order (E002). */
@@ -259,6 +261,7 @@ public final class DiagnosticBag {
       Map.entry(ERR_BARE_BOOLEAN_PROHIBITED, "E002"),
       Map.entry(ERR_RESERVED_KEYWORD_ON_LHS, "E027"),
       Map.entry(ERR_EMPTY_DEFS_BLOCK, "E002"),
+      Map.entry(ERR_EMPTY_PACKAGE_BLOCK, "E002"),
       Map.entry(ERR_DUPLICATE_ROOT_SECTION, "E002"),
       Map.entry(ERR_SECTION_ORDER_VIOLATION, "E002"),
       Map.entry(ERR_MALFORMED_SECTION_STRUCTURE, "E002"),

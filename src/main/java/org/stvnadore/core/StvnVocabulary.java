@@ -729,4 +729,13 @@ public final class StvnVocabulary {
    * @since 2.0.0
    */
   public static final String ERR_INLINE_CONST_SCHEMA_PROHIBITED = "ERR_INLINE_CONST_SCHEMA_PROHIBITED";
+
+  /**
+   * Symbolic diagnostic identifier emitted when a {@code :package} enclosure block is physically
+   * empty ({@code :package :pkg {}}) or contains only private {@code :use} directives with zero
+   * {@code :Type} or {@code #CONST} declarations ({@code E002}).
+   *
+   * @since 2.0.0
+   */
+  public static final String ERR_EMPTY_PACKAGE_BLOCK = "ERR_EMPTY_PACKAGE_BLOCK";
 }

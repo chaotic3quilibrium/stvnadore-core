@@ -695,6 +695,20 @@ public final class StvnSourceFormatter {
     ) {
       Token openBrace = ctx.LBRACE().getSymbol();
       Token closeBrace = ctx.RBRACE().getSymbol();
+      List<StvnParser.PackageElementContext> elements = ctx.packageElement();
+      boolean hasInteriorComments = hasCommentsBetween(openBrace.getTokenIndex(), closeBrace.getTokenIndex());
+
+      if (elements.isEmpty() && !hasInteriorComments) {
+        sb.append(StvnVocabulary.KEYWORD_PACKAGE)
+            .append(' ')
+            .append(ctx.packagePath().getText())
+            .append(' ')
+            .append(StvnVocabulary.DELIM_OPEN_BRACE)
+            .append(StvnVocabulary.DELIM_CLOSE_BRACE);
+        lastEmittedLine = closeBrace.getLine();
+        appendTrailingCommentIfOnLine(closeBrace.getLine(), nextTokenLimit);
+        return;
+      }
 
       sb.append(StvnVocabulary.KEYWORD_PACKAGE)
           .append(' ')
@@ -704,7 +718,6 @@ public final class StvnSourceFormatter {
       lastEmittedLine = openBrace.getLine();
 
       boolean emittedInPkg = false;
-      List<StvnParser.PackageElementContext> elements = ctx.packageElement();
       int openLimit = elements.isEmpty()
           ? closeBrace.getTokenIndex()
           : elements.get(0).getStart().getTokenIndex();
@@ -749,6 +762,19 @@ public final class StvnSourceFormatter {
         StvnParser.NestedPackageIllegalContext nested = ctx.nestedPackageIllegal();
         Token openBrace = nested.LBRACE().getSymbol();
         Token closeBrace = nested.RBRACE().getSymbol();
+        List<StvnParser.PackageElementContext> children = nested.packageElement();
+        boolean hasInteriorComments = hasCommentsBetween(openBrace.getTokenIndex(), closeBrace.getTokenIndex());
+        if (children.isEmpty() && !hasInteriorComments) {
+          sb.append(StvnVocabulary.KEYWORD_PACKAGE)
+              .append(' ')
+              .append(nested.packagePath().getText())
+              .append(' ')
+              .append(StvnVocabulary.DELIM_OPEN_BRACE)
+              .append(StvnVocabulary.DELIM_CLOSE_BRACE);
+          lastEmittedLine = closeBrace.getLine();
+          appendTrailingCommentIfOnLine(closeBrace.getLine(), nextTokenLimit);
+          return;
+        }
         sb.append(StvnVocabulary.KEYWORD_PACKAGE)
             .append(' ')
             .append(nested.packagePath().getText())
@@ -756,7 +782,6 @@ public final class StvnSourceFormatter {
             .append(StvnVocabulary.DELIM_OPEN_BRACE);
         lastEmittedLine = openBrace.getLine();
         boolean emitted = false;
-        List<StvnParser.PackageElementContext> children = nested.packageElement();
         int nestedOpenLimit = children.isEmpty()
             ? closeBrace.getTokenIndex()
             : children.get(0).getStart().getTokenIndex();

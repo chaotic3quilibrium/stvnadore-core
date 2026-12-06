@@ -1,0 +1,24 @@
+{
+  :meta {
+    #name "empty_package_modular_deconfliction_and_use_e030"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 10 31 234 236 "Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure" )
+    ( #E002 #ERR_TRAILING_SLASH_PROHIBITED #ERROR 12 14 251 271 "Trailing slash prohibited in :package path ':ocean/trailing_pkg/'; use ':ocean/trailing_pkg'" )
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 12 35 272 274 "Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure" )
+    ( #E037 #ERR_RESERVED_PACKAGE_PROHIBITED #ERROR 14 14 289 309 "Reserved package namespace prohibited: ':org/stvnadore/rogue' is reserved for runtime and standard library definitions" )
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 14 35 310 312 "Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure" )
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 16 5 318 346 "Package enclosure ':ocean/use_only_mod' declares zero ':Type' or '#CONST' definitions; declare at least one symbol or move ':use' to ':defs'" )
+    ( #E005 #DUPLICATE_MODULE_IMPORT #ERROR 18 14 411 444 "Duplicate ':use' target ':org/stvnadore/prelude' in the same scope; consolidate bindings into a single ':use' entry" )
+    ( #E002 #ERR_NESTED_PACKAGE_PROHIBITED #ERROR 23 7 533 580 "Nested packages are prohibited: :ocean/inner" )
+    ( #E030 #UNDEFINED_TYPE #ERROR 19 14 460 478 "Unresolved package in :use directive: ':ocean/missing_pkg' is not declared in prelude, local :defs, or any :include module" )
+    ( #E030 #UNDEFINED_TYPE #ERROR 28 12 599 615 "Unresolved package in :use directive: ':ocean/empty_mod' is not declared in prelude, local :defs, or any :include module" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 31 9 655 656 "Constraint violation (:Port): Value 0 is outside allowable range (must be >= 1)" )
+  ]
+}

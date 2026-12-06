@@ -1,0 +1,21 @@
+{
+  :meta {
+    #name "empty_package_hermetic_payload_and_use_isolation"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 9 34 199 201 "Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure" )
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 11 37 239 282 "Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure" )
+    ( #E002 #ERR_EMPTY_PACKAGE_BLOCK #ERROR 20 5 438 465 "Package enclosure ':limno/vacuous_use' declares zero ':Type' or '#CONST' definitions; declare at least one symbol or move ':use' to ':defs'" )
+    ( #E035 #ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT #ERROR 22 14 522 541 "Scoped :use in hermetic document (.stvn, .stvn_d, .stvn_b, .stvn_bd) cannot target external package: :limno/unloaded_ext" )
+    ( #E004 #ERR_EMPTY_DIRECTIVE_BLOCK #ERROR 23 37 591 593 "Empty directive block in :use statement is invalid; specify {#strip}, alias mappings, or remove '{}'" )
+    ( #E035 #ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT #ERROR 27 7 620 639 "Scoped :use in hermetic document (.stvn, .stvn_d, .stvn_b, .stvn_bd) cannot target external package: :limno/empty_inline" )
+    ( #E035 #ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT #ERROR 28 7 657 675 "Scoped :use in hermetic document (.stvn, .stvn_d, .stvn_b, .stvn_bd) cannot target external package: :limno/vacuous_use" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 33 30 800 801 "Constraint violation (:limno/sensors/DepthMeters): Value 0 is outside allowable range (must be >= 1)" )
+  ]
+}

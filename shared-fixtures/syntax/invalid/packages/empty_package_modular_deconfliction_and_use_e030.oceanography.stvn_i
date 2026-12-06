@@ -1,0 +1,32 @@
+{
+  :meta {
+    #name "empty_package_modular_deconfliction_and_use_e030"
+    #domain "oceanography"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../../valid/modules/network_primitives.stvn_d" ]
+
+    :package :ocean/empty_mod {}
+
+    :package :ocean/trailing_pkg/ {}
+
+    :package :org/stvnadore/rogue {}
+
+    :package :ocean/use_only_mod {
+      :use [ :org/stvnadore/prelude { #strip } ]
+      :use [ :org/stvnadore/prelude { #strip } ]
+      :use [ :ocean/missing_pkg { #strip } ]
+    }
+
+    :package :ocean/outer {
+      :package :ocean/inner {
+        :T :Int
+      }
+    }
+
+    :use [ :ocean/empty_mod { #strip } ]
+  }
+  :type :Port
+  :body 0
+}

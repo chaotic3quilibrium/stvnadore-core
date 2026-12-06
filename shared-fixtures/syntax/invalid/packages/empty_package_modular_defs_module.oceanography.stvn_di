@@ -1,0 +1,27 @@
+{
+  :meta {
+    #name "empty_package_modular_defs_module"
+    #domain "oceanography"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :package :ocean/empty_di {   }
+
+    :package :ocean/p1 {
+      :SharedReading :Int
+    }
+
+    :package :ocean/p2 {
+      :SharedReading :String
+    }
+
+    :package :ocean/colliding_use_only {
+      :use [
+        :ocean/p1 { #strip }
+        :ocean/p2 { #strip }
+      ]
+    }
+
+    :use [ :ocean/empty_di ]
+  }
+}

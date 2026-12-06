@@ -151,6 +151,7 @@ class StvnGauntletV11Batch3UseDiagnosticsAndMapEntryFormatTest {
                   :GammaId :DupLocal
                 }
               ]
+              :ConsumerRecord :Int
             }
           }
           :type :Int
