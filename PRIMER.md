@@ -34,7 +34,7 @@ This document serves as an in-depth technical onboarding guide for software engi
   * [4. Arbitrary Bit-Width Numeric Systems](#4-arbitrary-bit-width-numeric-systems)
     * [4.1 Non-Power-of-Two Integer Semantics (`{ #size n } :Int`, `{ #unsigned #size n } :Int`)](#41-non-power-of-two-integer-semantics--size-n--int--unsigned-size-n--int)
     * [4.2 Mathematical Bounds and High-Bit Mask Validation](#42-mathematical-bounds-and-high-bit-mask-validation)
-    * [4.3 Exact Financial Decimals (`{ #exact } :Float`) vs. IEEE 754 (`{ #size 32 } :Float`, `:Float`)](#43-exact-financial-decimals--exact--float-vs-ieee-754--size-32--float--float)
+    * [4.3 Exact Financial Decimals (`{ #exact } :Float`) vs. IEEE 754 (`{ #size 32 } :Float`, `:Float`)](#43-exact-financial-decimals--exact--float-vs-ieee-754--size-32--float-float)
   * [5. Immutability, Collections & Invertible Maps](#5-immutability-collections--invertible-maps)
     * [5.1 Sequenced Collection Semantics (`SequencedSet`, `SequencedMap`)](#51-sequenced-collection-semantics-sequencedset-sequencedmap)
     * [5.2 The Base Collection Types & Boundary Modifiers](#52-the-base-collection-types--boundary-modifiers)

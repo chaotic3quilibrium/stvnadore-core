@@ -21,6 +21,7 @@
     * [1.1 Root Enclosure Rule](#11-root-enclosure-rule)
     * [1.2 File Extension Matrix](#12-file-extension-matrix)
     * [1.3 Source Encoding, Unicode Scalar Domain & Strict Zero-Tab Invariant](#13-source-encoding-unicode-scalar-domain--strict-zero-tab-invariant)
+      * [Normative Raw Source Code-Point Policy](#normative-raw-source-code-point-policy)
   * [2. Concrete Syntax Examples](#2-concrete-syntax-examples)
     * [2.1 Canonical Hermetic Payload Document (`.stvn`)](#21-canonical-hermetic-payload-document-stvn)
     * [2.2 Hermetic Definitions Schema (`.stvn_d`)](#22-hermetic-definitions-schema-stvn_d)
@@ -30,21 +31,21 @@
     * [3.1 Dual-Track Sigils: Hash Symbol (`#`) Bound Value Sigil](#31-dual-track-sigils-hash-symbol--bound-value-sigil)
     * [3.2 Dual-Track Sigils: Colon Symbol (`:`) Bound Typic Sigil](#32-dual-track-sigils-colon-symbol--bound-typic-sigil)
     * [3.3 Whitespace Discipline & Canonical Formatting Rules](#33-whitespace-discipline--canonical-formatting-rules)
-      * [3.3.1 Trailing End-of-Line Comment Padding & Alignment Preservation](#331-trailing-end-of-line-comment-padding--alignment-preservation)
+      * [3.3.1 Tabular Target-Column Anchoring & Bidirectional Trailing Comment Alignment](#331-tabular-target-column-anchoring--bidirectional-trailing-comment-alignment)
     * [3.4 Comment Tokens](#34-comment-tokens)
     * [3.5 Metadata Annotation Placement Rules](#35-metadata-annotation-placement-rules)
       * [3.5.1 Empty Metadata Block Prohibition](#351-empty-metadata-block-prohibition)
-      * [3.5.2 Explicit Boolean Trait Facet Requirements](#352-explicit-boolean-trait-facet-requirements)
+      * [3.5.2 Explicit Boolean Trait Facet Requirements & Reserved Facet Keyword Boundary](#352-explicit-boolean-trait-facet-requirements--reserved-facet-keyword-boundary)
       * [3.5.3 Unrecognized Metadata Facet Recovery](#353-unrecognized-metadata-facet-recovery)
     * [3.6 Module Include Directive Syntax](#36-module-include-directive-syntax)
-      * [3.6.1 Empty Directive Block Prohibition](#361-empty-directive-block-prohibition)
+      * [3.6.1 Empty Directive & Prohibited Block Rules](#361-empty-directive--prohibited-block-rules)
     * [3.7 Namespaced and Path-Delimited Identifiers](#37-namespaced-and-path-delimited-identifiers)
       * [3.7.1 Lexical and Syntactic Grammar Rules](#371-lexical-and-syntactic-grammar-rules)
       * [3.7.2 Semantics & Scoping Invariants](#372-semantics--scoping-invariants)
     * [3.8 Typed Constant Definitions](#38-typed-constant-definitions)
       * [3.8.1 Syntax Grammar](#381-syntax-grammar)
       * [3.8.0 Empty Definition Block Invariant](#380-empty-definition-block-invariant)
-      * [3.8.2 Semantics & Substitution Rules](#382-semantics--substitution-rules)
+      * [3.8.2 Semantics, Law 2 Nominal Schema Discipline & Substitution Rules](#382-semantics-law-2-nominal-schema-discipline--substitution-rules)
     * [3.9 Package Enclosures (`:package`) and Scoped Imports (`:use`)](#39-package-enclosures-package-and-scoped-imports-use)
       * [Scoping Invariants](#scoping-invariants)
     * [3.10 Document Identity & `:meta` Enclosure](#310-document-identity--meta-enclosure)
@@ -53,13 +54,14 @@
   * [4. Module Ingestion and Namespace Isolation](#4-module-ingestion-and-namespace-isolation)
     * [4.1 Single-Import Constraint](#41-single-import-constraint)
     * [4.2 Namespace Eviction Cascade](#42-namespace-eviction-cascade)
+    * [4.3 Cross-Module Diagnostic Provenance Attribution](#43-cross-module-diagnostic-provenance-attribution)
     * [4.8 Enum Subset Filtering & Transitive Chaining](#48-enum-subset-filtering--transitive-chaining)
       * [4.8.1 Grammar & Facet Syntax](#481-grammar--facet-syntax)
       * [4.8.2 Target Attachment Constraints](#482-target-attachment-constraints)
       * [4.8.3 Transitive Monotonic Narrowing Invariant](#483-transitive-monotonic-narrowing-invariant)
       * [4.8.4 Root Declaration Ordering Invariant](#484-root-declaration-ordering-invariant)
       * [4.8.5 Non-Empty Subset Invariants](#485-non-empty-subset-invariants)
-      * [4.8.6 Payload Validation & AST Lowering](#486-payload-validation--ast-lowering)
+      * [4.8.6 Payload Validation, STE Diagnostics & Degraded Fallback](#486-payload-validation-ste-diagnostics--degraded-fallback)
   * [5. Complete Type Taxonomy](#5-complete-type-taxonomy)
     * [5.1 Scalar Primitives & Arbitrary Bit-Widths (Orthogonal Scalar Kernel)](#51-scalar-primitives--arbitrary-bit-widths-orthogonal-scalar-kernel)
       * [5.1.1 Integer Storage & Signedness Architecture (`:Int`)](#511-integer-storage--signedness-architecture-int)
@@ -105,7 +107,10 @@
     * [7.1 Core VOP Invariants](#71-core-vop-invariants)
     * [7.2 Container Cardinality Fault Isolation ($M == N$)](#72-container-cardinality-fault-isolation-m--n)
     * [7.3 Diagnostic Coordinate Pinning Discipline](#73-diagnostic-coordinate-pinning-discipline)
+      * [7.3.0 Normative Coordinate Units (Unicode Scalar Value Offsets vs. Binary Byte Offsets)](#730-normative-coordinate-units-unicode-scalar-value-offsets-vs-binary-byte-offsets)
       * [7.3.1 Document Bootstrap Clause Blame Pinning](#731-document-bootstrap-clause-blame-pinning)
+      * [7.3.2 Cross-File Include Provenance & Pass 1 Syntax-Truncation Anti-Cascade](#732-cross-file-include-provenance--pass-1-syntax-truncation-anti-cascade)
+      * [7.3.5 Grounded vs. Ungrounded `PoisonedSchema` Contract & Per-Slot `:body` Fault Isolation](#735-grounded-vs-ungrounded-poisonedschema-contract--per-slot-body-fault-isolation)
     * [7.4 Interactive DX Guards & Caret Resolution Boundaries](#74-interactive-dx-guards--caret-resolution-boundaries)
   * [8. Payload Inference & AST Lowering Rules](#8-payload-inference--ast-lowering-rules)
     * [8.1 Inference Rules (Rule A through Rule J)](#81-inference-rules-rule-a-through-rule-j)
@@ -115,12 +120,14 @@
   * [9. Opaque Nominal Type Branding & CAS Bijectivity Invariant](#9-opaque-nominal-type-branding--cas-bijectivity-invariant)
     * [9.1 Opaque Nominal Branding Principle](#91-opaque-nominal-branding-principle)
     * [9.1.1 The Anti-Subtyping & Total Nominal Override Principle](#911-the-anti-subtyping--total-nominal-override-principle)
+    * [9.1.2 Lexical Renaming (`:use`) vs. Opaque Nominal Rebranding (`:defs`)](#912-lexical-renaming-use-vs-opaque-nominal-rebranding-defs)
     * [9.2 The Nominal Bijectivity Invariant ($1:1$ Law)](#92-the-nominal-bijectivity-invariant-11-law)
       * [CAS Stability Under Pass 2 Execution](#cas-stability-under-pass-2-execution)
     * [9.3 CAS Digesting & Schema Hashing Integration](#93-cas-digesting--schema-hashing-integration)
   * [10. Binary Format (`.stvn_b`) Wire Framing & Schema Governance](#10-binary-format-stvn_b-wire-framing--schema-governance)
     * [10.1a Document Metadata Frame Architecture (Byte 5+)](#101a-document-metadata-frame-architecture-byte-5)
       * [Identifier Length and Wire Encoding](#identifier-length-and-wire-encoding)
+      * [Binary Header Coordinate Spans & `.stvn_bd` Metadata Consistency Invariant](#binary-header-coordinate-spans--stvn_bd-metadata-consistency-invariant)
     * [10.1 Control Byte Bitwise Architecture (Byte 4)](#101-control-byte-bitwise-architecture-byte-4)
       * [Bitwise Operations](#bitwise-operations)
     * [10.2 Bits 6..4: `BinaryEncodingStrategy` Taxonomy](#102-bits-64-binaryencodingstrategy-taxonomy)
@@ -148,6 +155,20 @@
     * [B.7 STVN containing STVN Using `FENCED_STRING`](#b7-stvn-containing-stvn-using-fenced_string)
   * [Appendix C: Negative Syntax Catalogue (Anti-Hallucination Traps)](#appendix-c-negative-syntax-catalogue-anti-hallucination-traps)
     * [C.1 Anti-Hallucination Traps 1–14](#c1-anti-hallucination-traps-114)
+      * [TRAP 1: Key-Value Record Structuring & Suffix Metadata (`E008` / `E030`)](#trap-1-key-value-record-structuring--suffix-metadata-e008--e030)
+      * [TRAP 2: Flat Bracketed Map Syntax (`E008` / `E024`)](#trap-2-flat-bracketed-map-syntax-e008--e024)
+      * [TRAP 3: Trailing Metadata & Non-Monotonic Facet Tier Ordering (`E003` / `E008`)](#trap-3-trailing-metadata--non-monotonic-facet-tier-ordering-e003--e008)
+      * [TRAP 4: Unbracketed `:include` Directives (`E004`)](#trap-4-unbracketed-include-directives-e004)
+      * [TRAP 5: Tuple Payloads Using Square Brackets (`E008` / `E024`)](#trap-5-tuple-payloads-using-square-brackets-e008--e024)
+      * [TRAP 6: Using Hash (`#`) as a Comment Delimiter (`E001` / `E030`)](#trap-6-using-hash--as-a-comment-delimiter-e001--e030)
+      * [TRAP 7: Colon (`:`) as an Infix Key-Value Separator (`E030`)](#trap-7-colon--as-an-infix-key-value-separator-e030)
+      * [TRAP 8: Function-Call Parentheses on Scalar Variant Constructors (`E008`)](#trap-8-function-call-parentheses-on-scalar-variant-constructors-e008)
+      * [TRAP 9: Unbracketed `:use` Directives (`E004`)](#trap-9-unbracketed-use-directives-e004)
+      * [TRAP 10: Applying Numeric Bounds or Bit-Width `#size` to `:String` (`E008`)](#trap-10-applying-numeric-bounds-or-bit-width-size-to-string-e008)
+      * [TRAP 11: Free-Floating or Empty Metadata Blocks (`E003` / `E008`)](#trap-11-free-floating-or-empty-metadata-blocks-e003--e008)
+      * [TRAP 12: Prohibited Closed/Left-Open Bounds on Discrete Exact Decimal (`E010` / `E011`)](#trap-12-prohibited-closedleft-open-bounds-on-discrete-exact-decimal-e010--e011)
+      * [TRAP 13: Non-Monotonic Enum Subset Filtering & Root Order Violations (`E014` / `E015`)](#trap-13-non-monotonic-enum-subset-filtering--root-order-violations-e014--e015)
+      * [TRAP 14: Direct Unambiguous Payload Inference Violations (`E023` / `E024`)](#trap-14-direct-unambiguous-payload-inference-violations-e023--e024)
     * [C.2 Standard Compiler Diagnostic Codes](#c2-standard-compiler-diagnostic-codes)
     * [C.3 Normative STVN 2.0.0 Diagnostic Codes](#c3-normative-stvn-200-diagnostic-codes)
     * [C.4 Discrete Half-Open Interval Semantics ($[minIncl, maxExcl)$)](#c4-discrete-half-open-interval-semantics-minincl-maxexcl)
@@ -172,6 +193,7 @@
     * [G.1 Transitive Reachability Invariant](#g1-transitive-reachability-invariant)
     * [G.2 Universal Alias Desugaring](#g2-universal-alias-desugaring)
     * [G.3 Dead-Code Pruning & Topological Order](#g3-dead-code-pruning--topological-order)
+
 <!-- TOC -->
 
 ---
@@ -222,16 +244,16 @@ Every STVN source stream MUST be encoded in valid UTF-8 **without** a leading by
 
 Compilers MUST enforce the following character-hygiene taxonomy across the entire raw STVN source stream (structural whitespace, tokens, `//` comments, `"..."` simple strings, and `"""[TAG]...[TAG]"""` fenced string tags and verbatim bodies):
 
-| Code-Point Class | Hexadecimal Range(s) | Raw Source Policy | Governing Diagnostic |
-|:---|:---|:---|:---|
-| Horizontal Tab (`\t`) | `U+0009` | **Forbidden** outside closed Rule `STR-04` fenced string bodies; **permitted** raw strictly inside closed fenced string bodies (§ 5.3). | `E001` (`ERR_TAB_CHARACTER_FORBIDDEN`) |
-| Line Breaks (`\n`, `\r`) | `U+000A`, `U+000D` | **Permitted** as line breaks in structural whitespace, terminating `//` comments, and inside fenced strings (normalized to `U+000A`); **forbidden** raw inside `"..."` simple strings. | `E002` (`STVN_SYNTAX_ERROR`) inside `"..."` |
-| C0 Control Characters | `U+0000`–`U+0008`, `U+000B`–`U+000C`, `U+000E`–`U+001F` | **Forbidden raw everywhere** in source text. Encode inside `"..."` using `\b`, `\f`, or `\uXXXX`. | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`) |
-| `DEL` & C1 Control Characters | `U+007F`, `U+0080`–`U+009F` | **Forbidden raw everywhere** in source text. Encode inside `"..."` using `\uXXXX`. | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`) |
-| Bidirectional Text-Direction Controls (CVE-2021-42574) | `U+061C` (`ALM`), `U+200E`–`U+200F` (`LRM`, `RLM`), `U+202A`–`U+202E` (`LRE`, `RLE`, `PDF`, `LRO`, `RLO`), `U+2066`–`U+2069` (`LRI`, `RLI`, `FSI`, `PDI`) | **Forbidden raw everywhere** in source text to prevent Trojan Source visual reordering attacks. Encode inside `"..."` using `\uXXXX` when intentional. | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`) |
-| Invisible Format & Ambiguous Line Separators | `U+200B` (`ZWSP`), `U+2060` (`WORD JOINER`), `U+2028` (`LINE SEPARATOR`), `U+2029` (`PARAGRAPH SEPARATOR`), `U+FEFF` (`ZERO WIDTH NO-BREAK SPACE` / BOM, including offset `0`) | **Forbidden raw everywhere** in source text. Encode inside `"..."` using `\uXXXX` when intentional. | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`) |
-| Emoji Joiners (`ZWNJ`, `ZWJ`) | `U+200C`, `U+200D` | **Explicitly permitted raw** inside string literals (`"..."` and `"""[TAG]...[TAG]"""`) and `//` comments so multi-codepoint emoji grapheme clusters (such as `"👨‍💻"`, `U+1F468 U+200D U+1F4BB`) work naturally without escaping. | Permitted (`0` errors, `0` warnings) |
-| Printable & Assigned Unicode Scalars | All other scalars in `U+0020`–`U+D7FF`, `U+E000`–`U+10FFFF` | Permitted in string literals and `//` comments; structural identifiers and keywords remain restricted to ASCII grammar rules. | Standard Pass 1 lexical rules |
+| Code-Point Class                                       | Hexadecimal Range(s)                                                                                                                                                           | Raw Source Policy                                                                                                                                                                                                                | Governing Diagnostic                        |
+|:-------------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:--------------------------------------------|
+| Horizontal Tab (`\t`)                                  | `U+0009`                                                                                                                                                                       | **Forbidden** outside closed Rule `STR-04` fenced string bodies; **permitted** raw strictly inside closed fenced string bodies (§ 5.3).                                                                                          | `E001` (`ERR_TAB_CHARACTER_FORBIDDEN`)      |
+| Line Breaks (`\n`, `\r`)                               | `U+000A`, `U+000D`                                                                                                                                                             | **Permitted** as line breaks in structural whitespace, terminating `//` comments, and inside fenced strings (normalized to `U+000A`); **forbidden** raw inside `"..."` simple strings.                                           | `E002` (`STVN_SYNTAX_ERROR`) inside `"..."` |
+| C0 Control Characters                                  | `U+0000`–`U+0008`, `U+000B`–`U+000C`, `U+000E`–`U+001F`                                                                                                                        | **Forbidden raw everywhere** in source text. Encode inside `"..."` using `\b`, `\f`, or `\uXXXX`.                                                                                                                                | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`)      |
+| `DEL` & C1 Control Characters                          | `U+007F`, `U+0080`–`U+009F`                                                                                                                                                    | **Forbidden raw everywhere** in source text. Encode inside `"..."` using `\uXXXX`.                                                                                                                                               | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`)      |
+| Bidirectional Text-Direction Controls (CVE-2021-42574) | `U+061C` (`ALM`), `U+200E`–`U+200F` (`LRM`, `RLM`), `U+202A`–`U+202E` (`LRE`, `RLE`, `PDF`, `LRO`, `RLO`), `U+2066`–`U+2069` (`LRI`, `RLI`, `FSI`, `PDI`)                      | **Forbidden raw everywhere** in source text to prevent Trojan Source visual reordering attacks. Encode inside `"..."` using `\uXXXX` when intentional.                                                                           | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`)      |
+| Invisible Format & Ambiguous Line Separators           | `U+200B` (`ZWSP`), `U+2060` (`WORD JOINER`), `U+2028` (`LINE SEPARATOR`), `U+2029` (`PARAGRAPH SEPARATOR`), `U+FEFF` (`ZERO WIDTH NO-BREAK SPACE` / BOM, including offset `0`) | **Forbidden raw everywhere** in source text. Encode inside `"..."` using `\uXXXX` when intentional.                                                                                                                              | `E001` (`ERR_FORBIDDEN_RAW_CHARACTER`)      |
+| Emoji Joiners (`ZWNJ`, `ZWJ`)                          | `U+200C`, `U+200D`                                                                                                                                                             | **Explicitly permitted raw** inside string literals (`"..."` and `"""[TAG]...[TAG]"""`) and `//` comments so multi-codepoint emoji grapheme clusters (such as `"👨‍💻"`, `U+1F468 U+200D U+1F4BB`) work naturally without escaping. | Permitted (`0` errors, `0` warnings)        |
+| Printable & Assigned Unicode Scalars                   | All other scalars in `U+0020`–`U+D7FF`, `U+E000`–`U+10FFFF`                                                                                                                    | Permitted in string literals and `//` comments; structural identifiers and keywords remain restricted to ASCII grammar rules.                                                                                                    | Standard Pass 1 lexical rules               |
 
 ```text
 Invariant: Every horizontal indentation character outside fenced string bodies must be a standard ASCII space (0x20), and every raw control, bidirectional override/isolate, BOM, or invisible format scalar outside U+200C/U+200D is rejected in Pass 1 with E001 pinned to the 0-based Unicode code-point span [codePointOffset, codePointOffset + 1).
@@ -255,7 +277,7 @@ When Pass 1 encounters a forbidden raw code point, the compiler emits `E001` (`E
   }
   :defs {
     :Port { #unsigned #size 16 #minIncl 1 } :Int
-    :NodeStatus :Enum [ #HEALTHY #DEGRADED #UNREACHABLE ]
+    :NodeStatus :Enum[#HEALTHY #DEGRADED #UNREACHABLE]
     :Endpoint :Tuple(:String :Port)
     :NodeReport :Tuple(:Endpoint :NodeStatus)
   }
@@ -285,7 +307,7 @@ When Pass 1 encounters a forbidden raw code point, the compiler emits `E001` (`E
     :IPv4 { #minSize 7 #maxSize 15 } :String
     :IPv6 { #minSize 15 #maxSize 39 } :String
     :IpAddress { #minSize 7 #maxSize 39 #regex "^[0-9a-fA-F.:]+$" } :String
-    :Protocol :Enum [ #HTTP #HTTPS #TCP #UDP ]
+    :Protocol :Enum[#HTTP #HTTPS #TCP #UDP]
   }
 }
 ```
@@ -304,7 +326,7 @@ When Pass 1 encounters a forbidden raw code point, the compiler emits `E001` (`E
     :include [ "network_primitives.network.stvn_d" ]
 
     :RemoteHost :HostName
-    :NodeStatus :Enum [ #HEALTHY #DEGRADED #UNREACHABLE ]
+    :NodeStatus :Enum[#HEALTHY #DEGRADED #UNREACHABLE]
     :AudioSample24 { #size 24 } :Int
     :PacketCounter { #unsigned #size 49 } :Int
 
@@ -328,16 +350,16 @@ When Pass 1 encounters a forbidden raw code point, the compiler emits `E001` (`E
     #kind #BODY_INCLUDE
   }
   :defs {
-    :include ["telemetry_models.telemetry.stvn_di"]
+    :include [ "telemetry_models.telemetry.stvn_di" ]
 
     :NodeReport :Tuple(
-    :Endpoint
-    :NodeStatus
-    :AudioSample24
-    :PacketCounter
-    :LatencyHistory
-    :RouteTable
-    :Option({ #unsigned } :Int)
+      :Endpoint
+      :NodeStatus
+      :AudioSample24
+      :PacketCounter
+      :LatencyHistory
+      :RouteTable
+      :Option({ #unsigned } :Int)
     )
   }
 
@@ -348,10 +370,10 @@ When Pass 1 encounters a forbidden raw code point, the compiler emits `E001` (`E
     #HEALTHY
     -8388600
     500000000000000
-    [ 12 15 11 14 ]
+    [12 15 11 14]
     {
-      [ "auth.internal" "10.0.0.1" ]
-      [ "db.internal" "10.0.0.2" ]
+      ["auth.internal" "10.0.0.1"]
+      ["db.internal" "10.0.0.2"]
     }
     1420  // Inferred as #Some 1420 via Rule A
   )
@@ -435,9 +457,9 @@ The colon character (`:`) is the canonical prefix sigil for the Typic Track in S
 
   // INVALID: Colon as JSON-style key-value separator
   "host": "localhost"
-  // FATAL: Lexical/Parse error (bare colon infix separator prohibited: ERR_BARE_COLON_PROHIBITED)
+// FATAL: Lexical/Parse error (bare colon infix separator prohibited: ERR_BARE_COLON_PROHIBITED)
   port: 8080
-  // FATAL: Lexical/Parse error (bare colon infix separator prohibited: ERR_BARE_COLON_PROHIBITED)
+// FATAL: Lexical/Parse error (bare colon infix separator prohibited: ERR_BARE_COLON_PROHIBITED)
 ```
 
 ---
@@ -453,15 +475,16 @@ STVN enforces strict lexical whitespace discipline and defines two distinct form
 3. **Canonical Indentation Standard:** Canonical STVN formatting dictates a strict 2-space indentation standard (`indentWidth = 2`). All nested blocks (inside `{ ... }`, `( ... )`, `[ ... ]`) indent by 2 spaces per hierarchy level.
 4. **Zero Bracket & Empty-Delimiter Padding:** Both source formatting and canonical IR projections emit zero (`0`) spaces between constructor keywords and opening delimiters (`:Tuple(`, `:Enum[`), immediately inside `(` ... `)` and `[` ... `]`, inside single-line map literals (`{["k" "v"]}`), and inside empty delimiters (`{}`, `[]`, `()`). Canonical IR projections separate non-delimiter sibling tokens by a single ASCII space (`[1 2 3]`, `("host" 8080)`), whereas Operation 1 source formatting preserves tabular target-column alignment across alignable same-line gaps with `authoredSpaces >= 2` (§ 3.3.1).
 5. **Operation 1 — Non-Destructive Authoring Source Formatting (`StvnSourceFormatter` & `StvnSourceFormatterOptions` -> `shared-fixtures/formatting/source_pretty/`):**
-  - **Input Domain:** Operates directly on the Pass 1 Concrete Syntax Tree (`StvnParser.stvnDocument()`) and hidden-channel `//` line comment tokens (`CommonTokenStream`), succeeding on any Pass 1 syntactically valid STVN 2.0.0 document even when Pass 2–4 semantic errors exist in `:defs`, `:type`, or `:body`.
-  - **Public Configuration (`StvnSourceFormatterOptions` & `NestedContainerWrapPolicy`):** Exposes independent section-scoped container wrapping policies `(schemaNestedWrapPolicy, payloadNestedWrapPolicy)` in `org.stvnadore.core.printer`, where each policy is `NestedContainerWrapPolicy.PRESERVE_AUTHORED` or `NestedContainerWrapPolicy.EXPAND_NESTED`. `StvnSourceFormatterOptions.DEFAULT` sets both policies to `PRESERVE_AUTHORED`, and `StvnSourceFormatter.format(String)` delegates to `format(source, StvnSourceFormatterOptions.DEFAULT)`.
-  - **Non-Destructive Preservation Invariant:** Preserves 100% of authoring constructs:
+
+- **Input Domain:** Operates directly on the Pass 1 Concrete Syntax Tree (`StvnParser.stvnDocument()`) and hidden-channel `//` line comment tokens (`CommonTokenStream`), succeeding on any Pass 1 syntactically valid STVN 2.0.0 document even when Pass 2–4 semantic errors exist in `:defs`, `:type`, or `:body`.
+- **Public Configuration (`StvnSourceFormatterOptions` & `NestedContainerWrapPolicy`):** Exposes independent section-scoped container wrapping policies `(schemaNestedWrapPolicy, payloadNestedWrapPolicy)` in `org.stvnadore.core.printer`, where each policy is `NestedContainerWrapPolicy.PRESERVE_AUTHORED` or `NestedContainerWrapPolicy.EXPAND_NESTED`. `StvnSourceFormatterOptions.DEFAULT` sets both policies to `PRESERVE_AUTHORED`, and `StvnSourceFormatter.format(String)` delegates to `format(source, StvnSourceFormatterOptions.DEFAULT)`.
+- **Non-Destructive Preservation Invariant:** Preserves 100% of authoring constructs:
     - Standalone and trailing end-of-line `//` comments (`COMMENT` tokens routed to ANTLR `channel(HIDDEN)`), including bidirectional target-column anchoring (`>= 1` spaces) and widest-row `1`-space peer anchoring before trailing same-line `//` comments (§ 3.3.1).
     - Authored blank lines inside blocks (collapsing 2 or more consecutive blank lines to at most 1 blank line).
     - `:package` blocks, `:use` directives, and `:include` directives.
     - `#CONST` constant definitions and references, plus unreferenced `:defs` entries.
     - User-authored short vs. long keywords (`#T` vs. `#TRUE`, `#F` vs. `#FALSE`, `#S` vs. `#Some`, `#N` vs. `#None`, `#L` vs. `#Left`, `#R` vs. `#Right`), authored simple (`"..."`) vs. fenced (`"""[TAG]\n...[TAG]"""`) string framing, valid `[TAG]` spellings (`[BRIEF]`, `[SQL]`, `[REGEX]`, `[SHA256-...]`), valid `"..."` escape spellings (`\/`, `\r`, `\b`, `\f`, `\uXXXX`, UTF-16 surrogate pairs vs. raw UTF-8), and explicit vs. inferred sum tags.
-  - **Normalizations Performed by `StvnSourceFormatter`:**
+- **Normalizations Performed by `StvnSourceFormatter`:**
     - *Automatic Root-Section Canonical Reordering:* When a document declares at most one of each root section (`:meta`, `:defs`, `:type`, `:body`) and every declared root section is structurally complete, `StvnSourceFormatter` losslessly reorders out-of-order root sections into canonical `:meta -> :defs -> :type -> :body` order, migrating each section's contiguous leading `//` comments and same-line trailing `//` comment with that section. Duplicate or incomplete root sections fail fast with `StvnSyntaxCancellationException`.
     - *2-Space Indentation Hierarchy (`indentWidth = 2`):* Document root `{` and `}` sit at column 0; top-level sections (`:meta`, `:defs`, `:type`, `:body`) sit at column 2; `:meta` entries and `:defs` top-level elements sit at column 4; elements inside `:package :path { ... }` sit at column 6.
     - *Multi-Line `:use` and `:include` Indentation Layouts (at `:defs` base column 4; add `+2` when nested inside `:package`):*
@@ -475,20 +498,22 @@ STVN enforces strict lexical whitespace discipline and defines two distinct form
       - **`payloadNestedWrapPolicy = PRESERVE_AUTHORED` (Default):** Any single-line payload container (`tupleLiteral` `(...)`, `listLiteral` `[...]`, or `mapLiteral` `{[k v]}`) with `openDelim.line == closeDelim.line`, zero interior `//` comments, and zero Rule STR-04 fenced strings remains on one single line even when containing nested single-line containers. Multi-line payload containers (`openDelim.line < closeDelim.line`, or containing interior `//` comments or Rule STR-04 fenced strings) remain multi-line while preserving single-line child rows as single-line.
       - **`payloadNestedWrapPolicy = EXPAND_NESTED`:** Single-line `tupleLiteral` `(...)` and `listLiteral` `[...]` containers containing nested composite or fenced values and non-empty single-line `mapLiteral` `{[k v]}` containers expand onto multiple lines (matching `AstPrettyPrinter`), while leaf scalar/enum/constant tuples and lists (`[0.5 0.75]`, `(0 1)`) remain single-line when authored single-line; empty containers without interior comments always emit `{}`, `()`, and `[]`.
       - **Symmetric `mapEntry` Bracket Wrapping (`[ key value ]`):** Inside a multi-line `mapLiteral`, a `mapEntry` emits on a single line (`[key value]` or target-column aligned `[key   value]`, zero interior bracket spaces) strictly when zero `//` comments and zero authored line breaks exist between `[` and `]` and neither the formatted `key` nor the formatted `value` contains `\n`. Whenever an authored line break or `//` comment appears inside `[ ... ]` or either the formatted `key` or formatted `value` contains `\n` (such as a Rule STR-04 fenced string or multi-line nested container), the formatter enforces strict 4-slot bracket symmetry: `[` on its own line at `entryIndent` (plus any same-line `//` comment on `[`), `key` on its own line at `entryIndent + 2`, `value` on its own line at `entryIndent + 2`, and `]` on its own line at `entryIndent`—never emitting asymmetric `["key"\n  value\n]` or `["key" (\n  ...\n)]` forms.
+
 6. **Operation 2 — Canonical IR Projections (`AstPrettyPrinter` -> `shared-fixtures/formatting/pretty/` & `AstCompactPrinter` -> `shared-fixtures/formatting/compact/`):**
-  - Operates on the lowered Pass 4 `StvnDocument` Intermediate Representation (IR), desugaring `:package` and `:use` into FQNIs, inlining `#CONST` definitions into `:type` and `:body`, pruning unreferenced `:defs`, purging redundant metadata facets (`W003`), normalizing boolean and sum forms (`#T` -> `#TRUE`), serializing all `"..."` literals via the **4-Rule Canonical Simple-String Escape Bijection** (§ 5.1.5), synthesizing universal collision-safe **`[RAW]`** (`RAW`, `RAW_1`, `RAW_2`, ...) tags across all Operation 2 fenced strings without `#regex` or `*_REGEX` special-casing, and stripping `//` comments:
-  - **`CanonicalStvnWriter` & `StvnSchemaFlattener` (Frozen CAS Normalizer):** Emits immutable, deterministic preimages strictly for SHA-256 Content-Addressable Storage (CAS) hashing ($f: \text{Schema} \longleftrightarrow \text{CAS Hash}$). The CAS normalizer is architecturally decoupled from presentation printers and cannot be reconfigured at runtime. Its profile is permanently frozen:
+
+- Operates on the lowered Pass 4 `StvnDocument` Intermediate Representation (IR), desugaring `:package` and `:use` into FQNIs, inlining `#CONST` definitions into `:type` and `:body`, pruning unreferenced `:defs`, purging redundant metadata facets (`W003`), normalizing boolean and sum forms (`#T` -> `#TRUE`), serializing all `"..."` literals via the **4-Rule Canonical Simple-String Escape Bijection** (§ 5.1.5), synthesizing universal collision-safe **`[RAW]`** (`RAW`, `RAW_1`, `RAW_2`, ...) tags across all Operation 2 fenced strings without `#regex` or `*_REGEX` special-casing, and stripping `//` comments:
+- **`CanonicalStvnWriter` & `StvnSchemaFlattener` (Frozen CAS Normalizer):** Emits immutable, deterministic preimages strictly for SHA-256 Content-Addressable Storage (CAS) hashing ($f: \text{Schema} \longleftrightarrow \text{CAS Hash}$). The CAS normalizer is architecturally decoupled from presentation printers and cannot be reconfigured at runtime. Its profile is permanently frozen:
     - *Coverage:* `ALL_SECTIONS`.
     - *SymbolStyle:* `SHORT_FORM` (`#T`, `#F`, `#S`, `#N`, `#L`, `#R`).
     - *SumTypePolicy:* `FORCE_EXPLICIT` (context-free; every sum variant constructor explicitly emitted without elision).
     - *Delimiter Whitespace:* Zero bracket padding and collapsed outer `:meta` enclosure (`{:meta{#name "x"#domain "y"#kind #DEFS}:defs{...}}`).
     - *String Framing & Escape Bijection:* `:meta` strings and all schema string facets (`#regex`, `#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`) always emit single-line `"..."` literals via the 4-Rule Canonical Simple-String Escape Bijection (§ 5.1.5). `#CONST :String` constants and `:body` `:String` payloads emit `"""[TAG]\n<s>[TAG]"""` (where `TAG` is the first candidate in `RAW`, `RAW_1`, `RAW_2`, ... such that neither `[TAG]"""` nor `"""[TAG]` occurs in `s`) if and only if `preserveIndent == true && (s.contains("\n") || s.contains("\t")) && canRepresentVerbatimInFencedString(s, true)`; otherwise they emit single-line `"..."` literals via the 4-Rule Bijection.
-  - **`AstCompactPrinter` & `PrinterOptions` (Configurable Presentation Serializer -> `shared-fixtures/formatting/compact/`):** Serializes documents and payloads for network transfer, caching, and IDE buffer actions across three orthogonal dimensions:
+- **`AstCompactPrinter` & `PrinterOptions` (Configurable Presentation Serializer -> `shared-fixtures/formatting/compact/`):** Serializes documents and payloads for network transfer, caching, and IDE buffer actions across three orthogonal dimensions:
     - *Coverage:* `ALL_SECTIONS` vs. `BODY_ONLY`.
     - *SymbolStyle:* `LONG_FORM` vs. `SHORT_FORM` (defaulting to `SHORT_FORM`: `#T`, `#F`, `#S`, `#N`, `#L`, `#R`).
     - *SumTypePolicy:* `FORCE_EXPLICIT` vs. `HAPPY_PATH_INFERRED`. Under `HAPPY_PATH_INFERRED`, Option C Smart Schema Sourcing resolves schema metadata from an explicit argument, `document.defs()`, or `value.schema()`, failing closed with `IllegalStateException` on unannotated values lacking schema context.
     - *Delimiter Whitespace & String Framing:* Zero bracket padding across all delimiters (`{}`, `[]`, `()`), including prefix metadata facet blocks (`{#offset}:DateTime`, `{#unsigned #size 16 #minIncl 1}:Int`). Schema string facets always emit single-line `"..."` literals via the 4-Rule Bijection; `#CONST :String` constants and `:body` `:String` payloads emit `"""[TAG]\n<s>[TAG]"""` (`TAG` in `RAW`, `RAW_1`, `RAW_2`, ... avoiding both `[TAG]"""` and `"""[TAG]`) if and only if `(s.contains("\n") || (preserveIndent && s.contains("\t"))) && canRepresentVerbatimInFencedString(s, preserveIndent)`, and otherwise emit single-line `"..."` literals via the 4-Rule Bijection.
-  - **`AstPrettyPrinter` (Normative Cross-Language Pretty IR Projection -> `shared-fixtures/formatting/pretty/`):** Emits long-form keywords (`#TRUE`, `#FALSE`, `#Some`, `#None`, `#Left`, `#Right`) with `HAPPY_PATH_INFERRED` sum tag elision and deterministic `2`-space structural indentation (`indentWidth = 2`). Every `AstPrettyPrinter` output is a strict fixed point of `StvnSourceFormatter` under `schemaNestedWrapPolicy = PRESERVE_AUTHORED` (`StvnSourceFormatter.format(pretty, opts).equals(pretty)` across both `payloadNestedWrapPolicy` modes, and across all four option combinations whenever `pretty` contains no facet-free single-line nested schema constructors):
+- **`AstPrettyPrinter` (Normative Cross-Language Pretty IR Projection -> `shared-fixtures/formatting/pretty/`):** Emits long-form keywords (`#TRUE`, `#FALSE`, `#Some`, `#None`, `#Left`, `#Right`) with `HAPPY_PATH_INFERRED` sum tag elision and deterministic `2`-space structural indentation (`indentWidth = 2`). Every `AstPrettyPrinter` output is a strict fixed point of `StvnSourceFormatter` under `schemaNestedWrapPolicy = PRESERVE_AUTHORED` (`StvnSourceFormatter.format(pretty, opts).equals(pretty)` across both `payloadNestedWrapPolicy` modes, and across all four option combinations whenever `pretty` contains no facet-free single-line nested schema constructors):
     - *Root, `:meta`, and `:defs` Enclosures:* Always format multi-line (`{\n  ...\n}`), indenting direct children by `+2` spaces. In `:meta`, each declared entry (`#name`, `#domain`, `#kind`) occupies its own `+2`-space indented line.
     - *Fenced-String Bias & Lossless Round-Trip Soundness Guard:* Whenever `AstPrettyPrinter` serializes any string — including `#regex` metadata facets, `:String` interval bounds (`#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`), `#CONST :String` constants, and `:body` `:String` payloads (including `:Map` keys/values, `:Tuple`/`:Seq`/`:Set` elements, and sum branches) — it MUST emit a Rule STR-04 fenced verbatim string (`"""[TAG]\n...[TAG]"""`) instead of an escaped `"..."` literal if and only if: (a) the decoded string `s` contains at least one simple-string escape trigger (`\`, `"`, `\n`, or `\t`), and (b) `StvnStringCharacterPolicy.canRepresentVerbatimInFencedString(s, preserveIndent)` is `true` (meaning `s` contains zero `\r` or § 1.3 forbidden raw scalars, and either effective `preserveIndent == true` or `!isAsciiSpacesOnly(s) && !hasNonEmptyAsciiSpaceOnlyLine(s) && trimCommonIndent(s).equals(s)`). Escape-free strings and strings rejected by (b) MUST emit single-line `"..."` literals via the 4-Rule Canonical Simple-String Escape Bijection (§ 5.1.5) so `decode(print(s)) == s` holds 100% losslessly. Under `preserveIndent == false` (which always governs string metadata facets), `AstPrettyPrinter` indents non-empty body lines by `currentIndent + indentStep`, emits empty interior lines as `""`, places `[TAG]"""` inline when `!s.endsWith("\n")`, and places `[TAG]"""` on the next line at `currentIndent` when `s.endsWith("\n")`. Under `preserveIndent == true`, `AstPrettyPrinter` emits `s` verbatim at column 0 between `"""[TAG]\n` and `[TAG]"""`. Collision-safe tag selection universally selects the first candidate in `RAW`, `RAW_1`, `RAW_2`, ... where neither `[TAG]"""` nor `"""[TAG]` occurs in `s` (never special-casing `#regex` facets or `*_REGEX` `#CONST` names).
     - *Prefix Metadata Facet Blocks:* Format inline on a single line in 5-tier canonical order with single interior space padding after `{` and before `}` (`{ #offset } :DateTime`, `{ #unsigned #size 16 #minIncl 1 } :Int`, `{ #minSize 64 #maxSize 64 #regex "^[0-9a-f]{64}$" } :String`) when all emitted facets are single-line; expand to multi-line (`{` on the declaration line, each facet on its own `+2`-space indented line, and closing `} :TargetType` at the declaration's base indentation) when any facet emits a Rule STR-04 fenced string.
@@ -496,14 +521,16 @@ STVN enforces strict lexical whitespace discipline and defines two distinct form
     - *Structural Multi-Line Schema Wrapping (`:Tuple(...)` & `:Union(...)`):* Emit multi-line (newline after `(`, each child schema on its own `+2`-space indented line, newline before `)`) if and only if at least one direct child is an inline anonymous schema carrying non-empty prefix metadata facets (`{ ... }`) or recursively contains a multi-line `:Tuple(...)` or `:Union(...)` schema or a multi-line prefix metadata facet block through any chain of intermediate constructors (`:Tuple`, `:Union`, `:Option`, `:Either`, `:Seq`, `:Set`, `:Map`); otherwise emit inline (`:Tuple(:Host :Port :Boolean)`).
     - *Structural Multi-Line Payload Container Wrapping:* Empty containers emit `{}`, `[]`, `()`. Non-empty `:Map` payloads always emit multi-line (`{\n  [k v]\n}`), where each `mapEntry` emits inline (`[key value]`) when both `key` and `value` format on a single line, and wraps symmetrically across four slots (`[` at `entryIndent`, `key` at `entryIndent + 2`, `value` at `entryIndent + 2`, `]` at `entryIndent`) whenever either `key` or `value` emits `\n` (such as a Rule STR-04 fenced string or multi-line nested container). Non-empty `:Seq`, `:Set`, and `:Tuple` payloads emit multi-line if and only if at least one element (unwrapping `:Option`, `:Either`, and `:Union` variant wrappers) is a structured container (`:Map`, `:Tuple`, `:Seq`, `:Set`) or a multi-line Rule STR-04 fenced string; scalar-only collections and tuples emit inline.
     - *Golden Conformance Quartets:* All language toolchains and IDE formatters verify Operation 1 (`StvnSourceFormatter`) and Operation 2 (`AstPrettyPrinter` and `AstCompactPrinter`) compliance, idempotency, fixed-point convergence, and semantic IR equivalence against the authoritative golden quartets in `shared-fixtures/formatting/{input,source_pretty,pretty,compact}/`.
-  - **Transitive Reachability Invariant:** IR serializers compute the reachability closure of nominal type and constant definitions reachable from the root `:type` and `:body`. All reachable definitions are emitted in `:defs`.
-  - **Universal Alias Desugaring:** Scoped aliases declared via `:use` desugar directly into Fully Qualified Nominal Identifiers (FQNIs). Canonical IR output contains zero `:package` or `:use` wrappers.
-  - **Dead-Code Elimination:** Definitions unreferenced by the root `:type` or `:body` payload are strictly pruned in Pass 4 IR projections.
-  - **Topological Ordering:** Retained definitions in `:defs` emit in topological dependency order (dependencies precede dependents) in Pass 4 IR projections.
+- **Transitive Reachability Invariant:** IR serializers compute the reachability closure of nominal type and constant definitions reachable from the root `:type` and `:body`. All reachable definitions are emitted in `:defs`.
+- **Universal Alias Desugaring:** Scoped aliases declared via `:use` desugar directly into Fully Qualified Nominal Identifiers (FQNIs). Canonical IR output contains zero `:package` or `:use` wrappers.
+- **Dead-Code Elimination:** Definitions unreferenced by the root `:type` or `:body` payload are strictly pruned in Pass 4 IR projections.
+- **Topological Ordering:** Retained definitions in `:defs` emit in topological dependency order (dependencies precede dependents) in Pass 4 IR projections.
+
 7. **String Capacity Governance (MCT § 3.1.3):**
-  - **Concrete Default Allocation Limit:** Unadorned `:String` instances default to character bounds `{ #minSize 0 #maxSize 16777216 }` (16 MiB allocation ceiling). Explicit `{ #minSize 0 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization.
-  - **Default Inspection Threshold:** 4,096 characters.
-  - **Logical Character Cardinality:** Bounded strings declare `{ #maxSize N } :String` or `{ #minSize 1 #maxSize N } :String`. The `#maxSize` facet itself accepts unbounded integer values ($N \in \mathbb{N}^+$, e.g. `#maxSize 16777216000000`). Machine bit-width facet `#size` is prohibited on `:String`.
+
+- **Concrete Default Allocation Limit:** Unadorned `:String` instances default to character bounds `{ #minSize 0 #maxSize 16777216 }` (16 MiB allocation ceiling). Explicit `{ #minSize 0 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization.
+- **Default Inspection Threshold:** 4,096 characters.
+- **Logical Character Cardinality:** Bounded strings declare `{ #maxSize N } :String` or `{ #minSize 1 #maxSize N } :String`. The `#maxSize` facet itself accepts unbounded integer values ($N \in \mathbb{N}^+$, e.g. `#maxSize 16777216000000`). Machine bit-width facet `#size` is prohibited on `:String`.
 
 #### 3.3.1 Tabular Target-Column Anchoring & Bidirectional Trailing Comment Alignment
 
@@ -601,12 +628,12 @@ When Operation 1 source formatters (`StvnSourceFormatter` and IDE PSI formatters
 
 ```stvn
 // VALID: Single-line documentation
-  // Contiguous single-line documentation comment block
+// Contiguous single-line documentation comment block
 
   #INVALID_COMMENT
-  // FATAL: Parse error (unexpected symbol token '#INVALID_COMMENT')
+// FATAL: Parse error (unexpected symbol token '#INVALID_COMMENT')
   /* INVALID_BLOCK */
-  // FATAL: Parse error (unexpected token '/*')
+// FATAL: Parse error (unexpected token '/*')
 ```
 
 ---
@@ -628,7 +655,7 @@ Metadata constraint blocks `{ ... }` **must immediately precede** the target typ
   // INVALID: Ungrounded empty metadata block (Section 3.5.1)
   :BadPort3 {} :Int                     // FATAL: ERR_EMPTY_METADATA_BLOCK
   #BAD_CONST {} :Int 80
-  // FATAL: ERR_EMPTY_METADATA_BLOCK
+// FATAL: ERR_EMPTY_METADATA_BLOCK
 ```
 
 #### 3.5.1 Empty Metadata Block Prohibition
@@ -659,15 +686,15 @@ Metadata facet maps on declarations (`metadataMap`) accept unrecognized facet en
 
 ```stvn
 :defs {
-  // Single-module physical ingestion
-  :include [ "network_primitives.network.stvn_d" ]
+// Single-module physical ingestion
+:include [ "network_primitives.network.stvn_d" ]
 
-  // Multi-module physical ingestion paired with scoped lexical renaming (:use)
-  :include [
-    "types/network.types.stvn_di"
-    "networking.net.stvn_di"
-  ]
-  :use [ :org/example { #strip } ]
+// Multi-module physical ingestion paired with scoped lexical renaming (:use)
+:include [
+"types/network.types.stvn_di"
+"networking.net.stvn_di"
+]
+:use [ :org/example { #strip } ]
 }
 ```
 
@@ -787,14 +814,14 @@ Authors can organize definitions into explicit namespace packages and import sym
 
 ```stvn
 :defs {
-  :package :org/example/network {
-    :Port { #unsigned #size 16 } :Int
-    #DEFAULT_PORT :Port 8080
-  }
-  :package :org/example/service {
-    :use [ :org/example/network { #strip } ]
-    :ServiceConfig :Tuple(:Port)
-  }
+:package :org/example/network {
+:Port { #unsigned #size 16 } :Int
+#DEFAULT_PORT :Port 8080
+}
+:package :org/example/service {
+:use [ :org/example/network { #strip } ]
+:ServiceConfig :Tuple(:Port)
+}
 }
 ```
 
@@ -803,8 +830,12 @@ Like `:include [ includeElement+ ]`, a single `:use [ useElement+ ]` directive a
 ```stvn
 {
   :defs {
-    :package :propulsion/thruster { :Thrust { #unsigned } :Int }
-    :package :propulsion/attitude { :Thrust { #unsigned #size 64 } :Int }
+    :package :propulsion/thruster {
+      :Thrust { #unsigned } :Int
+    }
+    :package :propulsion/attitude {
+      :Thrust { #unsigned #size 64 } :Int
+    }
     :use [
       :propulsion/thruster { #strip }
       :propulsion/attitude { :Thrust :AttitudeThrust }
@@ -812,7 +843,7 @@ Like `:include [ includeElement+ ]`, a single `:use [ useElement+ ]` directive a
     :CombinedEnvelope :Tuple(:Thrust :AttitudeThrust)
   }
   :type :CombinedEnvelope
-  :body ( 10 20 )
+  :body (10 20)
 }
 ```
 
@@ -826,10 +857,11 @@ Like `:include [ includeElement+ ]`, a single `:use [ useElement+ ]` directive a
 6. **Section 4.2 Eviction Integration & Multi-Element Order:** Symbols imported via `:use` undergo Section 4.2 eviction in strict left-to-right `useElement` order: multi-element `:use [ elem1 elem2 ]` is semantically identical to sequential `:use [ elem1 ]` followed by `:use [ elem2 ]`. Local definitions take precedence, explicit aliases resolve collisions, and unmitigated collisions emit `ERR_NAMESPACE_COLLISION`.
 7. **Zero-I/O & Closed Resolution Domain Invariant:**
    The `:use` directive is strictly an in-memory lexical projection and symbol-aliasing mechanism. A `:use` directive **MUST NOT** perform filesystem I/O, external file resolution, or network loading.
-  - **Hermetic Documents (`.stvn`, `.stvn_d`, `.stvn_b`, `.stvn_bd`):** The target package specified by `useTarget` **MUST** resolve exclusively to:
+
+- **Hermetic Documents (`.stvn`, `.stvn_d`, `.stvn_b`, `.stvn_bd`):** The target package specified by `useTarget` **MUST** resolve exclusively to:
     1. A package declared in the standard library prelude (`:org/stvnadore/prelude` or `:org/stvnadore/prelude/meta`).
     2. A non-reserved co-located `:package` enclosure that declares at least one `:Type` or `#CONST` symbol (Invariant 11), or a qualified `:defs` symbol prefix declared within the *same* `:defs` block (matching exact or parent hierarchical package prefixes). Targeting any package absent from the prelude catalog and non-empty local `:defs` declarations (including targeting an empty or `:use`-only `:package`) emits `ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT` (`E035`) pinned strictly to `useTarget`.
-  - **Modular Documents (`.stvn_i`, `.stvn_di`):** In addition to the prelude catalog and non-reserved non-empty co-located `:defs` packages, `useTarget` may resolve to packages exported into the compilation unit by an explicit `:include` statement. When all `:include` directives succeed, targeting any package absent from the prelude catalog, non-empty local `:defs` declarations, and all `:include` modules (including targeting an empty or `:use`-only `:package`) **MUST** emit `ERR_UNDEFINED_TYPE` (`E030`) pinned strictly to `useTarget`. When one or more `:include` directives fail (`E005` or `E007`), Pass 2 suppresses cascading `E030` diagnostics on non-reserved external package targets (which a failed module might legitimately export), but **MUST ALWAYS** emit `ERR_UNDEFINED_TYPE` (`E030`) on syntactically valid `useTarget` paths inside the closed reserved runtime namespace (`:org/stvnadore` or `:org/stvnadore/*`, under non-system authority) that do not match an authoritative prelude package (`:org/stvnadore/prelude` or `:org/stvnadore/prelude/meta`), because no user `:include` module can ever legally export `:org/stvnadore/*` (Invariant 8).
+- **Modular Documents (`.stvn_i`, `.stvn_di`):** In addition to the prelude catalog and non-reserved non-empty co-located `:defs` packages, `useTarget` may resolve to packages exported into the compilation unit by an explicit `:include` statement. When all `:include` directives succeed, targeting any package absent from the prelude catalog, non-empty local `:defs` declarations, and all `:include` modules (including targeting an empty or `:use`-only `:package`) **MUST** emit `ERR_UNDEFINED_TYPE` (`E030`) pinned strictly to `useTarget`. When one or more `:include` directives fail (`E005` or `E007`), Pass 2 suppresses cascading `E030` diagnostics on non-reserved external package targets (which a failed module might legitimately export), but **MUST ALWAYS** emit `ERR_UNDEFINED_TYPE` (`E030`) on syntactically valid `useTarget` paths inside the closed reserved runtime namespace (`:org/stvnadore` or `:org/stvnadore/*`, under non-system authority) that do not match an authoritative prelude package (`:org/stvnadore/prelude` or `:org/stvnadore/prelude/meta`), because no user `:include` module can ever legally export `:org/stvnadore/*` (Invariant 8).
 
 
 8. **Reserved Package Namespace Invariant:**
@@ -837,12 +869,12 @@ Like `:include [ includeElement+ ]`, a single `:use [ useElement+ ]` directive a
 9. **Single-Target & Non-Redundant Alias Mapping Invariant (`E005`):**
    Within any single lexical scope (`root :defs` of one compilation unit, or one `:package` enclosure block), each target package path MUST appear in at most one structurally valid `useElement` (across both multi-element `:use [ ... ]` lists and sequential `:use` statements in that scope). Repeating a `:use` package target in the same scope emits `ERR_DUPLICATE_MODULE_IMPORT` (`E005`) pinned strictly to the duplicate later `useElement` span, while cross-file diamond `:include` convergence (§ 4.1) and independent `:use` directives in distinct `:package` scopes remain valid. Within a single `useAliasBlock` (`{ ... }`), repeating an identical `(LHS, RHS)` mapping pair (including relative vs. package-qualified LHS forms) emits `ERR_DUPLICATE_MODULE_IMPORT` (`E005`) pinned strictly to the duplicate later `useMapAlias` span.
 10. **1-to-Many VOP Nominal Rebranding & Coordinate-Pinned `:use` Collisions (`E006`):**
-   A single `useAliasBlock` MAY bind one upstream `:Type` or `#CONST` symbol to multiple **distinct** local RHS alias names (`:LaserDriveMa :PrimaryDriveMa` and `:LaserDriveMa :BackupDriveMa`), projecting and rebranding each local alias while evicting the bare symbol from `{ #strip }` if `#strip` is also active. Conversely, binding two symbols to the same local RHS name or colliding across `{ #strip }` projections emits `ERR_NAMESPACE_COLLISION` (`E006`) with `:use`-specific remediation guidance, pinned strictly to the offending later `useElement` span (`{ #strip }` collision) or offending later `useMapAlias` RHS token span (`[rhs.startOffset, rhs.endOffset)`)—never across `[0, EOF)`.
+    A single `useAliasBlock` MAY bind one upstream `:Type` or `#CONST` symbol to multiple **distinct** local RHS alias names (`:LaserDriveMa :PrimaryDriveMa` and `:LaserDriveMa :BackupDriveMa`), projecting and rebranding each local alias while evicting the bare symbol from `{ #strip }` if `#strip` is also active. Conversely, binding two symbols to the same local RHS name or colliding across `{ #strip }` projections emits `ERR_NAMESPACE_COLLISION` (`E006`) with `:use`-specific remediation guidance, pinned strictly to the offending later `useElement` span (`{ #strip }` collision) or offending later `useMapAlias` RHS token span (`[rhs.startOffset, rhs.endOffset)`)—never across `[0, EOF)`.
 11. **Non-Empty Package Enclosure Invariant (`E002` / `ERR_EMPTY_PACKAGE_BLOCK`):**
-   Every `:package` enclosure exists strictly to establish canonical FQNI namespace authority over exported `:Type` and `#CONST` declarations (§ 9.1.2) and MUST declare at least one `:Type` or `#CONST` definition:
-   - **Case A — Physically Empty `:package :pkg {}` (`packageElement*` empty, including whitespace-only or `//`-comment-only `{ ... }` blocks):** Emits `E002` (`ERR_EMPTY_PACKAGE_BLOCK`) pinned strictly across `[LBRACE.startOffset, RBRACE.endOffset)` (`"Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure"`), including alongside disjoint `ERR_TRAILING_SLASH_PROHIBITED` (`E002`) or `ERR_RESERVED_PACKAGE_PROHIBITED` (`E037`) diagnostics on `packagePath`, while suppressing secondary emission when Pass 1 recorded a syntax error inside `{ ... }` or inside `nestedPackageIllegal`.
-   - **Case B — Declaration-Free `:use`-Only `:package` (`packageElement*` non-empty, `0` `typeDefinition`s, `0` `constantDefinition`s, and `0` `nestedPackageIllegal`s on a valid non-reserved `packagePath`):** Because package-local `:use` bindings are strictly private (Invariant 2) and export zero symbols under `:<pkg>/*`, Pass 2 emits `E002` (`ERR_EMPTY_PACKAGE_BLOCK`) pinned strictly to `[KW_PACKAGE.startOffset, packagePath.endOffset)` (`"Package enclosure ':<pkg>' declares zero ':Type' or '#CONST' definitions; declare at least one symbol or move ':use' to ':defs'"`), while continuing to validate all inner `:use` directives (`E002`, `E004`, `E005`, `E006`, `E008`, `E030`, `E035`).
-   - **Fault Containment:** An empty or `:use`-only `:package` inside `:defs` MUST NOT poison sibling `:package` blocks, sibling `:defs` declarations, `StvnCompiler.compileDefsCatalog` recovery, or Pass 3 `:body` payload validation (`canValidateBody` remains `true` when `:type` and `:body` are valid).
+    Every `:package` enclosure exists strictly to establish canonical FQNI namespace authority over exported `:Type` and `#CONST` declarations (§ 9.1.2) and MUST declare at least one `:Type` or `#CONST` definition:
+- **Case A — Physically Empty `:package :pkg {}` (`packageElement*` empty, including whitespace-only or `//`-comment-only `{ ... }` blocks):** Emits `E002` (`ERR_EMPTY_PACKAGE_BLOCK`) pinned strictly across `[LBRACE.startOffset, RBRACE.endOffset)` (`"Empty ':package' block '{}' is prohibited; declare at least one ':Type' or '#CONST' definition or remove the ':package' enclosure"`), including alongside disjoint `ERR_TRAILING_SLASH_PROHIBITED` (`E002`) or `ERR_RESERVED_PACKAGE_PROHIBITED` (`E037`) diagnostics on `packagePath`, while suppressing secondary emission when Pass 1 recorded a syntax error inside `{ ... }` or inside `nestedPackageIllegal`.
+- **Case B — Declaration-Free `:use`-Only `:package` (`packageElement*` non-empty, `0` `typeDefinition`s, `0` `constantDefinition`s, and `0` `nestedPackageIllegal`s on a valid non-reserved `packagePath`):** Because package-local `:use` bindings are strictly private (Invariant 2) and export zero symbols under `:<pkg>/*`, Pass 2 emits `E002` (`ERR_EMPTY_PACKAGE_BLOCK`) pinned strictly to `[KW_PACKAGE.startOffset, packagePath.endOffset)` (`"Package enclosure ':<pkg>' declares zero ':Type' or '#CONST' definitions; declare at least one symbol or move ':use' to ':defs'"`), while continuing to validate all inner `:use` directives (`E002`, `E004`, `E005`, `E006`, `E008`, `E030`, `E035`).
+- **Fault Containment:** An empty or `:use`-only `:package` inside `:defs` MUST NOT poison sibling `:package` blocks, sibling `:defs` declarations, `StvnCompiler.compileDefsCatalog` recovery, or Pass 3 `:body` payload validation (`canValidateBody` remains `true` when `:type` and `:body` are valid).
 
 ---
 
@@ -906,22 +938,22 @@ When multiple modules or `:use` projections supply the same local identifier nam
 ```mermaid
 flowchart TD
     A["Start Pure :include Ingestion and :use Projection"] --> B{"Identifier Collision Detected?"}
-    B -- "No" --> C["Register Identifier in Scope"]
-    B -- "Yes" --> D{"Is one local and one imported or stripped?"}
-    D -- "Yes" --> E["Keep Local Definition; Evict Imported or Stripped Raw Name"]
-    D -- "No" --> F{"Is one :use Aliased RHS and one Raw LHS?"}
-    F -- "Yes" --> G["Keep Raw Name in Raw Slot; Keep :use Alias in RHS Slot"]
-    F -- "No" --> H{"Are both distinct :use Aliased RHS?"}
-    H -- "Yes" --> I["Keep both :use RHS Aliases; Bare Name Remains Unbound"]
-    H -- "No" --> J["Unmitigated Raw vs Raw Collision; Recommend :package and :use"]
+    B -- " No " --> C["Register Identifier in Scope"]
+    B -- " Yes " --> D{"Is one local and one imported or stripped?"}
+    D -- " Yes " --> E["Keep Local Definition; Evict Imported or Stripped Raw Name"]
+    D -- " No " --> F{"Is one :use Aliased RHS and one Raw LHS?"}
+    F -- " Yes " --> G["Keep Raw Name in Raw Slot; Keep :use Alias in RHS Slot"]
+    F -- " No " --> H{"Are both distinct :use Aliased RHS?"}
+    H -- " Yes " --> I["Keep both :use RHS Aliases; Bare Name Remains Unbound"]
+    H -- " No " --> J["Unmitigated Raw vs Raw Collision; Recommend :package and :use"]
     C --> K["Reach Closing Brace '}'"]
     E --> K
     G --> K
     I --> K
     J --> K
     K --> L{"Unmitigated Collisions in List?"}
-    L -- "Yes" --> M["Fail Fast: Emit E006 ERR_NAMESPACE_COLLISION"]
-    L -- "No" --> N["Scope Validated: Lower Type and Body"]
+    L -- " Yes " --> M["Fail Fast: Emit E006 ERR_NAMESPACE_COLLISION"]
+    L -- " No " --> N["Scope Validated: Lower Type and Body"]
 ```
 
 ### 4.3 Cross-Module Diagnostic Provenance Attribution
@@ -1036,7 +1068,7 @@ $$\text{AllowedVariants} (\text{Child}) \subseteq \text{AllowedVariants} (\text{
 // INVALID: #Deleted was excluded by :WorkingStatus; cannot re-introduce in child
   :WorkingStatus { #filterExcl [ #Deleted ] } :Status
   :IllegalExpansion { #filterIncl [ #Deleted ] } :WorkingStatus
-  // Compile Error: Monotonic narrowing violation
+// Compile Error: Monotonic narrowing violation
 ```
 
 #### 4.8.4 Root Declaration Ordering Invariant
@@ -1113,10 +1145,10 @@ The `:Int` keyword represents the universal integer type. All integer constraint
 { [ #unsigned ] [ #size <bits> ] } :Int
 ```
 
-| Facet       | Argument                  | Default                            | Invariant                                                                                                                                                                                                                                                                                                                                               |
-|:------------|:--------------------------|:-----------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Facet       | Argument                  | Default                            | Invariant                                                                                                                                                                                                                                                                                                                                                                                             |
+|:------------|:--------------------------|:-----------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `#size`     | Integer Literal ($\ge 1$) | 32 (Signed & Unsigned) / Unbounded | Declares exact physical storage width in bits ($n \in \mathbb{N}^+$, open upper bound in CPU-bias-free expression space). Range is $[-2^{n-1}, 2^{n-1})$ when signed, or $[0, 2^n)$ when unsigned. Explicit `{ #size 32 }` on signed `:Int` or unsigned `{ #unsigned } :Int` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization. |
-| `#unsigned` | Standalone (0 arguments)  | Absent (Signed)                    | Prohibits negative sign prefixes and shifts domain from $[-2^{n-1}, 2^{n-1})$ to $[0, 2^n)$. Rejects boolean or scalar arguments. Replaces legacy `:Uint*`.                                                                                                                                                                                             |
+| `#unsigned` | Standalone (0 arguments)  | Absent (Signed)                    | Prohibits negative sign prefixes and shifts domain from $[-2^{n-1}, 2^{n-1})$ to $[0, 2^n)$. Rejects boolean or scalar arguments. Replaces legacy `:Uint*`.                                                                                                                                                                                                                                           |
 
 Canonical integer formulations:
 
@@ -1174,11 +1206,11 @@ When an author declares `#maxIncl` or `#minExcl` on a discrete type, the compile
 
 The `:Float` keyword represents numeric values with fractional components:
 
-| Facet      | Argument                     | Default         | Invariant                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-|:-----------|:-----------------------------|:----------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `#size`    | `32` or `64`                 | `64`            | Configures IEEE-754 single-precision (32-bit) or double-precision (64-bit) floating-point storage. Continuous `:Float` intrinsically defaults to 64-bit double precision; explicit `{ #size 64 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization.                                                                                                                                                            |
-| `#exact`   | Standalone (0 arguments)     | Absent (IEEE-754 binary) | Selects discrete arbitrary-precision decimal arithmetic mirroring Java `BigDecimal` (unscaled integer + 32-bit scale, variable-length wire encoding). Mutually exclusive with `#size`. Rejects boolean or scalar arguments.                                                                                                                               |
-| `#maxSize` | `<N>` ($N \in \mathbb{N}^+$) | `16777216`      | Defines maximum allowable significant decimal digits (precision) of the unscaled mantissa on `{ #exact } :Float`. Unadorned `{ #exact } :Float` carries an intrinsic concrete default ceiling of `16,777,216` significant decimal digits. Explicit `{ #exact #maxSize 16777216 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization. `#maxSize` is prohibited on continuous `:Float` without `#exact` (`E008`). |
+| Facet      | Argument                     | Default                  | Invariant                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+|:-----------|:-----------------------------|:-------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `#size`    | `32` or `64`                 | `64`                     | Configures IEEE-754 single-precision (32-bit) or double-precision (64-bit) floating-point storage. Continuous `:Float` intrinsically defaults to 64-bit double precision; explicit `{ #size 64 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization.                                                                                                                                                            |
+| `#exact`   | Standalone (0 arguments)     | Absent (IEEE-754 binary) | Selects discrete arbitrary-precision decimal arithmetic mirroring Java `BigDecimal` (unscaled integer + 32-bit scale, variable-length wire encoding). Mutually exclusive with `#size`. Rejects boolean or scalar arguments.                                                                                                                                                                                                                                                           |
+| `#maxSize` | `<N>` ($N \in \mathbb{N}^+$) | `16777216`               | Defines maximum allowable significant decimal digits (precision) of the unscaled mantissa on `{ #exact } :Float`. Unadorned `{ #exact } :Float` carries an intrinsic concrete default ceiling of `16,777,216` significant decimal digits. Explicit `{ #exact #maxSize 16777216 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization. `#maxSize` is prohibited on continuous `:Float` without `#exact` (`E008`). |
 
 Continuous domains (standard `:Float` without `#exact`) represent continuous real numbers and accept all four boundary facets: `#minIncl`, `#maxIncl`, `#minExcl`, and `#maxExcl`.
 
@@ -1217,9 +1249,10 @@ Every lowered STVN `:String` value is a finite sequence of **Unicode Scalar Valu
    ```stvn
    :Sha256Digest { #minSize 64 #maxSize 64 #regex "^[0-9a-fA-F]{64}$" } :String
    ```
-  - Max-bounded string (replaces `:String<n>`): `{ #maxSize 128 } :String`
-  - Non-empty string (replaces `:StringNonEmpty`): `{ #minSize 1 } :String`
-  - Bounded non-empty string: `{ #minSize 1 #maxSize 64 } :String`
+
+- Max-bounded string (replaces `:String<n>`): `{ #maxSize 128 } :String`
+- Non-empty string (replaces `:StringNonEmpty`): `{ #minSize 1 } :String`
+- Bounded non-empty string: `{ #minSize 1 #maxSize 64 } :String`
 
 #### 5.1.6 Boolean Domain (`:Boolean`)
 
@@ -1240,15 +1273,17 @@ Sum variant tags (`#Some`, `#None`, `#Left`, `#Right`, `#S`, `#N`, `#L`, `#R`, a
 
 1. **Bare Value Syntax (Normative):**
    The variant tag directly precedes the payload value without enclosing parentheses:
-  - `#Some "text"`
-  - `#Right 42`
-  - `#1 1024`
+
+- `#Some "text"`
+- `#Right 42`
+- `#1 1024`
 
 2. **Strict Product Demarcation:**
    Parentheses `( ... )` in STVN are strictly and exclusively product constructors (`:Tuple`). They are **never** function-call delimiters.
-  - If the target schema is a scalar (e.g., `:Option( { #unsigned } :Int )`), supplying a parenthesized expression (`#Some ( 42 )`) is a fatal type mismatch (`MalformedPayloadException`).
-  - If the target schema is explicitly a product (e.g., `:Option( :Tuple( { #unsigned } :Int ) )`), parentheses are mandatory: `#Some ( 42 )`.
-  - Multi-element product variants require parentheses matching the product schema arity: `:Option( :Tuple( :Int :Int ) )` with `#Some ( 1 2 )`.
+
+- If the target schema is a scalar (e.g., `:Option( { #unsigned } :Int )`), supplying a parenthesized expression (`#Some ( 42 )`) is a fatal type mismatch (`MalformedPayloadException`).
+- If the target schema is explicitly a product (e.g., `:Option( :Tuple( { #unsigned } :Int ) )`), parentheses are mandatory: `#Some ( 42 )`.
+- Multi-element product variants require parentheses matching the product schema arity: `:Option( :Tuple( :Int :Int ) )` with `#Some ( 1 2 )`.
 
 ---
 
@@ -1318,11 +1353,11 @@ Every fenced string literal must adhere to **Rule STR-04**:
 
 Across **both** (1) the mandatory opening line break immediately following `"""[TAG]` (and any optional ASCII spaces `0x20`) and (2) every line break inside the verbatim fenced body up to `[TAG]"""`, compilers MUST normalize all three line-ending sequences identically to a single `LF` (`\n`, `U+000A`) prior to Rule `STR-04` indentation stripping:
 
-| Raw Source Line-Ending Sequence | Code-Point Sequence | Normalized IR Scalar | Preceding Tab (`\t`, `U+0009`) Preservation |
-|:---|:---|:---|:---|
-| Windows / Network `CRLF` (`\r\n`) | `U+000D U+000A` | Single `LF` (`\n`, `U+000A`) | `\t\r\n` normalizes to `\t\n` (`U+0009 U+000A`) |
-| Standalone `CR` (`\r` not followed by `\n`) | `U+000D` | Single `LF` (`\n`, `U+000A`) | `\t\r` normalizes to `\t\n` (`U+0009 U+000A`) |
-| Standalone `LF` (`\n` not preceded by `\r`) | `U+000A` | Single `LF` (`\n`, `U+000A`) | `\t\n` remains `\t\n` (`U+0009 U+000A`) |
+| Raw Source Line-Ending Sequence             | Code-Point Sequence | Normalized IR Scalar         | Preceding Tab (`\t`, `U+0009`) Preservation     |
+|:--------------------------------------------|:--------------------|:-----------------------------|:------------------------------------------------|
+| Windows / Network `CRLF` (`\r\n`)           | `U+000D U+000A`     | Single `LF` (`\n`, `U+000A`) | `\t\r\n` normalizes to `\t\n` (`U+0009 U+000A`) |
+| Standalone `CR` (`\r` not followed by `\n`) | `U+000D`            | Single `LF` (`\n`, `U+000A`) | `\t\r` normalizes to `\t\n` (`U+0009 U+000A`)   |
+| Standalone `LF` (`\n` not preceded by `\r`) | `U+000A`            | Single `LF` (`\n`, `U+000A`) | `\t\n` remains `\t\n` (`U+0009 U+000A`)         |
 
 #### Verbatim Representability Domain vs. Simple Quoted Totality
 
@@ -1345,7 +1380,9 @@ Protocol and application engineers handling `CRLF` (`\r\n`, `U+000D U+000A`) tex
 ```stvn
 {
   // Canonical SQL query (modern standard)
-  :defs { :Query :String }
+  :defs {
+    :Query :String
+  }
   :type :Query
   :body """[SQL]
 SELECT id, username, email
@@ -1498,22 +1535,22 @@ Metadata constraint blocks `{ ... }` configure nominal type definitions and comp
 
 #### Facet Target Governance Matrix
 
-| Facet Group                             | Permitted Facets                               | Permitted Target Domains                                                 | Prohibited Targets                                                                                 | Diagnostic Code                                                                   |
-|:----------------------------------------|:-----------------------------------------------|:-------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|
-| **Storage Sizing**                      | `#size`                                        | Strictly Numeric (`:Int`, continuous `:Float`)                           | `:String` (cardinality), `{ #exact } :Float`, `:Boolean`, `:Enum`, `:Tuple`, collections, temporal | `ERR_STRING_CARDINALITY_PROHIBITED` (for `:String`), `ERR_INVALID_METADATA_FACET` |
-| **Numeric Signedness**                  | `#unsigned`                                    | `:Int`                                                                   | `:Float`, `:String`, `:Boolean`, collections, temporal                                             | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Numeric Precision**                   | `#exact`                                       | `:Float`                                                                 | `:Int`, `:String`, `:Boolean`, collections, temporal                                               | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Character & Container Size**          | `#minSize`, `#maxSize`                         | `:String`, `:Seq`, `:Set`, `:Map`, `{ #exact } :Float` (`#maxSize` only) | Continuous `:Float`, `:Int`, `:Boolean`, `:Enum`, `:Tuple`, temporal                               | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Universal Discrete Bounds**           | `#minIncl`, `#maxExcl`                         | `:Int`, `{ #exact } :Float`, `:TimeEpoch`, `:DateTime`                   | Prohibits `#maxIncl` and `#minExcl` on discrete domains                                            | `ERR_DISCRETE_BOUND_KIND_PROHIBITED`                                              |
-| **Empty Domain Bounds**                 | `#minIncl`, `#maxExcl`                         | Discrete types where `minIncl == maxExcl`                                | Discrete types defining empty domain $[k, k)$                                                      | `ERR_EMPTY_INTERVAL_DOMAIN`                                                       |
-| **Continuous Numeric & Lexical Bounds** | `#minIncl`, `#maxIncl`, `#minExcl`, `#maxExcl` | Continuous `:Float`, `:String` (Ordinal UTF-8)                           | Discrete types (`:Int`, `{ #exact } :Float`, `:TimeEpoch`, `:DateTime`), collections               | `ERR_DISCRETE_BOUND_KIND_PROHIBITED`, `ERR_INVALID_METADATA_FACET`                |
-| **String Constraints**                  | `#regex`, `#preserveIndent`                    | `:String`                                                                | Numeric types, `:Boolean`, `:Enum`, `:Tuple`, collections, temporal                                | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Map Invertibility**                   | `#invertible`                                  | `:Map`                                                                   | Non-map types, scalars, sequences, sets, temporal                                                  | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Temporal Scale Flags**                | `#ns`, `#us`, `#ms`, `#s`                      | `:TimeEpoch` (exactly one scale mandatory)                               | All non-epoch types; omitting scale emits `ERR_TEMPORAL_SCALE_MISSING`                             | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Temporal Mode Flags**                 | `#offset`, `#zoned`, `#audited`                | `:DateTime` (exactly one mode mandatory)                                 | All non-datetime types; omitting mode emits `ERR_DATETIME_MODE_INVALID`                            | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Enum Subsetting**                     | `#filterIncl`, `#filterExcl`                   | Nominal aliases of `:Enum` and subsets                                   | Inline enums, scalar primitives, constants, temporal                                               | `ERR_INVALID_METADATA_FACET`                                                      |
-| **Directive Options**                   | `#strip`                                       | Directive blocks in `:use`                                               | Type definitions, constant definitions, `:include` directives                                      | `ERR_INVALID_METADATA_FACET` (`E008`), `STVN_SYNTAX_ERROR` (`E002` in `:include`) |
-| **Trait Overrides**                     | `#equatable`, `#comparable`                    | Nominal type definitions                                                 | Constant definitions, collection instances                                                         | `ERR_INVALID_METADATA_FACET`                                                      |
+| Facet Group                             | Permitted Facets                               | Permitted Target Domains                                                 | Prohibited Targets                                                                                                                                                                                                                                                                                                                  | Diagnostic Code                                                                   |
+|:----------------------------------------|:-----------------------------------------------|:-------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------|
+| **Storage Sizing**                      | `#size`                                        | Strictly Numeric (`:Int`, continuous `:Float`)                           | `:String` (cardinality), `{ #exact } :Float`, `:Boolean`, `:Enum`, `:Tuple`, collections, temporal                                                                                                                                                                                                                                  | `ERR_STRING_CARDINALITY_PROHIBITED` (for `:String`), `ERR_INVALID_METADATA_FACET` |
+| **Numeric Signedness**                  | `#unsigned`                                    | `:Int`                                                                   | `:Float`, `:String`, `:Boolean`, collections, temporal                                                                                                                                                                                                                                                                              | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Numeric Precision**                   | `#exact`                                       | `:Float`                                                                 | `:Int`, `:String`, `:Boolean`, collections, temporal                                                                                                                                                                                                                                                                                | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Character & Container Size**          | `#minSize`, `#maxSize`                         | `:String`, `:Seq`, `:Set`, `:Map`, `{ #exact } :Float` (`#maxSize` only) | Continuous `:Float`, `:Int`, `:Boolean`, `:Enum`, `:Tuple`, temporal                                                                                                                                                                                                                                                                | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Universal Discrete Bounds**           | `#minIncl`, `#maxExcl`                         | `:Int`, `{ #exact } :Float`, `:TimeEpoch`, `:DateTime`                   | Prohibits `#maxIncl` and `#minExcl` on discrete domains                                                                                                                                                                                                                                                                             | `ERR_DISCRETE_BOUND_KIND_PROHIBITED`                                              |
+| **Empty Domain Bounds**                 | `#minIncl`, `#maxExcl`                         | Discrete types where `minIncl == maxExcl`                                | Discrete types defining empty domain $[k, k)$                                                                                                                                                                                                                                                                                       | `ERR_EMPTY_INTERVAL_DOMAIN`                                                       |
+| **Continuous Numeric & Lexical Bounds** | `#minIncl`, `#maxIncl`, `#minExcl`, `#maxExcl` | Continuous `:Float`, `:String` (Ordinal UTF-8)                           | Discrete types (`:Int`, `{ #exact } :Float`, `:TimeEpoch`, `:DateTime`), collections                                                                                                                                                                                                                                                | `ERR_DISCRETE_BOUND_KIND_PROHIBITED`, `ERR_INVALID_METADATA_FACET`                |
+| **String Constraints**                  | `#regex`, `#preserveIndent`                    | `:String`                                                                | Numeric types, `:Boolean`, `:Enum`, `:Tuple`, collections, temporal                                                                                                                                                                                                                                                                 | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Map Invertibility**                   | `#invertible`                                  | `:Map`                                                                   | Non-map types, scalars, sequences, sets, temporal                                                                                                                                                                                                                                                                                   | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Temporal Scale Flags**                | `#ns`, `#us`, `#ms`, `#s`                      | `:TimeEpoch` (exactly one scale mandatory)                               | All non-epoch types; omitting scale emits `ERR_TEMPORAL_SCALE_MISSING`                                                                                                                                                                                                                                                              | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Temporal Mode Flags**                 | `#offset`, `#zoned`, `#audited`                | `:DateTime` (exactly one mode mandatory)                                 | All non-datetime types; omitting mode emits `ERR_DATETIME_MODE_INVALID`                                                                                                                                                                                                                                                             | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Enum Subsetting**                     | `#filterIncl`, `#filterExcl`                   | Nominal aliases of `:Enum` and subsets                                   | Inline enums, scalar primitives, constants, temporal                                                                                                                                                                                                                                                                                | `ERR_INVALID_METADATA_FACET`                                                      |
+| **Directive Options**                   | `#strip`                                       | Directive blocks in `:use`                                               | Type definitions, constant definitions, `:include` directives                                                                                                                                                                                                                                                                       | `ERR_INVALID_METADATA_FACET` (`E008`), `STVN_SYNTAX_ERROR` (`E002` in `:include`) |
+| **Trait Overrides**                     | `#equatable`, `#comparable`                    | Nominal type definitions                                                 | Constant definitions, collection instances                                                                                                                                                                                                                                                                                          | `ERR_INVALID_METADATA_FACET`                                                      |
 | **5-Tier Facet Sequence**               | All canonical facets                           | Metadata blocks `{ ... }`                                                | Facets declared out of 5-tier decimal hierarchy order (suppressed on 2nd+ conflicting members of mutual-exclusivity groups `{#ns, #us, #ms, #s}`, `{#offset, #zoned, #audited}`, `{#size, #exact}`, `{#minIncl, #minExcl}`, `{#maxIncl, #maxExcl}`, and `{#filterIncl, #filterExcl}`, which emit strictly `ERR_MUTUALLY_EXCLUSIVE`) | `ERR_FACET_ORDER_VIOLATION`                                                       |
 
 #### Canonical Metadata Facet Matrix (Authoritative 10-Column Specification)
@@ -1530,101 +1567,101 @@ Overridability across nominal type derivations (`:Child { ... } :Parent`) is str
 
 $$\text{Tier 1: Definition} \longrightarrow \text{Tier 2: Trait} \longrightarrow \text{Tier 3: Bounds} \longrightarrow \text{Tier 4: Constraint} \longrightarrow \text{Tier 5: Directive}$$
 
-| Position | Category   | Modifying             | Tag Name         | Parameter Kind   | Parameter Range                                                              |          Default           | Overridable | Mutually Exclusive to | Description                                                                                                                                                                                                                                    |
-|:--------:|:-----------|:----------------------|:-----------------|:-----------------|:-----------------------------------------------------------------------------|:--------------------------:|:-----------:|:----------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-|  `2.1`   | Trait      | `:Boolean`            | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
-|  `2.2`   | Trait      | `:Boolean`            | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
-| `1.1.1`  | Definition | `:Int`                | `unsigned`       | Standalone       | N/A                                                                          |           Absent           |     No      | N/A                   | When present, indicates sign prefix prohibited                                                                                                                                                                                                 |
-| `1.3.1`  | Definition | `:Int`                | `size`           | `:Int`           | $s \ge 1$, open upper bound                                                  |            `32`            |     No      | N/A                   | Storage width in bits ($s \ge 1$); determines integer capacity range; explicit declaration of default 32 on signed `:Int` or unsigned `{ #unsigned } :Int` is a redundant tautology triggering warning W003 and purged during IR normalization |
-|  `2.1`   | Trait      | `:Int`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
-|  `2.2`   | Trait      | `:Int`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
-|  `3.1`   | Bounds     | `:Int`                | `minIncl`        | `:Int`           | $\ge -2^{s-1}, < maxExcl$                                                    |         $-2^{s-1}$         |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:Int`                | `maxExcl`        | `:Int`           | $\le 2^{s-1}, > minIncl$                                                     |         $2^{s-1}$          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-|  `3.1`   | Bounds     | `:Int (unsigned)`     | `minIncl`        | `:Int`           | $\ge 0, < maxExcl$                                                           |            `0`             |     Yes     | N/A                   | Half-open interval; start; explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                                               |
-|  `3.4`   | Bounds     | `:Int (unsigned)`     | `maxExcl`        | `:Int`           | $\le 2^s, > minIncl$                                                         |           $2^s$            |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-| `1.1.2`  | Definition | `:Float (exact)`      | `exact`          | Standalone       | N/A                                                                          |          `<None>`          |     No      | `size 32`, `size 64`  | BigDecimal Equivalent                                                                                                                                                                                                                          |
-| `1.5.2`  | Definition | `:Float (exact)`      | `maxSize`        | `:Int`           | $n \ge 1$, open upper bound                                                  |         `16777216`         |     No      | N/A                   | Defines maximum allowable significant decimal digits (precision) of the unscaled mantissa. Explicit `{ #exact #maxSize 16777216 }` is a redundant tautology triggering warning W003 and purged during IR normalization.                        |
-|  `2.1`   | Trait      | `:Float (exact)`      | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
-|  `2.2`   | Trait      | `:Float (exact)`      | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
-|  `3.1`   | Bounds     | `:Float (exact)`      | `minIncl`        | `:Float (exact)` | $< maxExcl$                                                                  |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:Float (exact)`      | `maxExcl`        | `:Float (exact)` | $> minIncl$                                                                  |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-| `1.3.1`  | Definition | `:Float (32)`         | `size`           | `:Int`           | $n = 32$                                                                     |          `<None>`          |     No      | `exact`, `size 64`    | Specifies IEEE-754 single-precision 32-bit floating point storage; explicit narrowing from 64-bit default                                                                                                                                      |
-|  `2.1`   | Trait      | `:Float (32)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)                                                                                                                                                     |
-|  `2.2`   | Trait      | `:Float (32)`         | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total ordering over floating-point values                                                                                                                                                                                              |
-|  `3.1`   | Bounds     | `:Float (32)`         | `minIncl`        | `:Float (exact)` | $\ge -3.4028235\times 10^{38}, < \text{upper}$                               |      `-3.4028235e+38`      |     Yes     | `minExcl`             | Continuous interval; inclusive lower bound                                                                                                                                                                                                     |
-|  `3.2`   | Bounds     | `:Float (32)`         | `minExcl`        | `:Float (exact)` | $> -3.4028235\times 10^{38}, < \text{upper}$                                 |          `<None>`          |     Yes     | `minIncl`             | Continuous interval; exclusive lower bound                                                                                                                                                                                                     |
-|  `3.3`   | Bounds     | `:Float (32)`         | `maxIncl`        | `:Float (exact)` | $\le 3.4028235\times 10^{38}, > \text{lower}$                                |      `3.4028235e+38`       |     Yes     | `maxExcl`             | Continuous interval; inclusive upper bound                                                                                                                                                                                                     |
-|  `3.4`   | Bounds     | `:Float (32)`         | `maxExcl`        | `:Float (exact)` | $< 3.4028235\times 10^{38}, > \text{lower}$                                  |          `<None>`          |     Yes     | `maxIncl`             | Continuous interval; exclusive upper bound                                                                                                                                                                                                     |
-| `1.3.1`  | Definition | `:Float (64)`         | `size`           | `:Int`           | $n = 64$                                                                     |            `64`            |     No      | `exact`, `size 32`    | Specifies IEEE-754 double-precision 64-bit floating point storage; intrinsic concrete default for unadorned `:Float`; explicit declaration is a redundant tautology triggering warning W003 and purged during IR normalization                 |
-|  `2.1`   | Trait      | `:Float (64)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)                                                                                                                                                     |
-|  `2.2`   | Trait      | `:Float (64)`         | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total ordering over floating-point values                                                                                                                                                                                              |
-|  `3.1`   | Bounds     | `:Float (64)`         | `minIncl`        | `:Float (exact)` | $\ge -1.7976931348623157\times 10^{308}, < \text{upper}$                     | `-1.7976931348623157e+308` |     Yes     | `minExcl`             | Continuous interval; inclusive lower bound                                                                                                                                                                                                     |
-|  `3.2`   | Bounds     | `:Float (64)`         | `minExcl`        | `:Float (exact)` | $> -1.7976931348623157\times 10^{308}, < \text{upper}$                       |          `<None>`          |     Yes     | `minIncl`             | Continuous interval; exclusive lower bound                                                                                                                                                                                                     |
-|  `3.3`   | Bounds     | `:Float (64)`         | `maxIncl`        | `:Float (exact)` | $\le 1.7976931348623157\times 10^{308}, > \text{lower}$                      | `1.7976931348623157e+308`  |     Yes     | `maxExcl`             | Continuous interval; inclusive upper bound                                                                                                                                                                                                     |
-|  `3.4`   | Bounds     | `:Float (64)`         | `maxExcl`        | `:Float (exact)` | $< 1.7976931348623157\times 10^{308}, > \text{lower}$                        |          `<None>`          |     Yes     | `maxIncl`             | Continuous interval; exclusive upper bound                                                                                                                                                                                                     |
-| `1.2.1`  | Definition | `:TimeEpoch`          | `ns`             | Standalone       | N/A                                                                          |          `<None>`          |     No      | `s`, `ms`, `us`       | Specifies 128-bit nanosecond resolution duration ticks since Unix Epoch                                                                                                                                                                        |
-| `1.2.2`  | Definition | `:TimeEpoch`          | `us`             | Standalone       | N/A                                                                          |          `<None>`          |     No      | `s`, `ms`, `ns`       | Specifies 64-bit microsecond resolution duration ticks since Unix Epoch                                                                                                                                                                        |
-| `1.2.3`  | Definition | `:TimeEpoch`          | `ms`             | Standalone       | N/A                                                                          |          `<None>`          |     No      | `s`, `us`, `ns`       | Specifies 64-bit millisecond resolution duration ticks since Unix Epoch                                                                                                                                                                        |
-| `1.2.4`  | Definition | `:TimeEpoch`          | `s`              | Standalone       | N/A                                                                          |          `<None>`          |     No      | `ms`, `us`, `ns`      | Specifies 64-bit second resolution duration ticks since Unix Epoch                                                                                                                                                                             |
-|  `2.1`   | Trait      | `:TimeEpoch`          | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
-|  `2.2`   | Trait      | `:TimeEpoch`          | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
-|  `3.1`   | Bounds     | `:TimeEpoch (ns)`     | `minIncl`        | `:TimeEpoch`     | $\ge -2^{127}, < maxExcl$                                                    |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:TimeEpoch (ns)`     | `maxExcl`        | `:TimeEpoch`     | $\le 2^{127}, > minIncl$                                                     |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-|  `3.1`   | Bounds     | `:TimeEpoch (us)`     | `minIncl`        | `:TimeEpoch`     | $\ge -2^{63}, < maxExcl$                                                     |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:TimeEpoch (us)`     | `maxExcl`        | `:TimeEpoch`     | $\le 2^{63}, > minIncl$                                                      |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-|  `3.1`   | Bounds     | `:TimeEpoch (ms)`     | `minIncl`        | `:TimeEpoch`     | $\ge -2^{63}, < maxExcl$                                                     |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:TimeEpoch (ms)`     | `maxExcl`        | `:TimeEpoch`     | $\le 2^{63}, > minIncl$                                                      |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-|  `3.1`   | Bounds     | `:TimeEpoch (s)`      | `minIncl`        | `:TimeEpoch`     | $\ge -2^{63}, < maxExcl$                                                     |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:TimeEpoch (s)`      | `maxExcl`        | `:TimeEpoch`     | $\le 2^{63}, > minIncl$                                                      |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-| `1.2.5`  | Definition | `:DateTime`           | `offset`         | Standalone       | N/A                                                                          |          `<None>`          |     No      | `zoned`, `audited`    | Physical instant with explicit numerical UTC offset; rejects zone brackets                                                                                                                                                                     |
-| `1.2.6`  | Definition | `:DateTime`           | `zoned`          | Standalone       | N/A                                                                          |          `<None>`          |     No      | `offset`, `audited`   | Civil schedule instant with IANA jurisdiction name; rejects numerical offset                                                                                                                                                                   |
-| `1.2.7`  | Definition | `:DateTime`           | `audited`        | Standalone       | N/A                                                                          |          `<None>`          |     No      | `offset`, `zoned`     | Dual-verified audit record preserving both explicit offset and IANA jurisdiction name                                                                                                                                                          |
-|  `2.1`   | Trait      | `:DateTime`           | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
-|  `2.2`   | Trait      | `:DateTime`           | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
-|  `3.1`   | Bounds     | `:DateTime (offset)`  | `minIncl`        | `:DateTime`      | Valid ISO-8601 string, $< maxExcl$                                           |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:DateTime (offset)`  | `maxExcl`        | `:DateTime`      | Valid ISO-8601 string, $> minIncl$                                           |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-|  `3.1`   | Bounds     | `:DateTime (zoned)`   | `minIncl`        | `:DateTime`      | Valid ISO-8601 string, $< maxExcl$                                           |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:DateTime (zoned)`   | `maxExcl`        | `:DateTime`      | Valid ISO-8601 string, $> minIncl$                                           |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-|  `3.1`   | Bounds     | `:DateTime (audited)` | `minIncl`        | `:DateTime`      | Valid ISO-8601 string, $< maxExcl$                                           |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
-|  `3.4`   | Bounds     | `:DateTime (audited)` | `maxExcl`        | `:DateTime`      | Valid ISO-8601 string, $> minIncl$                                           |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
-| `1.5.1`  | Definition | `:String`             | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                                |            `0`             |     No      | N/A                   | Minimum character length constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                         |
-| `1.5.2`  | Definition | `:String`             | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                              |         `16777216`         |     No      | N/A                   | Maximum character length allocation cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                        |
-|  `2.1`   | Trait      | `:String`             | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
-|  `2.2`   | Trait      | `:String`             | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
-|  `3.1`   | Bounds     | `:String`             | `minIncl`        | `:String`        | UTF-8 string literal, $< \text{upper}$ (ordinal UTF-8)                       |          `<None>`          |     Yes     | `minExcl`             | Lexicographical interval; inclusive lower bound                                                                                                                                                                                                |
-|  `3.2`   | Bounds     | `:String`             | `minExcl`        | `:String`        | UTF-8 string literal, $< \text{upper}$ (ordinal UTF-8)                       |          `<None>`          |     Yes     | `minIncl`             | Lexicographical interval; exclusive lower bound                                                                                                                                                                                                |
-|  `3.3`   | Bounds     | `:String`             | `maxIncl`        | `:String`        | UTF-8 string literal, $> \text{lower}$ (ordinal UTF-8)                       |          `<None>`          |     Yes     | `maxExcl`             | Lexicographical interval; inclusive upper bound                                                                                                                                                                                                |
-|  `3.4`   | Bounds     | `:String`             | `maxExcl`        | `:String`        | UTF-8 string literal, $> \text{lower}$ (ordinal UTF-8)                       |          `<None>`          |     Yes     | `maxIncl`             | Lexicographical interval; exclusive upper bound                                                                                                                                                                                                |
-|  `4.3`   | Constraint | `:String`             | `preserveIndent` | `:Boolean`       | $b \in \{ \texttt{\#F}, \texttt{\#T}, \texttt{\#FALSE}, \texttt{\#TRUE} \}$  |          `#FALSE`          |     Yes     | N/A                   | Controls baseline indentation stripping on fenced string literals                                                                                                                                                                              |
-|  `4.4`   | Constraint | `:String`             | `regex`          | `:String`        | Valid regular expression                                                     |          `<None>`          |     Yes     | N/A                   | Validates string value against compiled regular expression pattern                                                                                                                                                                             |
-|  `2.1`   | Trait      | `:Enum`               | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
-|  `2.2`   | Trait      | `:Enum`               | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
-|  `4.1`   | Constraint | `:Enum`               | `filterIncl`     | `:EnumValues`    | Must appear within parent `:Enum`                                            |          `<None>`          |     Yes     | `filterExcl`          | Whitelist filter; restricts enum variants strictly to the listed tags                                                                                                                                                                          |
-|  `4.2`   | Constraint | `:Enum`               | `filterExcl`     | `:EnumValues`    | Must appear within parent `:Enum`                                            |          `<None>`          |     Yes     | `filterIncl`          | Blacklist filter; excludes listed tags from the allowed enum variants                                                                                                                                                                          |
-|  `2.1`   | Trait      | `:Tuple`              | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables structural field-by-field equality comparison (derived inductively from all constituent fields)                                                                                                                                        |
-|  `2.2`   | Trait      | `:Tuple`              | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables lexicographical total ordering comparison across fields (derived inductively from all constituent fields)                                                                                                                              |
-|  `2.1`   | Trait      | `:Option`             | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables structural option equality comparison (derived inductively from inner payload schema $T$)                                                                                                                                              |
-|  `2.2`   | Trait      | `:Option`             | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables total ordering (`#None` < `#Some x`, derived inductively from inner payload schema $T$)                                                                                                                                                |
-|  `2.1`   | Trait      | `:Either`             | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables structural coproduct equality comparison ($\text{equatable}(L) \land \text{equatable}(R)$)                                                                                                                                             |
-|  `2.2`   | Trait      | `:Either`             | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables total ordering (`#Left` < `#Right`, derived inductively from $L$ and $R$)                                                                                                                                                              |
-|  `2.1`   | Trait      | `:Union`              | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables structural coproduct equality comparison ($\bigwedge_{i=1}^n \text{equatable}(T_i)$)                                                                                                                                                   |
-|  `2.2`   | Trait      | `:Union`              | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables branch-ordinal then payload total ordering ($\bigwedge_{i=1}^n \text{comparable}(T_i)$)                                                                                                                                                |
-| `1.5.1`  | Definition | `:Seq`                | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                                |            `0`             |     No      | N/A                   | Minimum element count constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                            |
-| `1.5.2`  | Definition | `:Seq`                | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                              |         `16777216`         |     No      | N/A                   | Maximum element count capacity cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                             |
-|  `2.1`   | Trait      | `:Seq`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables element-by-element sequential equality comparison                                                                                                                                                                                      |
-|  `2.2`   | Trait      | `:Seq`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables lexicographical ordering comparison across sequence elements                                                                                                                                                                           |
-| `1.5.1`  | Definition | `:Set`                | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                                |            `0`             |     No      | N/A                   | Minimum unique element count constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                     |
-| `1.5.2`  | Definition | `:Set`                | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                              |         `16777216`         |     No      | N/A                   | Maximum unique element count capacity cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                      |
-|  `2.1`   | Trait      | `:Set`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables content-based unique set equality comparison                                                                                                                                                                                           |
-|  `2.2`   | Trait      | `:Set`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#FALSE`          |     Yes     | N/A                   | Opt-in comparison (disabled by default; unordered sets lack natural total ordering)                                                                                                                                                            |
-| `1.1.3`  | Definition | `:Map`                | `invertible`     | Standalone       | N/A                                                                          |          `<None>`          |     No      | N/A                   | Ensures uniqueness within each of the set of keys and separately, the set of values                                                                                                                                                            |
-| `1.5.1`  | Definition | `:Map`                | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                                |            `0`             |     No      | N/A                   | Minimum entry count constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                              |
-| `1.5.2`  | Definition | `:Map`                | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                              |         `16777216`         |     No      | N/A                   | Maximum entry count capacity cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                               |
-|  `2.1`   | Trait      | `:Map`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables key equality comparison (for keys only; values are unconstrained)                                                                                                                                                                      |
-|  `2.2`   | Trait      | `:Map`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#FALSE`          |     Yes     | N/A                   | Opt-in comparison (disabled by default; unordered maps lack natural total ordering)                                                                                                                                                            |
-|  `2.1`   | Trait      | `:Map (invertible)`   | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          Derived           |     Yes     | N/A                   | Enables dual-set bijection equality comparison (both keys and values must resolve to #equatable #TRUE)                                                                                                                                         |
-|  `2.2`   | Trait      | `:Map (invertible)`   | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                      |          `#FALSE`          |     Yes     | N/A                   | Opt-in comparison (disabled by default; unordered invertible maps lack natural total ordering)                                                                                                                                                 |
-|   `5`    | Directive  | `:use`                | `strip`          | Standalone       | N/A                                                                          |          `<None>`          |     No      | N/A                   | Terminal segment slicing; strips package prefix for local unqualified access within scope                                                                                                                                                      |
+| Position | Category   | Modifying             | Tag Name         | Parameter Kind   | Parameter Range                                                             |          Default           | Overridable | Mutually Exclusive to | Description                                                                                                                                                                                                                                    |
+|:--------:|:-----------|:----------------------|:-----------------|:-----------------|:----------------------------------------------------------------------------|:--------------------------:|:-----------:|:----------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|  `2.1`   | Trait      | `:Boolean`            | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
+|  `2.2`   | Trait      | `:Boolean`            | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
+| `1.1.1`  | Definition | `:Int`                | `unsigned`       | Standalone       | N/A                                                                         |           Absent           |     No      | N/A                   | When present, indicates sign prefix prohibited                                                                                                                                                                                                 |
+| `1.3.1`  | Definition | `:Int`                | `size`           | `:Int`           | $s \ge 1$, open upper bound                                                 |            `32`            |     No      | N/A                   | Storage width in bits ($s \ge 1$); determines integer capacity range; explicit declaration of default 32 on signed `:Int` or unsigned `{ #unsigned } :Int` is a redundant tautology triggering warning W003 and purged during IR normalization |
+|  `2.1`   | Trait      | `:Int`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
+|  `2.2`   | Trait      | `:Int`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
+|  `3.1`   | Bounds     | `:Int`                | `minIncl`        | `:Int`           | $\ge -2^{s-1}, < maxExcl$                                                   |         $-2^{s-1}$         |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:Int`                | `maxExcl`        | `:Int`           | $\le 2^{s-1}, > minIncl$                                                    |         $2^{s-1}$          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+|  `3.1`   | Bounds     | `:Int (unsigned)`     | `minIncl`        | `:Int`           | $\ge 0, < maxExcl$                                                          |            `0`             |     Yes     | N/A                   | Half-open interval; start; explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                                               |
+|  `3.4`   | Bounds     | `:Int (unsigned)`     | `maxExcl`        | `:Int`           | $\le 2^s, > minIncl$                                                        |           $2^s$            |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+| `1.1.2`  | Definition | `:Float (exact)`      | `exact`          | Standalone       | N/A                                                                         |          `<None>`          |     No      | `size 32`, `size 64`  | BigDecimal Equivalent                                                                                                                                                                                                                          |
+| `1.5.2`  | Definition | `:Float (exact)`      | `maxSize`        | `:Int`           | $n \ge 1$, open upper bound                                                 |         `16777216`         |     No      | N/A                   | Defines maximum allowable significant decimal digits (precision) of the unscaled mantissa. Explicit `{ #exact #maxSize 16777216 }` is a redundant tautology triggering warning W003 and purged during IR normalization.                        |
+|  `2.1`   | Trait      | `:Float (exact)`      | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
+|  `2.2`   | Trait      | `:Float (exact)`      | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
+|  `3.1`   | Bounds     | `:Float (exact)`      | `minIncl`        | `:Float (exact)` | $< maxExcl$                                                                 |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:Float (exact)`      | `maxExcl`        | `:Float (exact)` | $> minIncl$                                                                 |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+| `1.3.1`  | Definition | `:Float (32)`         | `size`           | `:Int`           | $n = 32$                                                                    |          `<None>`          |     No      | `exact`, `size 64`    | Specifies IEEE-754 single-precision 32-bit floating point storage; explicit narrowing from 64-bit default                                                                                                                                      |
+|  `2.1`   | Trait      | `:Float (32)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)                                                                                                                                                     |
+|  `2.2`   | Trait      | `:Float (32)`         | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total ordering over floating-point values                                                                                                                                                                                              |
+|  `3.1`   | Bounds     | `:Float (32)`         | `minIncl`        | `:Float (exact)` | $\ge -3.4028235\times 10^{38}, < \text{upper}$                              |      `-3.4028235e+38`      |     Yes     | `minExcl`             | Continuous interval; inclusive lower bound                                                                                                                                                                                                     |
+|  `3.2`   | Bounds     | `:Float (32)`         | `minExcl`        | `:Float (exact)` | $> -3.4028235\times 10^{38}, < \text{upper}$                                |          `<None>`          |     Yes     | `minIncl`             | Continuous interval; exclusive lower bound                                                                                                                                                                                                     |
+|  `3.3`   | Bounds     | `:Float (32)`         | `maxIncl`        | `:Float (exact)` | $\le 3.4028235\times 10^{38}, > \text{lower}$                               |      `3.4028235e+38`       |     Yes     | `maxExcl`             | Continuous interval; inclusive upper bound                                                                                                                                                                                                     |
+|  `3.4`   | Bounds     | `:Float (32)`         | `maxExcl`        | `:Float (exact)` | $< 3.4028235\times 10^{38}, > \text{lower}$                                 |          `<None>`          |     Yes     | `maxIncl`             | Continuous interval; exclusive upper bound                                                                                                                                                                                                     |
+| `1.3.1`  | Definition | `:Float (64)`         | `size`           | `:Int`           | $n = 64$                                                                    |            `64`            |     No      | `exact`, `size 32`    | Specifies IEEE-754 double-precision 64-bit floating point storage; intrinsic concrete default for unadorned `:Float`; explicit declaration is a redundant tautology triggering warning W003 and purged during IR normalization                 |
+|  `2.1`   | Trait      | `:Float (64)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)                                                                                                                                                     |
+|  `2.2`   | Trait      | `:Float (64)`         | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total ordering over floating-point values                                                                                                                                                                                              |
+|  `3.1`   | Bounds     | `:Float (64)`         | `minIncl`        | `:Float (exact)` | $\ge -1.7976931348623157\times 10^{308}, < \text{upper}$                    | `-1.7976931348623157e+308` |     Yes     | `minExcl`             | Continuous interval; inclusive lower bound                                                                                                                                                                                                     |
+|  `3.2`   | Bounds     | `:Float (64)`         | `minExcl`        | `:Float (exact)` | $> -1.7976931348623157\times 10^{308}, < \text{upper}$                      |          `<None>`          |     Yes     | `minIncl`             | Continuous interval; exclusive lower bound                                                                                                                                                                                                     |
+|  `3.3`   | Bounds     | `:Float (64)`         | `maxIncl`        | `:Float (exact)` | $\le 1.7976931348623157\times 10^{308}, > \text{lower}$                     | `1.7976931348623157e+308`  |     Yes     | `maxExcl`             | Continuous interval; inclusive upper bound                                                                                                                                                                                                     |
+|  `3.4`   | Bounds     | `:Float (64)`         | `maxExcl`        | `:Float (exact)` | $< 1.7976931348623157\times 10^{308}, > \text{lower}$                       |          `<None>`          |     Yes     | `maxIncl`             | Continuous interval; exclusive upper bound                                                                                                                                                                                                     |
+| `1.2.1`  | Definition | `:TimeEpoch`          | `ns`             | Standalone       | N/A                                                                         |          `<None>`          |     No      | `s`, `ms`, `us`       | Specifies 128-bit nanosecond resolution duration ticks since Unix Epoch                                                                                                                                                                        |
+| `1.2.2`  | Definition | `:TimeEpoch`          | `us`             | Standalone       | N/A                                                                         |          `<None>`          |     No      | `s`, `ms`, `ns`       | Specifies 64-bit microsecond resolution duration ticks since Unix Epoch                                                                                                                                                                        |
+| `1.2.3`  | Definition | `:TimeEpoch`          | `ms`             | Standalone       | N/A                                                                         |          `<None>`          |     No      | `s`, `us`, `ns`       | Specifies 64-bit millisecond resolution duration ticks since Unix Epoch                                                                                                                                                                        |
+| `1.2.4`  | Definition | `:TimeEpoch`          | `s`              | Standalone       | N/A                                                                         |          `<None>`          |     No      | `ms`, `us`, `ns`      | Specifies 64-bit second resolution duration ticks since Unix Epoch                                                                                                                                                                             |
+|  `2.1`   | Trait      | `:TimeEpoch`          | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
+|  `2.2`   | Trait      | `:TimeEpoch`          | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
+|  `3.1`   | Bounds     | `:TimeEpoch (ns)`     | `minIncl`        | `:TimeEpoch`     | $\ge -2^{127}, < maxExcl$                                                   |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:TimeEpoch (ns)`     | `maxExcl`        | `:TimeEpoch`     | $\le 2^{127}, > minIncl$                                                    |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+|  `3.1`   | Bounds     | `:TimeEpoch (us)`     | `minIncl`        | `:TimeEpoch`     | $\ge -2^{63}, < maxExcl$                                                    |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:TimeEpoch (us)`     | `maxExcl`        | `:TimeEpoch`     | $\le 2^{63}, > minIncl$                                                     |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+|  `3.1`   | Bounds     | `:TimeEpoch (ms)`     | `minIncl`        | `:TimeEpoch`     | $\ge -2^{63}, < maxExcl$                                                    |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:TimeEpoch (ms)`     | `maxExcl`        | `:TimeEpoch`     | $\le 2^{63}, > minIncl$                                                     |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+|  `3.1`   | Bounds     | `:TimeEpoch (s)`      | `minIncl`        | `:TimeEpoch`     | $\ge -2^{63}, < maxExcl$                                                    |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:TimeEpoch (s)`      | `maxExcl`        | `:TimeEpoch`     | $\le 2^{63}, > minIncl$                                                     |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+| `1.2.5`  | Definition | `:DateTime`           | `offset`         | Standalone       | N/A                                                                         |          `<None>`          |     No      | `zoned`, `audited`    | Physical instant with explicit numerical UTC offset; rejects zone brackets                                                                                                                                                                     |
+| `1.2.6`  | Definition | `:DateTime`           | `zoned`          | Standalone       | N/A                                                                         |          `<None>`          |     No      | `offset`, `audited`   | Civil schedule instant with IANA jurisdiction name; rejects numerical offset                                                                                                                                                                   |
+| `1.2.7`  | Definition | `:DateTime`           | `audited`        | Standalone       | N/A                                                                         |          `<None>`          |     No      | `offset`, `zoned`     | Dual-verified audit record preserving both explicit offset and IANA jurisdiction name                                                                                                                                                          |
+|  `2.1`   | Trait      | `:DateTime`           | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
+|  `2.2`   | Trait      | `:DateTime`           | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
+|  `3.1`   | Bounds     | `:DateTime (offset)`  | `minIncl`        | `:DateTime`      | Valid ISO-8601 string, $< maxExcl$                                          |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:DateTime (offset)`  | `maxExcl`        | `:DateTime`      | Valid ISO-8601 string, $> minIncl$                                          |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+|  `3.1`   | Bounds     | `:DateTime (zoned)`   | `minIncl`        | `:DateTime`      | Valid ISO-8601 string, $< maxExcl$                                          |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:DateTime (zoned)`   | `maxExcl`        | `:DateTime`      | Valid ISO-8601 string, $> minIncl$                                          |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+|  `3.1`   | Bounds     | `:DateTime (audited)` | `minIncl`        | `:DateTime`      | Valid ISO-8601 string, $< maxExcl$                                          |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
+|  `3.4`   | Bounds     | `:DateTime (audited)` | `maxExcl`        | `:DateTime`      | Valid ISO-8601 string, $> minIncl$                                          |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
+| `1.5.1`  | Definition | `:String`             | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                               |            `0`             |     No      | N/A                   | Minimum character length constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                         |
+| `1.5.2`  | Definition | `:String`             | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                             |         `16777216`         |     No      | N/A                   | Maximum character length allocation cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                        |
+|  `2.1`   | Trait      | `:String`             | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
+|  `2.2`   | Trait      | `:String`             | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
+|  `3.1`   | Bounds     | `:String`             | `minIncl`        | `:String`        | UTF-8 string literal, $< \text{upper}$ (ordinal UTF-8)                      |          `<None>`          |     Yes     | `minExcl`             | Lexicographical interval; inclusive lower bound                                                                                                                                                                                                |
+|  `3.2`   | Bounds     | `:String`             | `minExcl`        | `:String`        | UTF-8 string literal, $< \text{upper}$ (ordinal UTF-8)                      |          `<None>`          |     Yes     | `minIncl`             | Lexicographical interval; exclusive lower bound                                                                                                                                                                                                |
+|  `3.3`   | Bounds     | `:String`             | `maxIncl`        | `:String`        | UTF-8 string literal, $> \text{lower}$ (ordinal UTF-8)                      |          `<None>`          |     Yes     | `maxExcl`             | Lexicographical interval; inclusive upper bound                                                                                                                                                                                                |
+|  `3.4`   | Bounds     | `:String`             | `maxExcl`        | `:String`        | UTF-8 string literal, $> \text{lower}$ (ordinal UTF-8)                      |          `<None>`          |     Yes     | `maxIncl`             | Lexicographical interval; exclusive upper bound                                                                                                                                                                                                |
+|  `4.3`   | Constraint | `:String`             | `preserveIndent` | `:Boolean`       | $b \in \{ \texttt{\#F}, \texttt{\#T}, \texttt{\#FALSE}, \texttt{\#TRUE} \}$ |          `#FALSE`          |     Yes     | N/A                   | Controls baseline indentation stripping on fenced string literals                                                                                                                                                                              |
+|  `4.4`   | Constraint | `:String`             | `regex`          | `:String`        | Valid regular expression                                                    |          `<None>`          |     Yes     | N/A                   | Validates string value against compiled regular expression pattern                                                                                                                                                                             |
+|  `2.1`   | Trait      | `:Enum`               | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables structural value equality comparison                                                                                                                                                                                                   |
+|  `2.2`   | Trait      | `:Enum`               | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total order comparison                                                                                                                                                                                                                 |
+|  `4.1`   | Constraint | `:Enum`               | `filterIncl`     | `:EnumValues`    | Must appear within parent `:Enum`                                           |          `<None>`          |     Yes     | `filterExcl`          | Whitelist filter; restricts enum variants strictly to the listed tags                                                                                                                                                                          |
+|  `4.2`   | Constraint | `:Enum`               | `filterExcl`     | `:EnumValues`    | Must appear within parent `:Enum`                                           |          `<None>`          |     Yes     | `filterIncl`          | Blacklist filter; excludes listed tags from the allowed enum variants                                                                                                                                                                          |
+|  `2.1`   | Trait      | `:Tuple`              | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables structural field-by-field equality comparison (derived inductively from all constituent fields)                                                                                                                                        |
+|  `2.2`   | Trait      | `:Tuple`              | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables lexicographical total ordering comparison across fields (derived inductively from all constituent fields)                                                                                                                              |
+|  `2.1`   | Trait      | `:Option`             | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables structural option equality comparison (derived inductively from inner payload schema $T$)                                                                                                                                              |
+|  `2.2`   | Trait      | `:Option`             | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables total ordering (`#None` < `#Some x`, derived inductively from inner payload schema $T$)                                                                                                                                                |
+|  `2.1`   | Trait      | `:Either`             | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables structural coproduct equality comparison ($\text{equatable}(L) \land \text{equatable}(R)$)                                                                                                                                             |
+|  `2.2`   | Trait      | `:Either`             | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables total ordering (`#Left` < `#Right`, derived inductively from $L$ and $R$)                                                                                                                                                              |
+|  `2.1`   | Trait      | `:Union`              | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables structural coproduct equality comparison ($\bigwedge_{i=1}^n \text{equatable}(T_i)$)                                                                                                                                                   |
+|  `2.2`   | Trait      | `:Union`              | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables branch-ordinal then payload total ordering ($\bigwedge_{i=1}^n \text{comparable}(T_i)$)                                                                                                                                                |
+| `1.5.1`  | Definition | `:Seq`                | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                               |            `0`             |     No      | N/A                   | Minimum element count constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                            |
+| `1.5.2`  | Definition | `:Seq`                | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                             |         `16777216`         |     No      | N/A                   | Maximum element count capacity cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                             |
+|  `2.1`   | Trait      | `:Seq`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables element-by-element sequential equality comparison                                                                                                                                                                                      |
+|  `2.2`   | Trait      | `:Seq`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables lexicographical ordering comparison across sequence elements                                                                                                                                                                           |
+| `1.5.1`  | Definition | `:Set`                | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                               |            `0`             |     No      | N/A                   | Minimum unique element count constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                     |
+| `1.5.2`  | Definition | `:Set`                | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                             |         `16777216`         |     No      | N/A                   | Maximum unique element count capacity cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                      |
+|  `2.1`   | Trait      | `:Set`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables content-based unique set equality comparison                                                                                                                                                                                           |
+|  `2.2`   | Trait      | `:Set`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in comparison (disabled by default; unordered sets lack natural total ordering)                                                                                                                                                            |
+| `1.1.3`  | Definition | `:Map`                | `invertible`     | Standalone       | N/A                                                                         |          `<None>`          |     No      | N/A                   | Ensures uniqueness within each of the set of keys and separately, the set of values                                                                                                                                                            |
+| `1.5.1`  | Definition | `:Map`                | `minSize`        | `:Int`           | $n \ge 0 \land n \le maxSize$                                               |            `0`             |     No      | N/A                   | Minimum entry count constraint ($n \ge 0$); explicit declaration of default 0 is a redundant tautology triggering warning W003 and purged during IR normalization                                                                              |
+| `1.5.2`  | Definition | `:Map`                | `maxSize`        | `:Int`           | $n \ge 1 \land n \ge minSize$, open upper bound                             |         `16777216`         |     No      | N/A                   | Maximum entry count capacity cap ($n \ge minSize$); explicit declaration of default 16777216 is a redundant tautology triggering warning W003 and purged during IR normalization                                                               |
+|  `2.1`   | Trait      | `:Map`                | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables key equality comparison (for keys only; values are unconstrained)                                                                                                                                                                      |
+|  `2.2`   | Trait      | `:Map`                | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in comparison (disabled by default; unordered maps lack natural total ordering)                                                                                                                                                            |
+|  `2.1`   | Trait      | `:Map (invertible)`   | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          Derived           |     Yes     | N/A                   | Enables dual-set bijection equality comparison (both keys and values must resolve to #equatable #TRUE)                                                                                                                                         |
+|  `2.2`   | Trait      | `:Map (invertible)`   | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in comparison (disabled by default; unordered invertible maps lack natural total ordering)                                                                                                                                                 |
+|   `5`    | Directive  | `:use`                | `strip`          | Standalone       | N/A                                                                         |          `<None>`          |     No      | N/A                   | Terminal segment slicing; strips package prefix for local unqualified access within scope                                                                                                                                                      |
 
 #### Structural Invariants & Ordering Rules
 
@@ -1640,6 +1677,7 @@ $$\text{Tier 1: Definition} \longrightarrow \text{Tier 2: Trait} \longrightarrow
 * Continuous lower bounds `#minIncl` and `#minExcl` are mutually exclusive.
 * Continuous upper bounds `#maxIncl` and `#maxExcl` are mutually exclusive.
 * **Duplicate Same-Keyword Precedence Invariant (`E008`):** Mutual exclusivity (`ERR_MUTUALLY_EXCLUSIVE` / `MUTUALLY_EXCLUSIVE_BOUNDS`) applies strictly to **distinct** conflicting facet keywords. Repeating the **identical** facet keyword within a single `{ ... }` metadata constraint block—including across any of the 6 mutually exclusive groups (`#minIncl/#minIncl`, `#minExcl/#minExcl`, `#maxExcl/#maxExcl`, `#maxIncl/#maxIncl`, `#size/#size`, `#exact/#exact`, `#ns/#ns`, `#us/#us`, `#ms/#ms`, `#s/#s`, `#offset/#offset`, `#zoned/#zoned`, `#audited/#audited`, `#filterIncl/#filterIncl`, `#filterExcl/#filterExcl`)—MUST emit **strictly one `E008` (`ERR_DUPLICATE_METADATA_FACET`)** pinned to each duplicate `MetadataEntry` and MUST NOT stack secondary `MUTUALLY_EXCLUSIVE_BOUNDS` or `ERR_MISSING_TEMPORAL_FACET` diagnostics.
+
 5. **Tautological Default & Nominal-Parent Override Purging (`W003`):** Re-declaring an intrinsic root default (`#size 32` on `:Int`, `#size 64` on continuous `:Float`, `#minSize 0`, `#maxSize 16777216`, `#preserveIndent #FALSE` on root `:String`, natural integer bit-width bounds, or default `#equatable` / `#comparable` traits) or re-declaring an overridable Tier 2–Tier 4 facet (`#equatable`, `#comparable`, `#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`, `#preserveIndent`, `#regex`, or `#filterIncl` matching all parent active variants) identical to the effective constraint of a nominal ancestor emits non-blocking warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) pinned to the offending `MetadataEntry` and purges the redundant override from the lowered IR (§ 9.2).
 6. **Constant-Referenced Metadata Facet Bootstrap & Derived Nominal Lineage Rule:** When a metadata facet entry references a `#CONST` (`facetConstRef`):
    * **Unadorned Primitive Bootstrap:** Unadorned `:Boolean`, `:Int`, `:Float`, and `:String` `#CONST`s are permitted on any structurally compatible metadata facet (`#size`, `#minSize`, `#maxSize`, `#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`, `#regex`, `#equatable`, `#comparable`, `#preserveIndent`), enabling zero-brand bootstrapping (such as `#UUID_LOWER_CASE_REGEX :String` in `prelude.stvn_core.stvn_d`).
@@ -1688,21 +1726,23 @@ Composite schemas calculate `#equatable` and `#comparable` capabilities using in
    $$\text{comparable} (\text{Seq} (T)) = \text{comparable} (T)$$
 
 3. **Unordered Collections (`:Set` and `:Map`):**
-  * Sets require equatable elements ($\text{equatable} (T) = \text{true}$). They derive equatability from element $T$, but default to non-comparable:
-    $$\text{equatable} (\text{Set} (T)) = \text{equatable} (T), \quad \text{comparable} (\text{Set} (T)) = \text{false}$$
-  * Standard Maps require equatable keys ($\text{equatable} (K) = \text{true}$). Values $V$ are unconstrained. Equatability derives strictly from the key domain:
-    $$\text{equatable} (\text{Map} (K, V)) = \text{equatable} (K), \quad \text{comparable} (\text{Map} (K, V)) = \text{false}$$
-  * Invertible Maps (`#invertible`) enforce a dual-set bijection. Both keys $K$ and values $V$ must resolve to equatable:
-    $$\text{equatable} (\text{Map}_{\text{inv}} (K, V)) = \text{equatable} (K) \land \text{equatable} (V), \quad \text{comparable} (\text{Map}_{\text{inv}} (K, V)) = \text{false}$$
-    If value type $V$ resolves to $\text{equatable} (V) = \text{false}$ (e.g. continuous `:Float`), the compiler rejects the schema with `ERR_TRAIT_VIOLATION`.
+
+* Sets require equatable elements ($\text{equatable} (T) = \text{true}$). They derive equatability from element $T$, but default to non-comparable:
+  $$\text{equatable} (\text{Set} (T)) = \text{equatable} (T), \quad \text{comparable} (\text{Set} (T)) = \text{false}$$
+* Standard Maps require equatable keys ($\text{equatable} (K) = \text{true}$). Values $V$ are unconstrained. Equatability derives strictly from the key domain:
+  $$\text{equatable} (\text{Map} (K, V)) = \text{equatable} (K), \quad \text{comparable} (\text{Map} (K, V)) = \text{false}$$
+* Invertible Maps (`#invertible`) enforce a dual-set bijection. Both keys $K$ and values $V$ must resolve to equatable:
+  $$\text{equatable} (\text{Map}_{\text{inv}} (K, V)) = \text{equatable} (K) \land \text{equatable} (V), \quad \text{comparable} (\text{Map}_{\text{inv}} (K, V)) = \text{false}$$
+  If value type $V$ resolves to $\text{equatable} (V) = \text{false}$ (e.g. continuous `:Float`), the compiler rejects the schema with `ERR_TRAIT_VIOLATION`.
 
 4. **Algebraic Sum Types (`:Option`, `:Either`, `:Union`):**
-  * Optional wrappers (`:Option`) derive equatability and total ordering (`#None` < `#Some x`) directly from inner payload type $T$:
-    $$\text{equatable} (\text{Option} (T)) = \text{equatable} (T), \quad \text{comparable} (\text{Option} (T)) = \text{comparable} (T)$$
-  * Disjoint binary coproducts (`:Either`) derive equatability and total ordering (`#Left` < `#Right`) by conjunction across left branch $L$ and right branch $R$:
-    $$\text{equatable} (\text{Either} (L, R)) = \text{equatable} (L) \land \text{equatable} (R), \quad \text{comparable} (\text{Either} (L, R)) = \text{comparable} (L) \land \text{comparable} (R)$$
-  * $N$-way disjoint coproducts (`:Union`) derive equatability and total ordering (ordered by 1-based branch index `#1` < $\dots$ < `#n`, then inner branch payload) by conjunction across all constituent branch types $T_1, \dots, T_n$:
-    $$\text{equatable} (\text{Union} (T_1, \dots, T_n)) = \bigwedge_{i=1}^n \text{equatable} (T_i), \quad \text{comparable} (\text{Union} (T_1, \dots, T_n)) = \bigwedge_{i=1}^n \text{comparable} (T_i)$$
+
+* Optional wrappers (`:Option`) derive equatability and total ordering (`#None` < `#Some x`) directly from inner payload type $T$:
+  $$\text{equatable} (\text{Option} (T)) = \text{equatable} (T), \quad \text{comparable} (\text{Option} (T)) = \text{comparable} (T)$$
+* Disjoint binary coproducts (`:Either`) derive equatability and total ordering (`#Left` < `#Right`) by conjunction across left branch $L$ and right branch $R$:
+  $$\text{equatable} (\text{Either} (L, R)) = \text{equatable} (L) \land \text{equatable} (R), \quad \text{comparable} (\text{Either} (L, R)) = \text{comparable} (L) \land \text{comparable} (R)$$
+* $N$-way disjoint coproducts (`:Union`) derive equatability and total ordering (ordered by 1-based branch index `#1` < $\dots$ < `#n`, then inner branch payload) by conjunction across all constituent branch types $T_1, \dots, T_n$:
+  $$\text{equatable} (\text{Union} (T_1, \dots, T_n)) = \bigwedge_{i=1}^n \text{equatable} (T_i), \quad \text{comparable} (\text{Union} (T_1, \dots, T_n)) = \bigwedge_{i=1}^n \text{comparable} (T_i)$$
 
 #### 6.3.2 Explicit Nominal Overrides
 
@@ -1789,8 +1829,7 @@ When a nominal type definition in `:defs` or an inline schema in `:type` fails P
    - Malformed or wrong-arity structural and collection constructors: zero-argument variadic constructors (`:Enum[]`, `:Tuple()`, `:Union()`, `E010` `ERR_MALFORMED_SCHEMA`), single-branch `:Union(T)` (`E010` `ERR_MALFORMED_SCHEMA`), and empty, under-arity, or over-arity fixed-arity constructors (`:Option(...)`, `:Seq(...)`, `:Set(...)` with `!= 1` schema argument; `:Either(...)`, `:Map(...)` with `!= 2` schema arguments, `E002` `STVN_SYNTAX_ERROR`). Balanced `(...)` and `[...]` constructors close deterministically at their matching delimiter without deleting `)` or `]` or swallowing subsequent `:defs` declarations.
    - `:Set` element or `:Map` key/value algebraic trait violations (`E011` `ERR_TRAIT_VIOLATION`).
    - `:TimeEpoch` or `:DateTime` declarations omitting mandatory temporal scale or mode facets (`E033` `ERR_MISSING_TEMPORAL_FACET`).
-   - Any child nominal alias `:Child :Parent` derived from an ungrounded `:Parent`.
-   Because no terminal STVN type constructor exists, Pass 2 cannot evaluate child metadata facets on derived aliases, and IDE tooling MUST NOT fabricate a synthetic base type name (such as `":Value"` or `":Any"`).
+   - Any child nominal alias `:Child :Parent` derived from an ungrounded `:Parent`. Because no terminal STVN type constructor exists, Pass 2 cannot evaluate child metadata facets on derived aliases, and IDE tooling MUST NOT fabricate a synthetic base type name (such as `":Value"` or `":Any"`).
 
 2. **Case B — Grounded `PoisonedSchema` (`isGrounded() == true`, `bestEffortFallback == Optional.of(fallbackSchema)`):**
    Produced when a schema resolves to a concrete STVN base constructor (`:Int`, `:Float`, `:String`, `:Boolean`, `:TimeEpoch`, `:DateTime`, `:Enum`, `:Seq`, `:Set`, `:Map`, `:Tuple`, `:Option`, `:Either`, `:Union`) or a grounded nominal parent, but fails one or more metadata facet validations (`E003` empty `{}` metadata block, `E008` inapplicable facet, `E009` inverted range / capacity overflow / discrete bound kind / mutual exclusion, `E011` scalar/composite trait violation, `E012` bound constraint violation, `E013` invalid `#regex`, `E014`–`E016` invalid `:Enum` subset, `E031` duplicate facet, `E036` unknown facet, or `E040` illegal nominal override):
@@ -1832,17 +1871,17 @@ STVN decoders support implicit tagging for sum types when the payload value is u
 ```stvn
 // Given schema: :Seq( :Option( :Either( :String :Float ) ) )
 
-  // INVALID: Fails Rule E. String matches :Left, but #Left cannot be inferred.
+// INVALID: Fails Rule E. String matches :Left, but #Left cannot be inferred.
   [ "test" ]
-  // Parse Failure
+// Parse Failure
 
-  // VALID: Explicit #Left wrapper provided.
+// VALID: Explicit #Left wrapper provided.
 [ #Left "test" ]
 
-  // VALID: Float matches :Right, inferred via Rule B.
-  //        :Right 42.5 matches :Some, inferred via Rule A.
+// VALID: Float matches :Right, inferred via Rule B.
+//        :Right 42.5 matches :Some, inferred via Rule A.
 [ 42.5 ]
-  // Inferred as #Some #Right 42.5
+// Inferred as #Some #Right 42.5
 ```
 
 * **Rule G (Union Branch Indexing):** Union variants use 1-based indexing prefixes matching lexer pattern `#` `[1-9][0-9]*` (e.g., `#1 42`, `#2 "text"`). Tag `#0` and negative tags are illegal. Indices exceeding the union branch count throw `StvnMalformedLiteralException`.
@@ -1970,13 +2009,13 @@ STVN 2.0.0 enforces orthogonal separation between **Module Ingestion**, **Namesp
 3. **Scoped Lexical Renaming (`:use [ :domain/module { #strip } ]` and `:use [ :domain/module { :Orig :Local #ORIG #LOCAL } ]`):** Binds ergonomic local identifiers within the enclosing `:defs` or `:package` scope to existing packaged FQNIs without altering canonical FQNIs or SHA-256 CAS fingerprints. In Pass 4 (Appendix G.2), every `:use` alias desugars transparently to its target canonical FQNI. Values typed against `:Local` remain 100% nominally compatible with `:domain/module/Orig`.
 4. **Explicit Opaque Nominal Rebranding (`:NewBrand :ExistingType` in `:defs` or `:package`):** Declaring a new LHS type definition in `:defs` (or inside `:package`) is the **sole** construct in STVN that mints a new opaque nominal brand FQNI (`E027` nominal isolation) and generates a distinct SHA-256 CAS fingerprint (§ 9.2–9.3).
 
-| Construct | Enclosure | Responsibility | Mints New Opaque Brand (`E027`)? | Mutates Canonical FQNI? | Mutates SHA-256 CAS Hash? | Pass 4 IR Representation |
-|:----------|:----------|:---------------|:--------------------------------:|:-----------------------:|:-------------------------:|:-------------------------|
-| `:include [ "mod.stvn_d" ]` | `:defs` | Physical module ingestion | No | No | No | Reachable definitions flattened into `:defs` |
-| `:package :dom/mod { ... }` | `:defs` | Namespace authority | Defines `:dom/mod/T` | Establishes canonical FQNI | Defines canonical preimage | Desugared to `:dom/mod/T` |
-| `:use [ :dom/mod { :T :Local } ]` | `:defs`, `:package` | Scoped lexical renaming | **No** (compatible with `:dom/mod/T`) | **No** | **No** | Erased; references rewritten to `:dom/mod/T` |
-| `:NewBrand :Local` | `:defs`, `:package` | Opaque nominal rebranding | **Yes** (incompatible with `:dom/mod/T`) | **Yes** (`:NewBrand` or `:pkg/NewBrand`) | **Yes** | Retained as distinct nominal entry in `:defs` |
-| `"..."` vs. `"""[TAG]` & `\uXXXX` vs. UTF-8 | `:meta`, `:defs`, `:type`, `:body` | Lexical string presentation | **No** | **No** | **No** | Erased; re-projected via universal `[RAW]` & 4-Rule Bijection |
+| Construct                                   | Enclosure                          | Responsibility              |     Mints New Opaque Brand (`E027`)?     |         Mutates Canonical FQNI?          | Mutates SHA-256 CAS Hash?  | Pass 4 IR Representation                                      |
+|:--------------------------------------------|:-----------------------------------|:----------------------------|:----------------------------------------:|:----------------------------------------:|:--------------------------:|:--------------------------------------------------------------|
+| `:include [ "mod.stvn_d" ]`                 | `:defs`                            | Physical module ingestion   |                    No                    |                    No                    |             No             | Reachable definitions flattened into `:defs`                  |
+| `:package :dom/mod { ... }`                 | `:defs`                            | Namespace authority         |           Defines `:dom/mod/T`           |        Establishes canonical FQNI        | Defines canonical preimage | Desugared to `:dom/mod/T`                                     |
+| `:use [ :dom/mod { :T :Local } ]`           | `:defs`, `:package`                | Scoped lexical renaming     |  **No** (compatible with `:dom/mod/T`)   |                  **No**                  |           **No**           | Erased; references rewritten to `:dom/mod/T`                  |
+| `:NewBrand :Local`                          | `:defs`, `:package`                | Opaque nominal rebranding   | **Yes** (incompatible with `:dom/mod/T`) | **Yes** (`:NewBrand` or `:pkg/NewBrand`) |          **Yes**           | Retained as distinct nominal entry in `:defs`                 |
+| `"..."` vs. `"""[TAG]` & `\uXXXX` vs. UTF-8 | `:meta`, `:defs`, `:type`, `:body` | Lexical string presentation |                  **No**                  |                  **No**                  |           **No**           | Erased; re-projected via universal `[RAW]` & 4-Rule Bijection |
 
 ### 9.2 The Nominal Bijectivity Invariant ($1:1$ Law)
 
@@ -2184,7 +2223,7 @@ flowchart TD
     classDef exception fill: #ffcccc, stroke: #cc0000, stroke-width: 2px, color: #000000
     classDef success fill: #d4edda, stroke: #28a745, stroke-width: 2px, color: #000000
     classDef warning fill: #fff3cd, stroke: #ffc107, stroke-width: 2px, color: #000000
-    class ExMagic,ExEnc,ExIdent,Ex12,Ex34,Ex5,Ex6,Ex7,Ex8 exception;
+    class ExMagic, ExEnc, ExIdent, Ex12, Ex34, Ex5, Ex6, Ex7, Ex8 exception;
     class End success;
     class Warn34 warning;
 ```
@@ -2391,7 +2430,7 @@ $$B = \lceil n / 8 \rceil = \lfloor (n + 7) / 8 \rfloor$$
 
   // INVALID: Negative literal on Unsigned type.
   :BadUnsigned { #unsigned #size 49 } :Int
-  // Value: -42 -> Fatal: Type mismatch (Negative literal assigned to unsigned integer)
+// Value: -42 -> Fatal: Type mismatch (Negative literal assigned to unsigned integer)
 ```
 
 ---
@@ -2438,15 +2477,33 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
 
     // Booleans and Enumerations
     :FlagState :Boolean
-    :ServerState :Enum [ #INITIALIZING #ACTIVE #DEGRADED #OFFLINE ]
+    :ServerState :Enum[#INITIALIZING #ACTIVE #DEGRADED #OFFLINE]
   }
 
   :type :Tuple(
-  :IntBit1 :IntBit7 :IntBit24 :IntBit64 :IntBit128 :DefaultSigned
-  :UintBit1 :UintBit3 :UintBit49 :UintBit64 :UintBit128 :DefaultUnsigned
-  :DefaultFloat :SingleFloat :DoubleFloat :FinancialValue
-  :UnboundedText :BoundedText :MandatoryText :ExactKeyText
-  :FlagState :FlagState :ServerState
+    :IntBit1
+    :IntBit7
+    :IntBit24
+    :IntBit64
+    :IntBit128
+    :DefaultSigned
+    :UintBit1
+    :UintBit3
+    :UintBit49
+    :UintBit64
+    :UintBit128
+    :DefaultUnsigned
+    :DefaultFloat
+    :SingleFloat
+    :DoubleFloat
+    :FinancialValue
+    :UnboundedText
+    :BoundedText
+    :MandatoryText
+    :ExactKeyText
+    :FlagState
+    :FlagState
+    :ServerState
   )
 
   :body (
@@ -2500,12 +2557,12 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
   }
 
   :type :Tuple(
-  :BoolFlag
-  :BoolFlag
-  :OptVal
-  :OptVal
-  :ChoiceVal
-  :ChoiceVal
+    :BoolFlag
+    :BoolFlag
+    :OptVal
+    :OptVal
+    :ChoiceVal
+    :ChoiceVal
   )
 
   :body (
@@ -2534,32 +2591,32 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
   }
 
   :type :Tuple(
-  // Option demonstration
-  :OptText       // 1. Long-form explicit #Some
-  :OptText       // 2. Short-form explicit #S
-  :OptText       // 3. Long-form explicit #None
-  :OptText       // 4. Short-form explicit #N
-  :OptText       // 5. Implicit #Some (Rule A Happy-Path)
+    // Option demonstration
+    :OptText     // 1. Long-form explicit #Some
+    :OptText     // 2. Short-form explicit #S
+    :OptText     // 3. Long-form explicit #None
+    :OptText     // 4. Short-form explicit #N
+    :OptText     // 5. Implicit #Some (Rule A Happy-Path)
 
-  // Either demonstration
-  :EitherResult  // 6. Long-form explicit #Left
-  :EitherResult  // 7. Short-form explicit #L
-  :EitherResult  // 8. Long-form explicit #Right
-  :EitherResult  // 9. Short-form explicit #R
-  :EitherResult  // 10. Implicit #Right (Rule B Happy-Path)
+    // Either demonstration
+    :EitherResult // 6. Long-form explicit #Left
+    :EitherResult // 7. Short-form explicit #L
+    :EitherResult // 8. Long-form explicit #Right
+    :EitherResult // 9. Short-form explicit #R
+    :EitherResult // 10. Implicit #Right (Rule B Happy-Path)
 
-  // Union demonstration
-  :DisjointUnion // 11. Explicit branch index 1 (:Int)
-  :DisjointUnion // 12. Explicit branch index 2 (:Boolean)
-  :DisjointUnion // 13. Explicit branch index 3 (:Float)
-  :DisjointUnion // 14. Explicit branch index 4 (:String)
-  :DisjointUnion // 15. Implicit branch index 1 (:Int)
-  :DisjointUnion // 16. Implicit branch index 2 (:Boolean)
-  :DisjointUnion // 17. Implicit branch index 3 (:Float)
-  :DisjointUnion // 18. Implicit branch index 4 (:String)
+    // Union demonstration
+    :DisjointUnion // 11. Explicit branch index 1 (:Int)
+    :DisjointUnion // 12. Explicit branch index 2 (:Boolean)
+    :DisjointUnion // 13. Explicit branch index 3 (:Float)
+    :DisjointUnion // 14. Explicit branch index 4 (:String)
+    :DisjointUnion // 15. Implicit branch index 1 (:Int)
+    :DisjointUnion // 16. Implicit branch index 2 (:Boolean)
+    :DisjointUnion // 17. Implicit branch index 3 (:Float)
+    :DisjointUnion // 18. Implicit branch index 4 (:String)
 
-  // Tuple demonstration
-  :ProductData   // 19. Nested product instance
+    // Tuple demonstration
+    :ProductData // 19. Nested product instance
   )
 
   :body (
@@ -2619,53 +2676,53 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
   }
 
   :type :Tuple(
-  :StandardSeq
-  :NonEmptySeq
-  :StandardSet
-  :NonEmptySet
-  :StandardMap
-  :NonEmptyMap
-  :BijectiveMap
-  :BijectiveNeMap
+    :StandardSeq
+    :NonEmptySeq
+    :StandardSet
+    :NonEmptySet
+    :StandardMap
+    :NonEmptyMap
+    :BijectiveMap
+    :BijectiveNeMap
   )
 
   :body (
     // Standard sequence (Square brackets)
-    [ "Alpha" "Beta" "Gamma" ]
+    ["Alpha" "Beta" "Gamma"]
 
     // Non-empty sequence (Requires >= 1 element)
-    [ 100 200 400 800 ]
+    [100 200 400 800]
 
     // Standard set (Preserves insertion order, duplicate elements forbidden)
-    [ 10 20 30 40 ]
+    [10 20 30 40]
 
     // Non-empty set
-    [ "UUID-1" "UUID-2" ]
+    ["UUID-1" "UUID-2"]
 
     // Standard map (Outer curly braces with bracketed key-value pairs)
     {
-      [ "HTTP_OK" 200 ]
-      [ "HTTP_CREATED" 201 ]
-      [ "HTTP_ACCEPTED" 202 ]
+      ["HTTP_OK" 200]
+      ["HTTP_CREATED" 201]
+      ["HTTP_ACCEPTED" 202]
     }
 
     // Non-empty map
     {
-      [ "root" "/home/root" ]
-      [ "user" "/home/user" ]
+      ["root" "/home/root"]
+      ["user" "/home/user"]
     }
 
     // Invertible map (Both keys and values must be strictly unique)
     {
-      [ "PORT_WEB" 80 ]
-      [ "PORT_SSL" 443 ]
-      [ "PORT_SSH" 22 ]
+      ["PORT_WEB" 80]
+      ["PORT_SSL" 443]
+      ["PORT_SSH" 22]
     }
 
     // Invertible non-empty map
     {
-      [ 1000 "SystemAccount" ]
-      [ 1001 "DeveloperAccount" ]
+      [1000 "SystemAccount"]
+      [1001 "DeveloperAccount"]
     }
   )
 }
@@ -2703,9 +2760,24 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
   }
 
   :type :Tuple(
-  :HostUuid :HostUlid :FileHash :ApiVer :Contact :NetworkIp :BoundPort
-  :CpuLoad :Chance :Price :GeoLat :GeoLon
-  :EpochSec :EpochMs :EpochNs :InstOffset :CivilZone :AuditTime
+    :HostUuid
+    :HostUlid
+    :FileHash
+    :ApiVer
+    :Contact
+    :NetworkIp
+    :BoundPort
+    :CpuLoad
+    :Chance
+    :Price
+    :GeoLat
+    :GeoLon
+    :EpochSec
+    :EpochMs
+    :EpochNs
+    :InstOffset
+    :CivilZone
+    :AuditTime
   )
 
   :body (
@@ -2759,13 +2831,13 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
   }
 
   :type :Tuple(
-  :RestrictedPort
-  :ScoreRange
-  :NegativeOffset
-  :RegexIdentifier
-  :RawScriptBlock
-  :BitwiseFloat
-  :NonEquatableInt
+    :RestrictedPort
+    :ScoreRange
+    :NegativeOffset
+    :RegexIdentifier
+    :RawScriptBlock
+    :BitwiseFloat
+    :NonEquatableInt
   )
 
   :body (
@@ -2830,11 +2902,13 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // INVALID: STVN tuples are positional; suffix metadata after :Int is prohibited
   :defs {
-    :Port :Int { #unsigned #size 16 }
+    :Port :Int {
+    #unsigned #size 16
   }
+}
   :type :Tuple( :Port )
   :body ( :port 8080 )
-}
+  }
 ```
 
 ```stvn
@@ -2843,8 +2917,8 @@ This appendix documents invalid syntax constructs from other data formats and hi
   :defs {
     :Port { #unsigned #size 16 } :Int
   }
-  :type :Tuple( :Port )
-  :body ( 8080 )
+  :type :Tuple(:Port)
+  :body (8080)
 }
 ```
 
@@ -2853,18 +2927,18 @@ This appendix documents invalid syntax constructs from other data formats and hi
 ```stvn
 {
   // INVALID: STVN Map values MUST NOT use flat brackets or nested sequence lists
-  :type :Map( :String :Int )
-  :body [ [ "key1" 100 ] [ "key2" 200 ] ]
+  :type :Map(:String :Int)
+  :body [["key1" 100] ["key2" 200]]
 }
 ```
 
 ```stvn
 {
   // VALID: Outer curly braces enclosing bracketed key-value pairs
-  :type :Map( :String :Int )
+  :type :Map(:String :Int)
   :body {
-    [ "key1" 100 ]
-    [ "key2" 200 ]
+    ["key1" 100]
+    ["key2" 200]
   }
 }
 ```
@@ -2875,7 +2949,7 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // INVALID: Bounds (Tier 3) declared before Definition facets (Tier 1)
   :defs {
-    :Port { #minIncl 1 #unsigned #size 16 } :Int
+    :Port { #unsigned #size 16 #minIncl 1 } :Int
   }
   :type :Port
   :body 443
@@ -2902,11 +2976,11 @@ This appendix documents invalid syntax constructs from other data formats and hi
     #kind #BODY_INCLUDE
   }
   :defs {
-    :include "shared_models.shared.stvn_di"
+    :include  "shared_models.shared.stvn_di"
+    }
+    :type :Port
+    :body 8080
   }
-  :type :Port
-  :body 8080
-}
 ```
 
 ```stvn
@@ -2928,16 +3002,16 @@ This appendix documents invalid syntax constructs from other data formats and hi
 ```stvn
 {
   // INVALID: Using square brackets for :Tuple payloads
-  :type :Tuple( :String { #unsigned #size 16 } :Int )
-  :body [ "localhost" 8080 ]
+  :type :Tuple(:String { #unsigned #size 16 } :Int)
+  :body ["localhost" 8080]
 }
 ```
 
 ```stvn
 {
   // VALID: Tuple instances MUST use parentheses
-  :type :Tuple( :String { #unsigned #size 16 } :Int )
-  :body ( "localhost" 8080 )
+  :type :Tuple(:String { #unsigned #size 16 } :Int)
+  :body ("localhost" 8080)
 }
 ```
 
@@ -2973,8 +3047,8 @@ This appendix documents invalid syntax constructs from other data formats and hi
 ```stvn
 {
   // VALID: Whitespace-separated bracketed key-value pairs in maps
-  :type :Map( :String :String )
-  :body { [ "key" "value" ] }
+  :type :Map(:String :String)
+  :body {["key" "value"]}
 }
 ```
 
@@ -2984,11 +3058,11 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // INVALID: Parenthesizing scalar sum payloads as if invoking a constructor
   :defs {
-    :ScalarOpt :Option( :Int )
-    :TupleOpt  :Option( :Tuple( :Int ) )
+    :ScalarOpt :Option(:Int)
+    :TupleOpt  :Option(:Tuple(:Int))
   }
-  :type :Tuple( :ScalarOpt :TupleOpt )
-  :body ( #Some ( 42 ) #Some 42 )
+  :type :Tuple(:ScalarOpt :TupleOpt)
+  :body (#Some (42) #Some 42)
 }
 ```
 
@@ -2996,11 +3070,11 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // VALID: Bare values for scalar variants and parentheses exclusively for tuples
   :defs {
-    :ScalarOpt :Option( :Int )
-    :TupleOpt  :Option( :Tuple( :Int ) )
+    :ScalarOpt :Option(:Int)
+    :TupleOpt  :Option(:Tuple(:Int))
   }
-  :type :Tuple( :ScalarOpt :TupleOpt )
-  :body ( #Some 42 #Some ( 42 ) )
+  :type :Tuple(:ScalarOpt :TupleOpt)
+  :body (#Some 42 #Some (42))
 }
 ```
 
@@ -3013,7 +3087,7 @@ This appendix documents invalid syntax constructs from other data formats and hi
     :package :com/example/finance {
       :Transaction :Int
     }
-    :use :com/example/finance { :Transaction :LocalTx }
+    :use  :com/example/finance { :Transaction :LocalTx }
   }
   :type :LocalTx
   :body 100
@@ -3112,9 +3186,9 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // INVALID: Declaring subset variants not present in parent, or reordering variants
   :defs {
-    :BaseColor :Enum [ #RED #GREEN #BLUE #YELLOW ]
-    :InvalidSubset1 { #filterIncl [ #RED #PURPLE ] } :BaseColor
-    :InvalidSubset2 { #filterIncl [ #BLUE #GREEN ] } :BaseColor
+    :BaseColor :Enum[#RED #GREEN #BLUE #YELLOW]
+    :InvalidSubset1 { #filterIncl [#RED #PURPLE] } :BaseColor
+    :InvalidSubset2 { #filterIncl [#BLUE #GREEN] } :BaseColor
   }
   :type :InvalidSubset1
   :body #RED
@@ -3125,8 +3199,8 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // VALID: Monotonic subset narrowing preserving root declaration order
   :defs {
-    :BaseColor :Enum [ #RED #GREEN #BLUE #YELLOW ]
-    :ValidSubset { #filterIncl [ #GREEN #BLUE ] } :BaseColor
+    :BaseColor :Enum[#RED #GREEN #BLUE #YELLOW]
+    :ValidSubset { #filterIncl [#GREEN #BLUE] } :BaseColor
   }
   :type :ValidSubset
   :body #GREEN
@@ -3139,11 +3213,11 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // INVALID: Passing Either left branch or ambiguous union branch without explicit tags
   :defs {
-    :Result :Either( :Int :String )
-    :AmbiguousUnion :Union( :Int { #minIncl 0 #maxExcl 1000 } :Int )
+    :Result :Either(:Int :String)
+    :AmbiguousUnion :Union(:Int { #minIncl 0 #maxExcl 1000 } :Int)
   }
-  :type :Tuple( :Result :AmbiguousUnion )
-  :body ( 404 100 )
+  :type :Tuple(:Result :AmbiguousUnion)
+  :body (404 100)
 }
 ```
 
@@ -3151,11 +3225,11 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // VALID: Explicit tags for Left branch and overlapping union branches
   :defs {
-    :Result :Either( :Int :String )
-    :AmbiguousUnion :Union( :Int { #minIncl 0 #maxExcl 1000 } :Int )
+    :Result :Either(:Int :String)
+    :AmbiguousUnion :Union(:Int { #minIncl 0 #maxExcl 1000 } :Int)
   }
-  :type :Tuple( :Result :AmbiguousUnion )
-  :body ( #Left 404 #1 100 )
+  :type :Tuple(:Result :AmbiguousUnion)
+  :body (#Left 404 #1 100)
 }
 ```
 
@@ -3165,133 +3239,133 @@ This appendix documents invalid syntax constructs from other data formats and hi
 
 STVN compilers and tooling MUST report diagnostic codes adhering to the standard diagnostic taxonomy defined in the following table:
 
-| Diagnostic Code | Canonical Identifier                      | Category           | Severity | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-|:----------------|:------------------------------------------|:-------------------|:---------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `E001`          | `TAB_DISCIPLINE_VIOLATION` / `ERR_FORBIDDEN_RAW_CHARACTER` / `ERR_UNPAIRED_SURROGATE` | Lexical            | Fatal    | Pass 1 source character hygiene or UTF-8 scalar totality violation: literal tab `\t` outside the verbatim body of a closed fenced string (`ERR_TAB_CHARACTER_FORBIDDEN`), forbidden raw C0/DEL/C1/bidi/invisible/BOM code point anywhere in source text (`ERR_FORBIDDEN_RAW_CHARACTER`, § 1.3), or unpaired UTF-16 high/low surrogate code unit or `\uXXXX` escape (`ERR_UNPAIRED_SURROGATE`, § 5.1.5). |
-| `E002`          | `ROOT_ENCLOSURE_MISSING`                  | Syntactic          | Fatal    | Syntactic, simple-string escape (`STVN_SYNTAX_ERROR`, § 5.3.1), `:package` enclosure, or root-section structural violation: illegal or incomplete escape sequence inside `"..."` (emitted left-to-right per invalid escape), missing root enclosure `{ ... }`, incomplete root section (`ERR_MALFORMED_SECTION_STRUCTURE`), empty `:defs {}` section (`ERR_EMPTY_DEFS_BLOCK`), empty or declaration-free `:package` enclosure (`ERR_EMPTY_PACKAGE_BLOCK`, § 3.9 Invariant 11), nested `:package` (`ERR_NESTED_PACKAGE_PROHIBITED`), trailing slash in `:package`/`:use` path (`ERR_TRAILING_SLASH_PROHIBITED`), duplicate `:defs`/`:type`/`:body` section (`ERR_DUPLICATE_ROOT_SECTION`), or misplaced `:defs`/`:type` section (`ERR_SECTION_ORDER_VIOLATION`). |
-| `E003`          | `EMPTY_METADATA_BLOCK`                    | Syntactic          | Fatal    | An empty type or constant metadata annotation block `{}` was encountered (§ 3.5.1).                                                                                                                                                                                                                                                                                                                                                                         |
-| `E004`          | `EMPTY_DIRECTIVE_BLOCK`                   | Syntactic          | Fatal    | An empty `:include []` or `:use []` directive, or an empty `{}` block inside `:use`, was encountered (any `{ ... }` block inside `:include` is rejected as `E002`).                                                                                                                                                                                                                                                                                            |
-| `E005`          | `DUPLICATE_MODULE_IMPORT`                 | Semantic           | Fatal    | A module file path in `:include`, a package target in `:use` within the same lexical scope, or an identical `(LHS, RHS)` alias pair inside a single `useAliasBlock` was declared more than once (pinned strictly to the duplicate element or alias entry). |
-| `E006`          | `NAMESPACE_COLLISION`                     | Semantic           | Fatal    | Unmitigated nominal or constant identifier collision across `:include` modules (pinned to the offending later `includeElement` path literal) or `:use` projections (pinned to the offending later `useElement` or `useMapAlias` RHS token). |
-| `E007`          | `CIRCULAR_DEPENDENCY`                     | Semantic           | Fatal    | Cyclical module inclusion detected in the `:include` transitive graph.                                                                                                                                                                                                                                                                                                                                                                                      |
-| `E008`          | `INVALID_FACET_TARGET`                    | Semantic           | Fatal    | A metadata facet was attached to an incompatible type constructor.                                                                                                                                                                                                                                                                                                                                                                                          |
-| `E009`          | `INT_OVERFLOW`                            | Semantic/Codec     | Fatal    | An integer literal exceeds the range permitted by `#size` and `#unsigned`.                                                                                                                                                                                                                                                                                                                                                                                  |
-| `E010`          | `FLOAT_INVALID_SIZE`                      | Semantic/Codec     | Fatal    | `:Float` `#size` is not equal to 32 or 64.                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `E011`          | `FLOAT_EXACT_RANGE_CONFLICT`              | Semantic           | Fatal    | Facet `#exact` was combined with continuous bound `#minExcl` or `#maxIncl` (use discrete half-open `[#minIncl, #maxExcl)`).                                                                                                                                                                                                                                                                                                                                 |
-| `E012`          | `STRING_BOUND_VIOLATION` / `ERR_CONSTRAINT_VIOLATION` / `CAPACITY_OVERFLOW` | Semantic/Codec     | Fatal    | Scalar or container value violates declared domain or cardinality bounds: `:String` USV length violates `#minSize`/`#maxSize` or UTF-8 ordinal `#minIncl`/`#minExcl`/`#maxIncl`/`#maxExcl` bounds (`ERR_CONSTRAINT_VIOLATION`), `:Int`/`:Float`/`:TimeEpoch`/`:DateTime` value violates interval bounds (`ERR_CONSTRAINT_VIOLATION`), or collection/`:Float #exact` exceeds `#maxSize` capacity (`CAPACITY_OVERFLOW`). |
-| `E013`          | `REGEX_MISMATCH`                          | Semantic/Codec     | Fatal    | String literal does not match the compiled `#regex` regular expression.                                                                                                                                                                                                                                                                                                                                                                                     |
-| `E014`          | `ENUM_SUBSET_NOT_SUBSET`                  | Semantic           | Fatal    | Child enum subset specifies variant not declared in parent enum.                                                                                                                                                                                                                                                                                                                                                                                            |
-| `E015`          | `ENUM_SUBSET_ORDER_VIOLATION`             | Semantic           | Fatal    | Child enum subset reorders variants relative to root enum order.                                                                                                                                                                                                                                                                                                                                                                                            |
-| `E016`          | `ENUM_SUBSET_EMPTY`                       | Semantic           | Fatal    | Enum subset filter evaluates to an empty variant set.                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `E017`          | `COLLECTION_EMPTY_VIOLATION`              | Semantic/Codec     | Fatal    | Empty collection literal (`[]` or `{}`) provided where `#minSize >= 1` is required (pinned across `[openDelim.startOffset, closeDelim.endOffset)`, § 7.2 Rule 5), or duplicate element/key collision in `:Set` (`DUPLICATE_SET_ELEMENT`) or `:Map` (`DUPLICATE_MAP_KEY`).                                                                                                                                                                                   |
-| `E018`          | `INVERTIBLE_MAP_DUPLICATE`                | Semantic/Codec     | Fatal    | Duplicate value detected in map configured with standalone `#invertible`.                                                                                                                                                                                                                                                                                                                                                                                   |
-| `E019`          | `TEMPORAL_OFFSET_IN_ZONED`                | Semantic           | Fatal    | Numerical UTC offset detected in `:DateTime` literal with IANA zone.                                                                                                                                                                                                                                                                                                                                                                                        |
-| `E020`          | `TEMPORAL_ZONE_IN_EPOCH`                  | Semantic           | Fatal    | Named IANA zone bracket detected in physical `:TimeEpoch` literal.                                                                                                                                                                                                                                                                                                                                                                                          |
-| `E021`          | `TEMPORAL_AUDITED_MISMATCH`               | Semantic           | Fatal    | Historical offset does not match IANA tzdb rule for date and zone.                                                                                                                                                                                                                                                                                                                                                                                          |
-| `E022`          | `TEMPORAL_DST_GAP_LITERAL`                | Semantic           | Fatal    | Wall-clock literal falls into daylight saving spring-forward civil gap.                                                                                                                                                                                                                                                                                                                                                                                     |
-| `E023`          | `EITHER_LEFT_MISSING_TAG`                 | Semantic           | Fatal    | Value intended for `:Either` Left branch was emitted without explicit `#L` tag.                                                                                                                                                                                                                                                                                                                                                                             |
-| `E024`          | `UNION_BRANCH_AMBIGUOUS`                  | Semantic           | Fatal    | Value conforms to multiple union branches without explicit `#index` tag.                                                                                                                                                                                                                                                                                                                                                                                    |
-| `E025`          | `FENCE_DELIMITER_MISMATCH`                | Lexical            | Fatal    | Closing fenced string tag does not match opening tag.                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `E026`          | `FENCE_PROHIBITED_ARROW`                  | Lexical            | Fatal    | Fenced string opening contains prohibited `->` arrow syntax.                                                                                                                                                                                                                                                                                                                                                                                                |
-| `E027`          | `OPAQUE_TYPE_BRAND_MISMATCH` / `ERR_RESERVED_KEYWORD_ON_LHS` | Semantic           | Fatal    | Assignment between nominal types with distinct SHA-256 CAS identities or reserved built-in keyword bound on the LHS of `:defs`.                                                                                                                                                                                                                                                                                                                              |
-| `E028`          | `CONSTANT_TYPE_MISMATCH`                  | Semantic           | Fatal    | Constant definition value does not conform to its declared type.                                                                                                                                                                                                                                                                                                                                                                                            |
-| `E029`          | `DEAD_CODE_CANONICAL_FAIL`                | Serialization      | Fatal    | Transitively unreachable definition emitted in canonical serialization.                                                                                                                                                                                                                                                                                                                                                                                     |
-| `E030`          | `TYPE_RESOLUTION_FAILURE`                 | Semantic           | Fatal    | Referenced nominal type or constant symbol is not declared in scope.                                                                                                                                                                                                                                                                                                                                                                                        |
-| `E031`          | `DOCUMENT_KIND_MISMATCH`                  | Semantic           | Fatal    | Document `#kind` conflicts with physical file extension, encodes prohibited modular kind (`0b10` `#BODY_INCLUDE` or `0b11` `#DEFS_INCLUDE`) in binary Byte 5, omits mandatory `:meta` or mandatory `:defs`/`:type`/`:body` sections for its kind, declares prohibited sections, or contradicts Byte 5 header metadata in `.stvn_bd`.                                                                                                                          |
-| `E032`          | `INVALID_FILENAME_STEM`                   | Syntactic          | Fatal    | Filename lacks visible non-empty stem segment (bare dotfile or empty stem segment) or violates stem cardinality invariant ($1 \le \text{stems} \le 2$, multi-stem fragmentation $\ge 3$), pinned to `':meta'` (`KW_META`) or root `'{'` in textual units and Byte 5 `[5, 6)` in binary frames (§ 3.10.2). |
-| `E033`          | `META_POSITION_INVALID`                   | Syntactic          | Fatal    | Duplicate `:meta` section or `:meta` section placed after `:defs`, `:type`, or `:body` (§ 1.1).                                                                                                                                                                                                                                                                                                                                                             |
-| `E034`          | `LEGACY_FILE_EXTENSION_PURGED`            | Syntactic          | Fatal    | Excised legacy file extension (`.stvn_incl`, `.stvn_inclf`, `.stvn_cas`, `.stvn_bin`, `.stvn_f`, `.stvn_df`, `.stvn_bf`, `.stvn_bdf`) used.                                                                                                                                                                                                                                                                                                                 |
-| `E035`          | `UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT` | Semantic           | Fatal    | Module `:use` in a flat hermetic document (`.stvn`, `.stvn_d`, `.stvn_b`, `.stvn_bd`) targets an external package not declared in local `:defs` or prelude.                                                                                                                                                                                                                                                                                                 |
-| `E036`          | `UNRECOGNIZED_METADATA_FACET`             | Syntactic/Semantic | Fatal    | An unknown metadata facet identifier was declared inside a `{ ... }` metadata block.                                                                                                                                                                                                                                                                                                                                                                        |
-| `E037`          | `ERR_RESERVED_PACKAGE_PROHIBITED`         | Semantic           | Fatal    | User document declares a `:package` enclosure, qualified type, or qualified constant targeting reserved runtime namespace `:org/stvnadore/*` (§ 3.9 Invariant 8).                                                                                                                                                                                                                                                                                           |
-| `E038`          | `ERR_RESERVED_DOMAIN_PROHIBITED`          | Semantic           | Fatal    | User document declares a reserved system domain beginning with prefix `"stvn_"` in root `:meta` (§ 3.10.1 Rule 6).                                                                                                                                                                                                                                                                                                                                          |
-| `E039`          | `EMPTY_META_BLOCK`                        | Syntactic          | Fatal    | An empty root document `:meta {}` section was encountered (§ 3.10.1).                                                                                                                                                                                                                                                                                                                                                                                       |
-| `E040`          | `NON_OVERRIDABLE_FACET`                   | Semantic           | Fatal    | A nominal type derivation attempted to override or re-declare an immutable Tier 1 Definition facet (§ 6.1 & § 9.1.1).                                                                                                                                                                                                                                                                                                                                       |
-| `W001`          | `DOCUMENT_NAME_MISMATCH`                  | Semantic           | Warning  | Lexically valid, POSIX-valid, non-reserved primary `#name` or `#domain` declared in `:meta` (or binary Byte 5+) does not match filename stem slot 0 or slot 1 (pinned to value string slice; suppressed on `E038` or POSIX/lexical errors, § 3.10.2).                                                                                                                                                                                                        |
-| `W002`          | `DOCUMENT_DOMAIN_OMITTED`                 | Semantic           | Warning  | Domain omission asymmetry between filename stem slot 1 and `:meta`: either a lexically valid, POSIX-valid, non-reserved `#domain` is omitted from a 1-stem filename (`WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME`, suppressed on `E038` or POSIX/lexical errors), or a 2-stem user filename (`<name>.<domain>.<ext>`) omits `#domain` in `:meta` / binary Byte 5 (`WARN_DOCUMENT_DOMAIN_OMITTED_IN_META`).                                                    |
-| `W003`          | `WARN_REDUNDANT_METADATA_FACET`           | Semantic           | Warning  | Metadata facet declaration is tautological or redundant across intrinsic root defaults (`#size 32`, `#size 64`, `#minSize 0`, `#maxSize 16777216`, `#preserveIndent #FALSE`, natural integer bit-width bounds, intrinsic `#equatable` / `#comparable` traits) or nominal-parent overrides (`:Child { ... } :Parent` restating ancestor traits, `:Int`/`:Float`/`:String`/`:TimeEpoch`/`:DateTime` bounds, `#preserveIndent`, `#regex`, or identity `#filterIncl [#A #B]`). Purged during semantic IR lowering (§ 6.1, § 9.2). |
+| Diagnostic Code | Canonical Identifier                                                                  | Category           | Severity | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+|:----------------|:--------------------------------------------------------------------------------------|:-------------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `E001`          | `TAB_DISCIPLINE_VIOLATION` / `ERR_FORBIDDEN_RAW_CHARACTER` / `ERR_UNPAIRED_SURROGATE` | Lexical            | Fatal    | Pass 1 source character hygiene or UTF-8 scalar totality violation: literal tab `\t` outside the verbatim body of a closed fenced string (`ERR_TAB_CHARACTER_FORBIDDEN`), forbidden raw C0/DEL/C1/bidi/invisible/BOM code point anywhere in source text (`ERR_FORBIDDEN_RAW_CHARACTER`, § 1.3), or unpaired UTF-16 high/low surrogate code unit or `\uXXXX` escape (`ERR_UNPAIRED_SURROGATE`, § 5.1.5).                                                                                                                                                                                                                                                                                                                                                         |
+| `E002`          | `ROOT_ENCLOSURE_MISSING`                                                              | Syntactic          | Fatal    | Syntactic, simple-string escape (`STVN_SYNTAX_ERROR`, § 5.3.1), `:package` enclosure, or root-section structural violation: illegal or incomplete escape sequence inside `"..."` (emitted left-to-right per invalid escape), missing root enclosure `{ ... }`, incomplete root section (`ERR_MALFORMED_SECTION_STRUCTURE`), empty `:defs {}` section (`ERR_EMPTY_DEFS_BLOCK`), empty or declaration-free `:package` enclosure (`ERR_EMPTY_PACKAGE_BLOCK`, § 3.9 Invariant 11), nested `:package` (`ERR_NESTED_PACKAGE_PROHIBITED`), trailing slash in `:package`/`:use` path (`ERR_TRAILING_SLASH_PROHIBITED`), duplicate `:defs`/`:type`/`:body` section (`ERR_DUPLICATE_ROOT_SECTION`), or misplaced `:defs`/`:type` section (`ERR_SECTION_ORDER_VIOLATION`). |
+| `E003`          | `EMPTY_METADATA_BLOCK`                                                                | Syntactic          | Fatal    | An empty type or constant metadata annotation block `{}` was encountered (§ 3.5.1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `E004`          | `EMPTY_DIRECTIVE_BLOCK`                                                               | Syntactic          | Fatal    | An empty `:include []` or `:use []` directive, or an empty `{}` block inside `:use`, was encountered (any `{ ... }` block inside `:include` is rejected as `E002`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `E005`          | `DUPLICATE_MODULE_IMPORT`                                                             | Semantic           | Fatal    | A module file path in `:include`, a package target in `:use` within the same lexical scope, or an identical `(LHS, RHS)` alias pair inside a single `useAliasBlock` was declared more than once (pinned strictly to the duplicate element or alias entry).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `E006`          | `NAMESPACE_COLLISION`                                                                 | Semantic           | Fatal    | Unmitigated nominal or constant identifier collision across `:include` modules (pinned to the offending later `includeElement` path literal) or `:use` projections (pinned to the offending later `useElement` or `useMapAlias` RHS token).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `E007`          | `CIRCULAR_DEPENDENCY`                                                                 | Semantic           | Fatal    | Cyclical module inclusion detected in the `:include` transitive graph.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `E008`          | `INVALID_FACET_TARGET`                                                                | Semantic           | Fatal    | A metadata facet was attached to an incompatible type constructor.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `E009`          | `INT_OVERFLOW`                                                                        | Semantic/Codec     | Fatal    | An integer literal exceeds the range permitted by `#size` and `#unsigned`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `E010`          | `FLOAT_INVALID_SIZE`                                                                  | Semantic/Codec     | Fatal    | `:Float` `#size` is not equal to 32 or 64.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `E011`          | `FLOAT_EXACT_RANGE_CONFLICT`                                                          | Semantic           | Fatal    | Facet `#exact` was combined with continuous bound `#minExcl` or `#maxIncl` (use discrete half-open `[#minIncl, #maxExcl)`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `E012`          | `STRING_BOUND_VIOLATION` / `ERR_CONSTRAINT_VIOLATION` / `CAPACITY_OVERFLOW`           | Semantic/Codec     | Fatal    | Scalar or container value violates declared domain or cardinality bounds: `:String` USV length violates `#minSize`/`#maxSize` or UTF-8 ordinal `#minIncl`/`#minExcl`/`#maxIncl`/`#maxExcl` bounds (`ERR_CONSTRAINT_VIOLATION`), `:Int`/`:Float`/`:TimeEpoch`/`:DateTime` value violates interval bounds (`ERR_CONSTRAINT_VIOLATION`), or collection/`:Float #exact` exceeds `#maxSize` capacity (`CAPACITY_OVERFLOW`).                                                                                                                                                                                                                                                                                                                                          |
+| `E013`          | `REGEX_MISMATCH`                                                                      | Semantic/Codec     | Fatal    | String literal does not match the compiled `#regex` regular expression.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `E014`          | `ENUM_SUBSET_NOT_SUBSET`                                                              | Semantic           | Fatal    | Child enum subset specifies variant not declared in parent enum.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `E015`          | `ENUM_SUBSET_ORDER_VIOLATION`                                                         | Semantic           | Fatal    | Child enum subset reorders variants relative to root enum order.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `E016`          | `ENUM_SUBSET_EMPTY`                                                                   | Semantic           | Fatal    | Enum subset filter evaluates to an empty variant set.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `E017`          | `COLLECTION_EMPTY_VIOLATION`                                                          | Semantic/Codec     | Fatal    | Empty collection literal (`[]` or `{}`) provided where `#minSize >= 1` is required (pinned across `[openDelim.startOffset, closeDelim.endOffset)`, § 7.2 Rule 5), or duplicate element/key collision in `:Set` (`DUPLICATE_SET_ELEMENT`) or `:Map` (`DUPLICATE_MAP_KEY`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `E018`          | `INVERTIBLE_MAP_DUPLICATE`                                                            | Semantic/Codec     | Fatal    | Duplicate value detected in map configured with standalone `#invertible`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `E019`          | `TEMPORAL_OFFSET_IN_ZONED`                                                            | Semantic           | Fatal    | Numerical UTC offset detected in `:DateTime` literal with IANA zone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `E020`          | `TEMPORAL_ZONE_IN_EPOCH`                                                              | Semantic           | Fatal    | Named IANA zone bracket detected in physical `:TimeEpoch` literal.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `E021`          | `TEMPORAL_AUDITED_MISMATCH`                                                           | Semantic           | Fatal    | Historical offset does not match IANA tzdb rule for date and zone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `E022`          | `TEMPORAL_DST_GAP_LITERAL`                                                            | Semantic           | Fatal    | Wall-clock literal falls into daylight saving spring-forward civil gap.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `E023`          | `EITHER_LEFT_MISSING_TAG`                                                             | Semantic           | Fatal    | Value intended for `:Either` Left branch was emitted without explicit `#L` tag.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `E024`          | `UNION_BRANCH_AMBIGUOUS`                                                              | Semantic           | Fatal    | Value conforms to multiple union branches without explicit `#index` tag.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `E025`          | `FENCE_DELIMITER_MISMATCH`                                                            | Lexical            | Fatal    | Closing fenced string tag does not match opening tag.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `E026`          | `FENCE_PROHIBITED_ARROW`                                                              | Lexical            | Fatal    | Fenced string opening contains prohibited `->` arrow syntax.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `E027`          | `OPAQUE_TYPE_BRAND_MISMATCH` / `ERR_RESERVED_KEYWORD_ON_LHS`                          | Semantic           | Fatal    | Assignment between nominal types with distinct SHA-256 CAS identities or reserved built-in keyword bound on the LHS of `:defs`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `E028`          | `CONSTANT_TYPE_MISMATCH`                                                              | Semantic           | Fatal    | Constant definition value does not conform to its declared type.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `E029`          | `DEAD_CODE_CANONICAL_FAIL`                                                            | Serialization      | Fatal    | Transitively unreachable definition emitted in canonical serialization.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `E030`          | `TYPE_RESOLUTION_FAILURE`                                                             | Semantic           | Fatal    | Referenced nominal type or constant symbol is not declared in scope.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `E031`          | `DOCUMENT_KIND_MISMATCH`                                                              | Semantic           | Fatal    | Document `#kind` conflicts with physical file extension, encodes prohibited modular kind (`0b10` `#BODY_INCLUDE` or `0b11` `#DEFS_INCLUDE`) in binary Byte 5, omits mandatory `:meta` or mandatory `:defs`/`:type`/`:body` sections for its kind, declares prohibited sections, or contradicts Byte 5 header metadata in `.stvn_bd`.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `E032`          | `INVALID_FILENAME_STEM`                                                               | Syntactic          | Fatal    | Filename lacks visible non-empty stem segment (bare dotfile or empty stem segment) or violates stem cardinality invariant ($1 \le \text{stems} \le 2$, multi-stem fragmentation $\ge 3$), pinned to `':meta'` (`KW_META`) or root `'{'` in textual units and Byte 5 `[5, 6)` in binary frames (§ 3.10.2).                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `E033`          | `META_POSITION_INVALID`                                                               | Syntactic          | Fatal    | Duplicate `:meta` section or `:meta` section placed after `:defs`, `:type`, or `:body` (§ 1.1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `E034`          | `LEGACY_FILE_EXTENSION_PURGED`                                                        | Syntactic          | Fatal    | Excised legacy file extension (`.stvn_incl`, `.stvn_inclf`, `.stvn_cas`, `.stvn_bin`, `.stvn_f`, `.stvn_df`, `.stvn_bf`, `.stvn_bdf`) used.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `E035`          | `UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT`                                             | Semantic           | Fatal    | Module `:use` in a flat hermetic document (`.stvn`, `.stvn_d`, `.stvn_b`, `.stvn_bd`) targets an external package not declared in local `:defs` or prelude.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `E036`          | `UNRECOGNIZED_METADATA_FACET`                                                         | Syntactic/Semantic | Fatal    | An unknown metadata facet identifier was declared inside a `{ ... }` metadata block.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `E037`          | `ERR_RESERVED_PACKAGE_PROHIBITED`                                                     | Semantic           | Fatal    | User document declares a `:package` enclosure, qualified type, or qualified constant targeting reserved runtime namespace `:org/stvnadore/*` (§ 3.9 Invariant 8).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `E038`          | `ERR_RESERVED_DOMAIN_PROHIBITED`                                                      | Semantic           | Fatal    | User document declares a reserved system domain beginning with prefix `"stvn_"` in root `:meta` (§ 3.10.1 Rule 6).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `E039`          | `EMPTY_META_BLOCK`                                                                    | Syntactic          | Fatal    | An empty root document `:meta {}` section was encountered (§ 3.10.1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `E040`          | `NON_OVERRIDABLE_FACET`                                                               | Semantic           | Fatal    | A nominal type derivation attempted to override or re-declare an immutable Tier 1 Definition facet (§ 6.1 & § 9.1.1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `W001`          | `DOCUMENT_NAME_MISMATCH`                                                              | Semantic           | Warning  | Lexically valid, POSIX-valid, non-reserved primary `#name` or `#domain` declared in `:meta` (or binary Byte 5+) does not match filename stem slot 0 or slot 1 (pinned to value string slice; suppressed on `E038` or POSIX/lexical errors, § 3.10.2).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `W002`          | `DOCUMENT_DOMAIN_OMITTED`                                                             | Semantic           | Warning  | Domain omission asymmetry between filename stem slot 1 and `:meta`: either a lexically valid, POSIX-valid, non-reserved `#domain` is omitted from a 1-stem filename (`WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME`, suppressed on `E038` or POSIX/lexical errors), or a 2-stem user filename (`<name>.<domain>.<ext>`) omits `#domain` in `:meta` / binary Byte 5 (`WARN_DOCUMENT_DOMAIN_OMITTED_IN_META`).                                                                                                                                                                                                                                                                                                                                                        |
+| `W003`          | `WARN_REDUNDANT_METADATA_FACET`                                                       | Semantic           | Warning  | Metadata facet declaration is tautological or redundant across intrinsic root defaults (`#size 32`, `#size 64`, `#minSize 0`, `#maxSize 16777216`, `#preserveIndent #FALSE`, natural integer bit-width bounds, intrinsic `#equatable` / `#comparable` traits) or nominal-parent overrides (`:Child { ... } :Parent` restating ancestor traits, `:Int`/`:Float`/`:String`/`:TimeEpoch`/`:DateTime` bounds, `#preserveIndent`, `#regex`, or identity `#filterIncl [#A #B]`). Purged during semantic IR lowering (§ 6.1, § 9.2).                                                                                                                                                                                                                                   |
 
 ### C.3 Normative STVN 2.0.0 Diagnostic Codes
 
 The reference compiler emits canonical symbolic diagnostic strings defined in `DiagnosticBag.java`. Tooling and language servers must handle these normative codes:
 
-| Diagnostic Constant                           | String Literal Value                            | Severity | Governing Invariant & Error Condition                                                                                                                                          |
-|:----------------------------------------------|:------------------------------------------------|:---------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ERR_TAB_CHARACTER_FORBIDDEN`                 | `"ERR_TAB_CHARACTER_FORBIDDEN"`                 | Fatal    | Tab character (`\t`, U+0009) encountered in source text outside the verbatim body of a fenced multi-line string (`E001`, § 1.3).                                                |
+| Diagnostic Constant                           | String Literal Value                            | Severity | Governing Invariant & Error Condition                                                                                                                                                                                                                                                                                                                   |
+|:----------------------------------------------|:------------------------------------------------|:---------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `ERR_TAB_CHARACTER_FORBIDDEN`                 | `"ERR_TAB_CHARACTER_FORBIDDEN"`                 | Fatal    | Tab character (`\t`, U+0009) encountered in source text outside the verbatim body of a fenced multi-line string (`E001`, § 1.3).                                                                                                                                                                                                                        |
 | `ERR_FORBIDDEN_RAW_CHARACTER`                 | `"ERR_FORBIDDEN_RAW_CHARACTER"`                 | Fatal    | Forbidden raw C0 control (excluding `\t`, `\n`, `\r`), `DEL` (`U+007F`), C1 control (`U+0080`–`U+009F`), bidirectional control (`U+061C`, `U+200E`–`U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`), or invisible/line-separator format character (`U+200B`, `U+2060`, `U+2028`, `U+2029`, `U+FEFF` BOM) encountered raw in source text (`E001`, § 1.3). |
-| `ERR_UNPAIRED_SURROGATE`                      | `"ERR_UNPAIRED_SURROGATE"`                      | Fatal    | Unpaired UTF-16 high surrogate (`U+D800`–`U+DBFF`) or low surrogate (`U+DC00`–`U+DFFF`) encountered either as a raw code unit or as an unpaired `\uXXXX` escape inside `"..."` (`E001`, § 1.3 & § 5.1.5). |
-| `ERR_EMPTY_METADATA_BLOCK`                    | `"ERR_EMPTY_METADATA_BLOCK"`                    | Fatal    | Empty metadata block `{}` declared on type or constant definition (§ 3.5.1).                                                                                                   |
-| `ERR_EMPTY_META_BLOCK`                        | `"ERR_EMPTY_META_BLOCK"`                        | Fatal    | Empty root document `':meta {}'` section declared (`E039`, § 3.10.1).                                                                                                          |
-| `ERR_EMPTY_DEFS_BLOCK`                        | `"ERR_EMPTY_DEFS_BLOCK"`                        | Fatal    | Empty root document `':defs {}'` section declared (`E002`).                                                                                                                    |
-| `ERR_EMPTY_PACKAGE_BLOCK`                     | `"ERR_EMPTY_PACKAGE_BLOCK"`                     | Fatal    | Empty `:package :pkg {}` block (pinned to `[LBRACE.startOffset, RBRACE.endOffset)`) or declaration-free `:use`-only `:package` enclosure (pinned to `[KW_PACKAGE.startOffset, packagePath.endOffset)`) declared (`E002`, § 3.9 Invariant 11). |
-| `ERR_DUPLICATE_ROOT_SECTION`                  | `"ERR_DUPLICATE_ROOT_SECTION"`                  | Fatal    | Duplicate `:defs`, `:type`, or `:body` root section declared (`E002`). Secondary sections suppress inner diagnostic cascades (§ 1.1).                                           |
-| `ERR_SECTION_ORDER_VIOLATION`                 | `"ERR_SECTION_ORDER_VIOLATION"`                 | Fatal    | Unique `:defs` or `:type` root section declared out of canonical `:meta -> :defs -> :type -> :body` order (`E002`, non-poisoning for Pass 3 `:body` lowering, § 1.1).           |
-| `ERR_MALFORMED_SECTION_STRUCTURE`             | `"ERR_MALFORMED_SECTION_STRUCTURE"`             | Fatal    | Incomplete `:meta`, `:defs`, `:type`, or `:body` root section lacking its required block, target schema type, or payload value (`E002`, pinned strictly to section keyword).   |
-| `ERR_EMPTY_DIRECTIVE_BLOCK`                   | `"ERR_EMPTY_DIRECTIVE_BLOCK"`                   | Fatal    | Empty directive list `[]` in `:use` or `:include`, or empty directive block `{}` declared in `:use`.                                                                            |
-| `ERR_MODULE_IMPORT`                           | `"MODULE_IMPORT_FAILED"`                        | Fatal    | Declared module include file cannot be located or read.                                                                                                                        |
-| `ERR_DUPLICATE_MODULE_IMPORT`                 | `"DUPLICATE_MODULE_IMPORT"`                     | Fatal    | Duplicate `:include` module path, same-scope duplicate `:use` package target, or duplicate `(LHS, RHS)` alias mapping inside a single `:use` block (`E005`, § 3.9 & § 4.1).     |
-| `ERR_CYCLIC_MODULE`                           | `"CYCLIC_MODULE_INCLUDE"`                       | Fatal    | Cyclic module include dependencies detected.                                                                                                                                   |
-| `ERR_NAMESPACE_COLLISION`                     | `"NAMESPACE_COLLISION"`                         | Fatal    | Unmitigated identifier collision across `:include` modules or scoped `:use` `#strip` / explicit RHS alias projections (`E006`, § 3.9 & § 4.2).                                 |
-| `ERR_UNDEFINED_TYPE`                          | `"UNDEFINED_TYPE"`                              | Fatal    | Referenced nominal type identifier has not been defined.                                                                                                                       |
-| `ERR_UNKNOWN_TYPE`                            | `"ERR_UNKNOWN_TYPE"`                            | Fatal    | Unqualified type reference is not found in document scope or prelude.                                                                                                          |
-| `ERR_RESERVED_KEYWORD_ON_LHS`                 | `"ERR_RESERVED_KEYWORD_ON_LHS"`                 | Fatal    | Reserved type keyword declared on left-hand side of type definition.                                                                                                           |
-| `ERR_INTEGER_OVERFLOW`                        | `"ERR_INTEGER_OVERFLOW"`                        | Fatal    | Integer literal exceeds capacity bounds of declared bit-width.                                                                                                                 |
-| `ERR_INCLUDES_PROHIBITED_IN_FLAT_DOCUMENT`    | `"ERR_INCLUDES_PROHIBITED_IN_FLAT_DOCUMENT"`    | Fatal    | Include statement declared inside hermetic document or schema (`.stvn`, `.stvn_d`, `.stvn_b`, or `.stvn_bd`).                                                                  |
-| `ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT` | `"ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT"` | Fatal    | Scoped import `:use` in hermetic document (`.stvn`, `.stvn_d`, `.stvn_b`, or `.stvn_bd`) targets package not declared in local `:defs` or prelude.                             |
-| `ERR_NESTED_PACKAGE_PROHIBITED`               | `"ERR_NESTED_PACKAGE_PROHIBITED"`               | Fatal    | Package enclosure is illegally nested inside another package enclosure.                                                                                                        |
-| `ERR_TRAILING_SLASH_PROHIBITED`               | `"ERR_TRAILING_SLASH_PROHIBITED"`               | Fatal    | Package `:package` path or module `:use` target path contains trailing slash characters.                                                                                       |
-| `ERR_SUM_TYPE_COLLISION`                      | `"SUM_TYPE_TAG_COLLISION"`                      | Fatal    | Algebraic sum type branches share duplicate tag identifiers.                                                                                                                   |
-| `ERR_AMBIGUOUS_SUM_INFERENCE`                 | `"ERR_AMBIGUOUS_SUM_INFERENCE"`                 | Fatal    | Implicit sum payload inference is ambiguous across branches.                                                                                                                   |
-| `ERR_TRAIT_VIOLATION`                         | `"TRAIT_VIOLATION"`                             | Fatal    | Structural trait constraints violated (e.g. non-equatable element in set).                                                                                                     |
-| `ERR_MALFORMED_SCHEMA`                        | `"MALFORMED_SCHEMA"`                            | Fatal    | Schema definition contains malformed syntax or illegal nesting.                                                                                                                |
-| `ERR_INVALID_REGEX`                           | `"INVALID_REGEX_PATTERN"`                       | Fatal    | Regular expression pattern syntax is invalid.                                                                                                                                  |
-| `ERR_INVERTED_RANGE`                          | `"INVALID_NUMERIC_RANGE"`                       | Fatal    | Range lower bound is strictly greater than upper bound.                                                                                                                        |
-| `ERR_CONSTRAINT_VIOLATION`                    | `"ERR_CONSTRAINT_VIOLATION"`                    | Fatal    | Payload or constant value violates declared `:String` USV `#minSize`/`#maxSize` or UTF-8 `#minIncl`/`#minExcl`/`#maxIncl`/`#maxExcl` bounds, scalar interval bounds, or non-empty collection `#minSize` underflow (`E012`). |
-| `ERR_CAPACITY_OVERFLOW`                       | `"CAPACITY_OVERFLOW"`                           | Fatal    | Collection element count, Pass 2 `#maxSize < 1` schema bound, or exact float mantissa significant decimal digits exceeds declared or default capacity bounds (`E009` / `E012`). |
-| `ERR_INCOMPATIBLE_TYPE`                       | `"INCOMPATIBLE_METADATA_TYPE"`                  | Fatal    | Metadata trait values are incompatible with target type.                                                                                                                       |
-| `ERR_MUTUALLY_EXCLUSIVE`                      | `"MUTUALLY_EXCLUSIVE_BOUNDS"`                   | Fatal    | Mutually exclusive boundary constraints or modes simultaneously declared.                                                                                                      |
-| `ERR_CIRCULAR_TYPE`                           | `"CIRCULAR_TYPE_DEFINITION"`                    | Fatal    | Recursive type aliases form non-disjunctive circular self-reference.                                                                                                           |
-| `ERR_DUPLICATE_DEF`                           | `"DUPLICATE_TYPE_DEFINITION"`                   | Fatal    | Duplicate type or constant identifiers declared in the same scope.                                                                                                             |
-| `ERR_INVALID_METADATA_FACET`                  | `"ERR_INVALID_METADATA_FACET"`                  | Fatal    | Metadata facet applied to incompatible target entity kind or supplied with non-conforming argument type (`E008`).                                                               |
-| `ERR_INCOMPLETE_TRAIT_FACET`                  | `"ERR_INCOMPLETE_TRAIT_FACET"`                  | Fatal    | Boolean trait facet (`#preserveIndent`, `#equatable`, or `#comparable`) omits its required explicit boolean argument (`#TRUE`, `#FALSE`, `#T`, `#F`, or boolean `#CONST`) (`E008`, § 3.5.2). |
-| `ERR_DISCRETE_BOUND_KIND_PROHIBITED`          | `"ERR_DISCRETE_BOUND_KIND_PROHIBITED"`          | Fatal    | Discrete type (`:Int`, `{ #exact } :Float`, `:TimeEpoch`, `:DateTime`) declares `#maxIncl` or `#minExcl` (pinned strictly to the `#maxIncl` or `#minExcl` keyword token, `E011`, § 5.1.2 & § 7.3). |
-| `ERR_BARE_BOOLEAN_PROHIBITED`                 | `"ERR_BARE_BOOLEAN_PROHIBITED"`                 | Fatal    | Bare un-sigiled boolean word (`true` or `false`, case-insensitive) used instead of `#TRUE`, `#FALSE`, `#T`, or `#F` (`E002`, § 4.1 & § 7.3).                                   |
-| `ERR_EMPTY_INTERVAL_DOMAIN`                   | `"ERR_EMPTY_INTERVAL_DOMAIN"`                   | Fatal    | Discrete interval defines empty domain $[k, k)$ with zero points.                                                                                                              |
-| `ERR_INCOMPATIBLE_NOMINAL_TYPE`               | `"ERR_INCOMPATIBLE_NOMINAL_TYPE"`               | Fatal    | Two incompatible nominal types are unified or assigned.                                                                                                                        |
-| `ERR_MISSING_TEMPORAL_FACET`                  | `"ERR_MISSING_TEMPORAL_FACET"`                  | Fatal    | Temporal type lacks required mode or scale facets.                                                                                                                             |
-| `ERR_TEMPORAL_SCALE_MISSING`                  | `"ERR_TEMPORAL_SCALE_MISSING"`                  | Fatal    | `:TimeEpoch` type declaration lacks mandatory scale facet (`#s`, `#ms`, `#us`, `#ns`).                                                                                         |
-| `ERR_LEGACY_UNIT_FACET_PURGED`                | `"ERR_LEGACY_UNIT_FACET_PURGED"`                | Fatal    | Legacy `#unit` facet used instead of bare scale flags.                                                                                                                         |
-| `ERR_DATETIME_MODE_INVALID`                   | `"ERR_DATETIME_MODE_INVALID"`                   | Fatal    | `:DateTime` declaration lacks or specifies invalid mode facet.                                                                                                                 |
-| `ERR_TEMPORAL_OFFSET_IN_ZONED`                | `"TEMPORAL_OFFSET_IN_ZONED"`                    | Fatal    | `{ #zoned } :DateTime` literal contains prohibited explicit UTC offset (`Z` or `±HH:mm`) (`E019`).                                                                             |
-| `ERR_TEMPORAL_ZONE_IN_EPOCH`                  | `"TEMPORAL_ZONE_IN_EPOCH"`                      | Fatal    | `:TimeEpoch` payload contains prohibited quoted IANA time zone bracket `[...]` (`E020`).                                                                                       |
-| `ERR_TEMPORAL_AUDITED_MISMATCH`               | `"TEMPORAL_AUDITED_MISMATCH"`                   | Fatal    | `{ #audited } :DateTime` explicit UTC offset contradicts valid IANA TZDB rule offset(s) at the local timestamp (`E021`).                                                       |
-| `ERR_TEMPORAL_DST_GAP_LITERAL`                | `"TEMPORAL_DST_GAP_LITERAL"`                    | Fatal    | `{ #zoned }` or `{ #audited }` `:DateTime` local timestamp falls inside a Daylight Saving Time spring-forward civil gap (`E022`).                                              |
-| `ERR_TEMPORAL_ZONE_IN_OFFSET`                 | `"TEMPORAL_ZONE_IN_OFFSET"`                     | Fatal    | `{ #offset } :DateTime` literal contains prohibited IANA time zone brackets `[...]` (`E028`).                                                                                  |
-| `ERR_DATETIME_FENCED_STRING_PROHIBITED`       | `"DATETIME_FENCED_STRING_PROHIBITED"`           | Fatal    | `:DateTime` literal uses a prohibited Rule STR-04 fenced multi-line string (`E028`).                                                                                           |
-| `ERR_DATETIME_MISSING_OFFSET`                 | `"DATETIME_MISSING_OFFSET"`                     | Fatal    | `{ #offset }` or `{ #audited }` `:DateTime` literal omits required UTC offset (`Z` or `±HH:mm`) (`E028`).                                                                      |
-| `ERR_DATETIME_MISSING_ZONE`                   | `"DATETIME_MISSING_ZONE"`                       | Fatal    | `{ #zoned }` or `{ #audited }` `:DateTime` literal omits required IANA time zone bracket `[Region/City]` (`E028`).                                                             |
-| `ERR_DATETIME_INVALID_FORMAT`                 | `"DATETIME_INVALID_FORMAT"`                     | Fatal    | `:DateTime` literal fails ISO-8601 lexical format syntax (`E028`).                                                                                                             |
-| `ERR_DATETIME_INVALID_CALENDAR`               | `"DATETIME_INVALID_CALENDAR"`                   | Fatal    | `:DateTime` literal specifies an out-of-range calendar date, clock field, or UTC offset (`E028`).                                                                              |
-| `ERR_DATETIME_INVALID_ZONE`                   | `"DATETIME_INVALID_ZONE"`                       | Fatal    | `:DateTime` literal specifies a malformed or unregistered IANA time zone identifier (`E028`).                                                                                  |
-| `ERR_PRELUDE_ALIAS_PURGED`                    | `"ERR_PRELUDE_ALIAS_PURGED"`                    | Fatal    | Purged prelude nominal aliases referenced (e.g. `:DateTimeOffset`).                                                                                                            |
-| `ERR_STRING_CARDINALITY_PROHIBITED`           | `"ERR_STRING_CARDINALITY_PROHIBITED"`           | Fatal    | Storage sizing `#size` declared on `:String` (use `#minSize` / `#maxSize`).                                                                                                    |
-| `ERR_FACET_ORDER_VIOLATION`                   | `"ERR_FACET_ORDER_VIOLATION"`                   | Fatal    | Root `:meta` facets violate the 3-tier `#name -> #domain -> #kind` monotonic sequence (§ 3.10.1 Rule 2) or schema `{ ... }` metadata constraint block facets violate the 5-tier canonical sequence (§ 6.1), both pinned strictly to the offending facet keyword token (`[kw.startOffset, kw.endOffset)`). |
-| `ERR_DUPLICATE_METADATA_FACET`                | `"ERR_DUPLICATE_METADATA_FACET"`                | Fatal    | Duplicate facet tag declared within the same metadata block.                                                                                                                   |
-| `ERR_CAS_PREIMAGE_AMBIGUITY`                  | `"ERR_CAS_PREIMAGE_AMBIGUITY"`                  | Fatal    | Nominal types collide or CAS preimage bijectivity is violated.                                                                                                                 |
-| `ERR_PROHIBITED_FENCE_ARROW`                  | `"ERR_PROHIBITED_FENCE_ARROW"`                  | Fatal    | Prohibited fenced string delimiter arrow `"""->[TAG]` rejected.                                                                                                                |
-| `ERR_DOCUMENT_KIND_MISMATCH`                  | `"ERR_DOCUMENT_KIND_MISMATCH"`                  | Fatal    | Document `#kind` conflicts with physical file extension, encodes prohibited binary Byte 5 modular kind (`0b10`/`0b11`), omits mandatory `:meta` or sections, declares prohibited sections, or contradicts `.stvn_bd` Byte 5 metadata. |
-| `ERR_INVALID_FILENAME_STEM`                   | `"ERR_INVALID_FILENAME_STEM"`                   | Fatal    | Filename lacks visible non-empty stem segment (bare dotfile or empty interior stem segment) or violates stem cardinality invariant ($1 \le \text{stems} \le 2$, multi-stem fragmentation $\ge 3$), pinned to `':meta'` (`KW_META`) or root `'{'` without aborting Pass 2/Pass 3 lowering (§ 3.10.1 Rule 7 & § 3.10.2). |
-| `ERR_META_POSITION_INVALID`                   | `"ERR_META_POSITION_INVALID"`                   | Fatal    | Duplicate `:meta` section or `:meta` section placed out of order after `:defs`, `:type`, or `:body` (`E033`, § 1.1).                                                            |
-| `WARN_DOCUMENT_NAME_MISMATCH`                 | `"WARN_DOCUMENT_NAME_MISMATCH"`                 | Warning  | Lexically valid, POSIX-valid, non-reserved primary `#name` or `#domain` declared in `:meta` (or binary Byte 5+) does not match filename stem slot 0 or slot 1 (§ 3.10.2).       |
-| `WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME`    | `"WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME"`    | Warning  | Lexically valid, POSIX-valid, non-reserved primary `#domain` declared in `:meta` (or binary Byte 5+) is omitted from filename stem slot 1 (§ 3.10.2).                           |
-| `WARN_DOCUMENT_DOMAIN_OMITTED_IN_META`        | `"WARN_DOCUMENT_DOMAIN_OMITTED_IN_META"`        | Warning  | Non-reserved domain declared in filename stem slot 1 (`<name>.<domain>.<ext>`) is omitted from `:meta` (or binary Byte 5 `HAS_DOMAIN == 0`) (§ 3.10.2 Rule 3).                 |
-| `ERR_LEGACY_FILE_EXTENSION_PURGED`            | `"ERR_LEGACY_FILE_EXTENSION_PURGED"`            | Fatal    | Legacy excised file extension passed to compiler or include.                                                                                                                   |
-| `WARN_REDUNDANT_METADATA_FACET`               | `"WARN_REDUNDANT_METADATA_FACET"`               | Warning  | Metadata facet declaration is tautological against intrinsic root defaults or redundant against a nominal ancestor's effective constraint. Purged during semantic IR lowering without halting compilation (§ 6.1, § 9.2). |
-| `ERR_RESERVED_PACKAGE_PROHIBITED`             | `"ERR_RESERVED_PACKAGE_PROHIBITED"`             | Fatal    | User document declares `:package` enclosure, qualified type, or qualified constant targeting reserved runtime namespace `:org/stvnadore/*` (§ 3.9 Invariant 8).                |
-| `ERR_RESERVED_DOMAIN_PROHIBITED`              | `"ERR_RESERVED_DOMAIN_PROHIBITED"`              | Fatal    | User document declares reserved system domain beginning with prefix `"stvn_"` in `:meta` (§ 3.10.1 Rule 6).                                                                    |
-| `ERR_UNRECOGNIZED_METADATA_FACET`             | `"ERR_UNRECOGNIZED_METADATA_FACET"`             | Fatal    | Unrecognized metadata facet tag encountered in `{ ... }` metadata block (`E036`).                                                                                              |
-| `ERR_NON_OVERRIDABLE_FACET`                   | `"ERR_NON_OVERRIDABLE_FACET"`                   | Fatal    | Nominal alias derivation attempted to override or re-specify an immutable Tier 1 Definition facet (`E040`, § 6.1 & § 9.1.1).                                                   |
-| `WARN_DIAG_LIMIT_EXCEEDED`                    | `"STVN_DIAG_LIMIT_EXCEEDED"`                    | Warning  | Diagnostic accumulator reached its configured maximum threshold capacity (`W003`); further diagnostics are suppressed.                                                         |
+| `ERR_UNPAIRED_SURROGATE`                      | `"ERR_UNPAIRED_SURROGATE"`                      | Fatal    | Unpaired UTF-16 high surrogate (`U+D800`–`U+DBFF`) or low surrogate (`U+DC00`–`U+DFFF`) encountered either as a raw code unit or as an unpaired `\uXXXX` escape inside `"..."` (`E001`, § 1.3 & § 5.1.5).                                                                                                                                               |
+| `ERR_EMPTY_METADATA_BLOCK`                    | `"ERR_EMPTY_METADATA_BLOCK"`                    | Fatal    | Empty metadata block `{}` declared on type or constant definition (§ 3.5.1).                                                                                                                                                                                                                                                                            |
+| `ERR_EMPTY_META_BLOCK`                        | `"ERR_EMPTY_META_BLOCK"`                        | Fatal    | Empty root document `':meta {}'` section declared (`E039`, § 3.10.1).                                                                                                                                                                                                                                                                                   |
+| `ERR_EMPTY_DEFS_BLOCK`                        | `"ERR_EMPTY_DEFS_BLOCK"`                        | Fatal    | Empty root document `':defs {}'` section declared (`E002`).                                                                                                                                                                                                                                                                                             |
+| `ERR_EMPTY_PACKAGE_BLOCK`                     | `"ERR_EMPTY_PACKAGE_BLOCK"`                     | Fatal    | Empty `:package :pkg {}` block (pinned to `[LBRACE.startOffset, RBRACE.endOffset)`) or declaration-free `:use`-only `:package` enclosure (pinned to `[KW_PACKAGE.startOffset, packagePath.endOffset)`) declared (`E002`, § 3.9 Invariant 11).                                                                                                           |
+| `ERR_DUPLICATE_ROOT_SECTION`                  | `"ERR_DUPLICATE_ROOT_SECTION"`                  | Fatal    | Duplicate `:defs`, `:type`, or `:body` root section declared (`E002`). Secondary sections suppress inner diagnostic cascades (§ 1.1).                                                                                                                                                                                                                   |
+| `ERR_SECTION_ORDER_VIOLATION`                 | `"ERR_SECTION_ORDER_VIOLATION"`                 | Fatal    | Unique `:defs` or `:type` root section declared out of canonical `:meta -> :defs -> :type -> :body` order (`E002`, non-poisoning for Pass 3 `:body` lowering, § 1.1).                                                                                                                                                                                   |
+| `ERR_MALFORMED_SECTION_STRUCTURE`             | `"ERR_MALFORMED_SECTION_STRUCTURE"`             | Fatal    | Incomplete `:meta`, `:defs`, `:type`, or `:body` root section lacking its required block, target schema type, or payload value (`E002`, pinned strictly to section keyword).                                                                                                                                                                            |
+| `ERR_EMPTY_DIRECTIVE_BLOCK`                   | `"ERR_EMPTY_DIRECTIVE_BLOCK"`                   | Fatal    | Empty directive list `[]` in `:use` or `:include`, or empty directive block `{}` declared in `:use`.                                                                                                                                                                                                                                                    |
+| `ERR_MODULE_IMPORT`                           | `"MODULE_IMPORT_FAILED"`                        | Fatal    | Declared module include file cannot be located or read.                                                                                                                                                                                                                                                                                                 |
+| `ERR_DUPLICATE_MODULE_IMPORT`                 | `"DUPLICATE_MODULE_IMPORT"`                     | Fatal    | Duplicate `:include` module path, same-scope duplicate `:use` package target, or duplicate `(LHS, RHS)` alias mapping inside a single `:use` block (`E005`, § 3.9 & § 4.1).                                                                                                                                                                             |
+| `ERR_CYCLIC_MODULE`                           | `"CYCLIC_MODULE_INCLUDE"`                       | Fatal    | Cyclic module include dependencies detected.                                                                                                                                                                                                                                                                                                            |
+| `ERR_NAMESPACE_COLLISION`                     | `"NAMESPACE_COLLISION"`                         | Fatal    | Unmitigated identifier collision across `:include` modules or scoped `:use` `#strip` / explicit RHS alias projections (`E006`, § 3.9 & § 4.2).                                                                                                                                                                                                          |
+| `ERR_UNDEFINED_TYPE`                          | `"UNDEFINED_TYPE"`                              | Fatal    | Referenced nominal type identifier has not been defined.                                                                                                                                                                                                                                                                                                |
+| `ERR_UNKNOWN_TYPE`                            | `"ERR_UNKNOWN_TYPE"`                            | Fatal    | Unqualified type reference is not found in document scope or prelude.                                                                                                                                                                                                                                                                                   |
+| `ERR_RESERVED_KEYWORD_ON_LHS`                 | `"ERR_RESERVED_KEYWORD_ON_LHS"`                 | Fatal    | Reserved type keyword declared on left-hand side of type definition.                                                                                                                                                                                                                                                                                    |
+| `ERR_INTEGER_OVERFLOW`                        | `"ERR_INTEGER_OVERFLOW"`                        | Fatal    | Integer literal exceeds capacity bounds of declared bit-width.                                                                                                                                                                                                                                                                                          |
+| `ERR_INCLUDES_PROHIBITED_IN_FLAT_DOCUMENT`    | `"ERR_INCLUDES_PROHIBITED_IN_FLAT_DOCUMENT"`    | Fatal    | Include statement declared inside hermetic document or schema (`.stvn`, `.stvn_d`, `.stvn_b`, or `.stvn_bd`).                                                                                                                                                                                                                                           |
+| `ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT` | `"ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT"` | Fatal    | Scoped import `:use` in hermetic document (`.stvn`, `.stvn_d`, `.stvn_b`, or `.stvn_bd`) targets package not declared in local `:defs` or prelude.                                                                                                                                                                                                      |
+| `ERR_NESTED_PACKAGE_PROHIBITED`               | `"ERR_NESTED_PACKAGE_PROHIBITED"`               | Fatal    | Package enclosure is illegally nested inside another package enclosure.                                                                                                                                                                                                                                                                                 |
+| `ERR_TRAILING_SLASH_PROHIBITED`               | `"ERR_TRAILING_SLASH_PROHIBITED"`               | Fatal    | Package `:package` path or module `:use` target path contains trailing slash characters.                                                                                                                                                                                                                                                                |
+| `ERR_SUM_TYPE_COLLISION`                      | `"SUM_TYPE_TAG_COLLISION"`                      | Fatal    | Algebraic sum type branches share duplicate tag identifiers.                                                                                                                                                                                                                                                                                            |
+| `ERR_AMBIGUOUS_SUM_INFERENCE`                 | `"ERR_AMBIGUOUS_SUM_INFERENCE"`                 | Fatal    | Implicit sum payload inference is ambiguous across branches.                                                                                                                                                                                                                                                                                            |
+| `ERR_TRAIT_VIOLATION`                         | `"TRAIT_VIOLATION"`                             | Fatal    | Structural trait constraints violated (e.g. non-equatable element in set).                                                                                                                                                                                                                                                                              |
+| `ERR_MALFORMED_SCHEMA`                        | `"MALFORMED_SCHEMA"`                            | Fatal    | Schema definition contains malformed syntax or illegal nesting.                                                                                                                                                                                                                                                                                         |
+| `ERR_INVALID_REGEX`                           | `"INVALID_REGEX_PATTERN"`                       | Fatal    | Regular expression pattern syntax is invalid.                                                                                                                                                                                                                                                                                                           |
+| `ERR_INVERTED_RANGE`                          | `"INVALID_NUMERIC_RANGE"`                       | Fatal    | Range lower bound is strictly greater than upper bound.                                                                                                                                                                                                                                                                                                 |
+| `ERR_CONSTRAINT_VIOLATION`                    | `"ERR_CONSTRAINT_VIOLATION"`                    | Fatal    | Payload or constant value violates declared `:String` USV `#minSize`/`#maxSize` or UTF-8 `#minIncl`/`#minExcl`/`#maxIncl`/`#maxExcl` bounds, scalar interval bounds, or non-empty collection `#minSize` underflow (`E012`).                                                                                                                             |
+| `ERR_CAPACITY_OVERFLOW`                       | `"CAPACITY_OVERFLOW"`                           | Fatal    | Collection element count, Pass 2 `#maxSize < 1` schema bound, or exact float mantissa significant decimal digits exceeds declared or default capacity bounds (`E009` / `E012`).                                                                                                                                                                         |
+| `ERR_INCOMPATIBLE_TYPE`                       | `"INCOMPATIBLE_METADATA_TYPE"`                  | Fatal    | Metadata trait values are incompatible with target type.                                                                                                                                                                                                                                                                                                |
+| `ERR_MUTUALLY_EXCLUSIVE`                      | `"MUTUALLY_EXCLUSIVE_BOUNDS"`                   | Fatal    | Mutually exclusive boundary constraints or modes simultaneously declared.                                                                                                                                                                                                                                                                               |
+| `ERR_CIRCULAR_TYPE`                           | `"CIRCULAR_TYPE_DEFINITION"`                    | Fatal    | Recursive type aliases form non-disjunctive circular self-reference.                                                                                                                                                                                                                                                                                    |
+| `ERR_DUPLICATE_DEF`                           | `"DUPLICATE_TYPE_DEFINITION"`                   | Fatal    | Duplicate type or constant identifiers declared in the same scope.                                                                                                                                                                                                                                                                                      |
+| `ERR_INVALID_METADATA_FACET`                  | `"ERR_INVALID_METADATA_FACET"`                  | Fatal    | Metadata facet applied to incompatible target entity kind or supplied with non-conforming argument type (`E008`).                                                                                                                                                                                                                                       |
+| `ERR_INCOMPLETE_TRAIT_FACET`                  | `"ERR_INCOMPLETE_TRAIT_FACET"`                  | Fatal    | Boolean trait facet (`#preserveIndent`, `#equatable`, or `#comparable`) omits its required explicit boolean argument (`#TRUE`, `#FALSE`, `#T`, `#F`, or boolean `#CONST`) (`E008`, § 3.5.2).                                                                                                                                                            |
+| `ERR_DISCRETE_BOUND_KIND_PROHIBITED`          | `"ERR_DISCRETE_BOUND_KIND_PROHIBITED"`          | Fatal    | Discrete type (`:Int`, `{ #exact } :Float`, `:TimeEpoch`, `:DateTime`) declares `#maxIncl` or `#minExcl` (pinned strictly to the `#maxIncl` or `#minExcl` keyword token, `E011`, § 5.1.2 & § 7.3).                                                                                                                                                      |
+| `ERR_BARE_BOOLEAN_PROHIBITED`                 | `"ERR_BARE_BOOLEAN_PROHIBITED"`                 | Fatal    | Bare un-sigiled boolean word (`true` or `false`, case-insensitive) used instead of `#TRUE`, `#FALSE`, `#T`, or `#F` (`E002`, § 4.1 & § 7.3).                                                                                                                                                                                                            |
+| `ERR_EMPTY_INTERVAL_DOMAIN`                   | `"ERR_EMPTY_INTERVAL_DOMAIN"`                   | Fatal    | Discrete interval defines empty domain $[k, k)$ with zero points.                                                                                                                                                                                                                                                                                       |
+| `ERR_INCOMPATIBLE_NOMINAL_TYPE`               | `"ERR_INCOMPATIBLE_NOMINAL_TYPE"`               | Fatal    | Two incompatible nominal types are unified or assigned.                                                                                                                                                                                                                                                                                                 |
+| `ERR_MISSING_TEMPORAL_FACET`                  | `"ERR_MISSING_TEMPORAL_FACET"`                  | Fatal    | Temporal type lacks required mode or scale facets.                                                                                                                                                                                                                                                                                                      |
+| `ERR_TEMPORAL_SCALE_MISSING`                  | `"ERR_TEMPORAL_SCALE_MISSING"`                  | Fatal    | `:TimeEpoch` type declaration lacks mandatory scale facet (`#s`, `#ms`, `#us`, `#ns`).                                                                                                                                                                                                                                                                  |
+| `ERR_LEGACY_UNIT_FACET_PURGED`                | `"ERR_LEGACY_UNIT_FACET_PURGED"`                | Fatal    | Legacy `#unit` facet used instead of bare scale flags.                                                                                                                                                                                                                                                                                                  |
+| `ERR_DATETIME_MODE_INVALID`                   | `"ERR_DATETIME_MODE_INVALID"`                   | Fatal    | `:DateTime` declaration lacks or specifies invalid mode facet.                                                                                                                                                                                                                                                                                          |
+| `ERR_TEMPORAL_OFFSET_IN_ZONED`                | `"TEMPORAL_OFFSET_IN_ZONED"`                    | Fatal    | `{ #zoned } :DateTime` literal contains prohibited explicit UTC offset (`Z` or `±HH:mm`) (`E019`).                                                                                                                                                                                                                                                      |
+| `ERR_TEMPORAL_ZONE_IN_EPOCH`                  | `"TEMPORAL_ZONE_IN_EPOCH"`                      | Fatal    | `:TimeEpoch` payload contains prohibited quoted IANA time zone bracket `[...]` (`E020`).                                                                                                                                                                                                                                                                |
+| `ERR_TEMPORAL_AUDITED_MISMATCH`               | `"TEMPORAL_AUDITED_MISMATCH"`                   | Fatal    | `{ #audited } :DateTime` explicit UTC offset contradicts valid IANA TZDB rule offset(s) at the local timestamp (`E021`).                                                                                                                                                                                                                                |
+| `ERR_TEMPORAL_DST_GAP_LITERAL`                | `"TEMPORAL_DST_GAP_LITERAL"`                    | Fatal    | `{ #zoned }` or `{ #audited }` `:DateTime` local timestamp falls inside a Daylight Saving Time spring-forward civil gap (`E022`).                                                                                                                                                                                                                       |
+| `ERR_TEMPORAL_ZONE_IN_OFFSET`                 | `"TEMPORAL_ZONE_IN_OFFSET"`                     | Fatal    | `{ #offset } :DateTime` literal contains prohibited IANA time zone brackets `[...]` (`E028`).                                                                                                                                                                                                                                                           |
+| `ERR_DATETIME_FENCED_STRING_PROHIBITED`       | `"DATETIME_FENCED_STRING_PROHIBITED"`           | Fatal    | `:DateTime` literal uses a prohibited Rule STR-04 fenced multi-line string (`E028`).                                                                                                                                                                                                                                                                    |
+| `ERR_DATETIME_MISSING_OFFSET`                 | `"DATETIME_MISSING_OFFSET"`                     | Fatal    | `{ #offset }` or `{ #audited }` `:DateTime` literal omits required UTC offset (`Z` or `±HH:mm`) (`E028`).                                                                                                                                                                                                                                               |
+| `ERR_DATETIME_MISSING_ZONE`                   | `"DATETIME_MISSING_ZONE"`                       | Fatal    | `{ #zoned }` or `{ #audited }` `:DateTime` literal omits required IANA time zone bracket `[Region/City]` (`E028`).                                                                                                                                                                                                                                      |
+| `ERR_DATETIME_INVALID_FORMAT`                 | `"DATETIME_INVALID_FORMAT"`                     | Fatal    | `:DateTime` literal fails ISO-8601 lexical format syntax (`E028`).                                                                                                                                                                                                                                                                                      |
+| `ERR_DATETIME_INVALID_CALENDAR`               | `"DATETIME_INVALID_CALENDAR"`                   | Fatal    | `:DateTime` literal specifies an out-of-range calendar date, clock field, or UTC offset (`E028`).                                                                                                                                                                                                                                                       |
+| `ERR_DATETIME_INVALID_ZONE`                   | `"DATETIME_INVALID_ZONE"`                       | Fatal    | `:DateTime` literal specifies a malformed or unregistered IANA time zone identifier (`E028`).                                                                                                                                                                                                                                                           |
+| `ERR_PRELUDE_ALIAS_PURGED`                    | `"ERR_PRELUDE_ALIAS_PURGED"`                    | Fatal    | Purged prelude nominal aliases referenced (e.g. `:DateTimeOffset`).                                                                                                                                                                                                                                                                                     |
+| `ERR_STRING_CARDINALITY_PROHIBITED`           | `"ERR_STRING_CARDINALITY_PROHIBITED"`           | Fatal    | Storage sizing `#size` declared on `:String` (use `#minSize` / `#maxSize`).                                                                                                                                                                                                                                                                             |
+| `ERR_FACET_ORDER_VIOLATION`                   | `"ERR_FACET_ORDER_VIOLATION"`                   | Fatal    | Root `:meta` facets violate the 3-tier `#name -> #domain -> #kind` monotonic sequence (§ 3.10.1 Rule 2) or schema `{ ... }` metadata constraint block facets violate the 5-tier canonical sequence (§ 6.1), both pinned strictly to the offending facet keyword token (`[kw.startOffset, kw.endOffset)`).                                               |
+| `ERR_DUPLICATE_METADATA_FACET`                | `"ERR_DUPLICATE_METADATA_FACET"`                | Fatal    | Duplicate facet tag declared within the same metadata block.                                                                                                                                                                                                                                                                                            |
+| `ERR_CAS_PREIMAGE_AMBIGUITY`                  | `"ERR_CAS_PREIMAGE_AMBIGUITY"`                  | Fatal    | Nominal types collide or CAS preimage bijectivity is violated.                                                                                                                                                                                                                                                                                          |
+| `ERR_PROHIBITED_FENCE_ARROW`                  | `"ERR_PROHIBITED_FENCE_ARROW"`                  | Fatal    | Prohibited fenced string delimiter arrow `"""->[TAG]` rejected.                                                                                                                                                                                                                                                                                         |
+| `ERR_DOCUMENT_KIND_MISMATCH`                  | `"ERR_DOCUMENT_KIND_MISMATCH"`                  | Fatal    | Document `#kind` conflicts with physical file extension, encodes prohibited binary Byte 5 modular kind (`0b10`/`0b11`), omits mandatory `:meta` or sections, declares prohibited sections, or contradicts `.stvn_bd` Byte 5 metadata.                                                                                                                   |
+| `ERR_INVALID_FILENAME_STEM`                   | `"ERR_INVALID_FILENAME_STEM"`                   | Fatal    | Filename lacks visible non-empty stem segment (bare dotfile or empty interior stem segment) or violates stem cardinality invariant ($1 \le \text{stems} \le 2$, multi-stem fragmentation $\ge 3$), pinned to `':meta'` (`KW_META`) or root `'{'` without aborting Pass 2/Pass 3 lowering (§ 3.10.1 Rule 7 & § 3.10.2).                                  |
+| `ERR_META_POSITION_INVALID`                   | `"ERR_META_POSITION_INVALID"`                   | Fatal    | Duplicate `:meta` section or `:meta` section placed out of order after `:defs`, `:type`, or `:body` (`E033`, § 1.1).                                                                                                                                                                                                                                    |
+| `WARN_DOCUMENT_NAME_MISMATCH`                 | `"WARN_DOCUMENT_NAME_MISMATCH"`                 | Warning  | Lexically valid, POSIX-valid, non-reserved primary `#name` or `#domain` declared in `:meta` (or binary Byte 5+) does not match filename stem slot 0 or slot 1 (§ 3.10.2).                                                                                                                                                                               |
+| `WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME`    | `"WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME"`    | Warning  | Lexically valid, POSIX-valid, non-reserved primary `#domain` declared in `:meta` (or binary Byte 5+) is omitted from filename stem slot 1 (§ 3.10.2).                                                                                                                                                                                                   |
+| `WARN_DOCUMENT_DOMAIN_OMITTED_IN_META`        | `"WARN_DOCUMENT_DOMAIN_OMITTED_IN_META"`        | Warning  | Non-reserved domain declared in filename stem slot 1 (`<name>.<domain>.<ext>`) is omitted from `:meta` (or binary Byte 5 `HAS_DOMAIN == 0`) (§ 3.10.2 Rule 3).                                                                                                                                                                                          |
+| `ERR_LEGACY_FILE_EXTENSION_PURGED`            | `"ERR_LEGACY_FILE_EXTENSION_PURGED"`            | Fatal    | Legacy excised file extension passed to compiler or include.                                                                                                                                                                                                                                                                                            |
+| `WARN_REDUNDANT_METADATA_FACET`               | `"WARN_REDUNDANT_METADATA_FACET"`               | Warning  | Metadata facet declaration is tautological against intrinsic root defaults or redundant against a nominal ancestor's effective constraint. Purged during semantic IR lowering without halting compilation (§ 6.1, § 9.2).                                                                                                                               |
+| `ERR_RESERVED_PACKAGE_PROHIBITED`             | `"ERR_RESERVED_PACKAGE_PROHIBITED"`             | Fatal    | User document declares `:package` enclosure, qualified type, or qualified constant targeting reserved runtime namespace `:org/stvnadore/*` (§ 3.9 Invariant 8).                                                                                                                                                                                         |
+| `ERR_RESERVED_DOMAIN_PROHIBITED`              | `"ERR_RESERVED_DOMAIN_PROHIBITED"`              | Fatal    | User document declares reserved system domain beginning with prefix `"stvn_"` in `:meta` (§ 3.10.1 Rule 6).                                                                                                                                                                                                                                             |
+| `ERR_UNRECOGNIZED_METADATA_FACET`             | `"ERR_UNRECOGNIZED_METADATA_FACET"`             | Fatal    | Unrecognized metadata facet tag encountered in `{ ... }` metadata block (`E036`).                                                                                                                                                                                                                                                                       |
+| `ERR_NON_OVERRIDABLE_FACET`                   | `"ERR_NON_OVERRIDABLE_FACET"`                   | Fatal    | Nominal alias derivation attempted to override or re-specify an immutable Tier 1 Definition facet (`E040`, § 6.1 & § 9.1.1).                                                                                                                                                                                                                            |
+| `WARN_DIAG_LIMIT_EXCEEDED`                    | `"STVN_DIAG_LIMIT_EXCEEDED"`                    | Warning  | Diagnostic accumulator reached its configured maximum threshold capacity (`W003`); further diagnostics are suppressed.                                                                                                                                                                                                                                  |
 
 ### C.4 Discrete Half-Open Interval Semantics ($[minIncl, maxExcl)$)
 
@@ -3903,14 +3977,16 @@ This appendix provides the formal design rationale, mathematical models, and Val
 In distributed systems, data serialization formats that collapse temporal representations into a single string format or epoch integer invariably cause silent data corruption:
 
 1. **The Physical Instant vs. Civil Schedule Paradox:**
-  * A physical instant $\tau \in \mathbb{R}$ represents an absolute event in the spacetime continuum (for example, "Server CPU tripped at 18:32:01.104Z").
-  * A civil schedule $(L, Z)$ represents an agreed human appointment in a legal jurisdiction (for example, "Weekly board meeting at 09:00 AM America/New_York on November 15").
-  * **Conflation Hazard:** If the civil schedule is prematurely converted to UTC epoch time (`14:00 UTC`), any intervening statutory change to daylight saving time rules (or standard time boundaries) permanently desynchronizes the meeting from wall-clock time. Conversely, if a physical log is stored with a time zone name, future changes to that jurisdiction's historical tzdb rules retroactively alter observed physics.
+
+* A physical instant $\tau \in \mathbb{R}$ represents an absolute event in the spacetime continuum (for example, "Server CPU tripped at 18:32:01.104Z").
+* A civil schedule $(L, Z)$ represents an agreed human appointment in a legal jurisdiction (for example, "Weekly board meeting at 09:00 AM America/New_York on November 15").
+* **Conflation Hazard:** If the civil schedule is prematurely converted to UTC epoch time (`14:00 UTC`), any intervening statutory change to daylight saving time rules (or standard time boundaries) permanently desynchronizes the meeting from wall-clock time. Conversely, if a physical log is stored with a time zone name, future changes to that jurisdiction's historical tzdb rules retroactively alter observed physics.
 
 2. **The Ambient Reconciliation Anti-Pattern:**
-  * Formats lacking schema constraints permit ambiguous ISO strings (for example, `"2026-03-15T08:00:00"` without offset, or `"2026-03-15T08:00:00Z"` when local wall-clock was intended).
-  * Runtimes compensate with "ambient reconciliation heuristics" (defaulting to machine local timezone, guessing UTC, or silently shifting hours).
-  * In multi-region microservice meshes, ambient reconciliation produces non-deterministic state drift and silent corruption.
+
+* Formats lacking schema constraints permit ambiguous ISO strings (for example, `"2026-03-15T08:00:00"` without offset, or `"2026-03-15T08:00:00Z"` when local wall-clock was intended).
+* Runtimes compensate with "ambient reconciliation heuristics" (defaulting to machine local timezone, guessing UTC, or silently shifting hours).
+* In multi-region microservice meshes, ambient reconciliation produces non-deterministic state drift and silent corruption.
 
 ---
 
@@ -3956,22 +4032,25 @@ where $\text{Parse}: \mathcal{T} \to \mathcal{A}$, $\mathcal{E}: \mathcal{A} \to
 **Proof:**
 
 1. **Injectivity of $\text{Parse}$ ($\text{Parse}: \mathcal{T} \to \mathcal{A}$):**
-  - *Epoch:* For scale width $w \in \{64, 128\}$ ($w = 128$ for `#ns`; $w = 64$ for `#us`, `#ms`, `#s`), $t \in \mathcal{T}_{\text{Epoch}(w)}$ is an arbitrary-precision integer scalar $n \in [-2^{w-1}, 2^{w-1})$. The mapping $n \mapsto \text{StvnTimeEpoch}(n, \text{scale})$ is a bijection between lexical integers and Canonical IR nodes.
-  - *Offset:* $t \in \mathcal{T}_{\text{Offset}}$ conforms to $L \cdot \delta$ where $L$ is a local ISO datetime and $\delta \in [-18:00, +18:00]$. Since zone brackets are rejected, $\text{Parse}$ extracts $(L, \delta)$ bijectively.
-  - *Zoned:* $t \in \mathcal{T}_{\text{Zoned}}$ conforms to $L \cdot [Z]$ where $Z$ is a validated IANA identifier. Because numeric offsets are syntactically prohibited, $\text{Parse}$ extracts $(L, Z)$ bijectively.
-  - *Audited:* $t \in \mathcal{T}_{\text{Audited}}$ conforms to $L \cdot \delta \cdot [Z]$ with $\delta = \text{ZoneRules} (Z).\text{getOffset} (L)$. $\text{Parse}$ preserves $(L, \delta, Z)$ verbatim after consistency verification.
-  - Thus, no temporal component is dropped or synthesized. $\text{Parse}$ is strictly injective across all four domains.
+
+- *Epoch:* For scale width $w \in \{64, 128\}$ ($w = 128$ for `#ns`; $w = 64$ for `#us`, `#ms`, `#s`), $t \in \mathcal{T}_{\text{Epoch}(w)}$ is an arbitrary-precision integer scalar $n \in [-2^{w-1}, 2^{w-1})$. The mapping $n \mapsto \text{StvnTimeEpoch}(n, \text{scale})$ is a bijection between lexical integers and Canonical IR nodes.
+- *Offset:* $t \in \mathcal{T}_{\text{Offset}}$ conforms to $L \cdot \delta$ where $L$ is a local ISO datetime and $\delta \in [-18:00, +18:00]$. Since zone brackets are rejected, $\text{Parse}$ extracts $(L, \delta)$ bijectively.
+- *Zoned:* $t \in \mathcal{T}_{\text{Zoned}}$ conforms to $L \cdot [Z]$ where $Z$ is a validated IANA identifier. Because numeric offsets are syntactically prohibited, $\text{Parse}$ extracts $(L, Z)$ bijectively.
+- *Audited:* $t \in \mathcal{T}_{\text{Audited}}$ conforms to $L \cdot \delta \cdot [Z]$ with $\delta = \text{ZoneRules} (Z).\text{getOffset} (L)$. $\text{Parse}$ preserves $(L, \delta, Z)$ verbatim after consistency verification.
+- Thus, no temporal component is dropped or synthesized. $\text{Parse}$ is strictly injective across all four domains.
 
 2. **Injectivity of Binary Codec ($\mathcal{E}: \mathcal{A} \to \mathcal{B}$ and $\mathcal{D}: \mathcal{B} \to \mathcal{A}$):**
-  - *Epoch:* $\mathcal{E} (\text{StvnTimeEpoch} (n, \text{scale})) = \text{int}W\text{\_to\_be} (n)$ ($W \in \{64, 128\}$). $\mathcal{D} (\text{be\_to\_int}W (b)) = n$. By two's-complement bijection, $\mathcal{D} (\mathcal{E} (a)) = a$.
-  - *Offset:* $\mathcal{E} (\text{StvnOffsetNode} (L, \delta)) = (\text{i64} (L_{\text{nanos}}), \text{i32} (\delta_{\text{seconds}}))$. $\mathcal{D}$ reconstructs $(L, \delta)$ exactly without rounding or timezone transformation.
-  - *Zoned:* $\mathcal{E} (\text{StvnZonedNode} (L, Z)) = (\text{i64} (L_{\text{nanos}}), \text{u16} (Z_{\text{id}}))$ where $Z_{\text{id}}$ is the dictionary pool index. $\mathcal{D}$ resolves $\text{Dictionary}[Z_{\text{id}}] = Z$ and reconstructs $(L, Z)$.
-  - *Audited:* $\mathcal{E} (\text{StvnAuditedNode} (L, \delta, Z)) = (\text{i64} (L_{\text{nanos}}), \text{i32} (\delta_{\text{seconds}}), \text{u16} (Z_{\text{id}}))$. $\mathcal{D}$ reconstructs $(L, \delta, Z)$ identically.
-  - Thus, $\mathcal{D} \circ \mathcal{E} = \text{id}_{\mathcal{A}}$.
+
+- *Epoch:* $\mathcal{E} (\text{StvnTimeEpoch} (n, \text{scale})) = \text{int}W\text{\_to\_be} (n)$ ($W \in \{64, 128\}$). $\mathcal{D} (\text{be\_to\_int}W (b)) = n$. By two's-complement bijection, $\mathcal{D} (\mathcal{E} (a)) = a$.
+- *Offset:* $\mathcal{E} (\text{StvnOffsetNode} (L, \delta)) = (\text{i64} (L_{\text{nanos}}), \text{i32} (\delta_{\text{seconds}}))$. $\mathcal{D}$ reconstructs $(L, \delta)$ exactly without rounding or timezone transformation.
+- *Zoned:* $\mathcal{E} (\text{StvnZonedNode} (L, Z)) = (\text{i64} (L_{\text{nanos}}), \text{u16} (Z_{\text{id}}))$ where $Z_{\text{id}}$ is the dictionary pool index. $\mathcal{D}$ resolves $\text{Dictionary}[Z_{\text{id}}] = Z$ and reconstructs $(L, Z)$.
+- *Audited:* $\mathcal{E} (\text{StvnAuditedNode} (L, \delta, Z)) = (\text{i64} (L_{\text{nanos}}), \text{i32} (\delta_{\text{seconds}}), \text{u16} (Z_{\text{id}}))$. $\mathcal{D}$ reconstructs $(L, \delta, Z)$ identically.
+- Thus, $\mathcal{D} \circ \mathcal{E} = \text{id}_{\mathcal{A}}$.
 
 3. **Canonical Printing $\mathcal{P}$ ($\mathcal{P}: \mathcal{A} \to \mathcal{T}$):**
-  - For every AST node $a \in \mathcal{A}_T$, $\mathcal{P} (a)$ emits the normalized ISO-8601 string or numeric literal according to the canonical STVN formatting invariants (§ 10.5).
-  - Because $t \in \mathcal{T}$ is already canonical, $\mathcal{P} (a) \equiv t$.
+
+- For every AST node $a \in \mathcal{A}_T$, $\mathcal{P} (a)$ emits the normalized ISO-8601 string or numeric literal according to the canonical STVN formatting invariants (§ 10.5).
+- Because $t \in \mathcal{T}$ is already canonical, $\mathcal{P} (a) \equiv t$.
 
 Combining (1), (2), and (3):
 $$\mathcal{P} (\mathcal{D} (\mathcal{E} (\text{Parse} (t)))) \equiv \mathcal{P} (\mathcal{D} (\mathcal{E} (a))) \equiv \mathcal{P} (a) \equiv t$$
@@ -3994,12 +4073,15 @@ During daylight saving time transitions:
 
 1. **Spring-Forward Gap (Non-Existent Civil Time):**
    Clocks jump forward (for example, from `02:00:00` to `03:00:00`). The interval $[02:00:00, 03:00:00)$ does not exist on the local civil timeline.
-  * **STVN Rule:** Any zoned or audited `:DateTime` literal specifying a time within this gap is rejected at compile time:
-    $$\text{ZoneRules} (Z).\text{getValidOffsets} (L) = \emptyset \implies \text{Fatal Diagnostic } (E022)$$
+
+* **STVN Rule:** Any zoned or audited `:DateTime` literal specifying a time within this gap is rejected at compile time:
+  $$\text{ZoneRules} (Z).\text{getValidOffsets} (L) = \emptyset \implies \text{Fatal Diagnostic } (E022)$$
+
 2. **Fall-Back Overlap (Ambiguous Civil Time):**
    Clocks repeat an hour (for example, from `02:00:00` back to `01:00:00`).
-  * In zoned `:DateTime`, the local time resolves unambiguously to the earlier offset by default under standard JSR-310 transition rules.
-  * In audited `:DateTime`, the explicit offset ($\delta = -05:00$ vs $\delta = -06:00$) completely eliminates ambiguity, recording the exact historical occurrence.
+
+* In zoned `:DateTime`, the local time resolves unambiguously to the earlier offset by default under standard JSR-310 transition rules.
+* In audited `:DateTime`, the explicit offset ($\delta = -05:00$ vs $\delta = -06:00$) completely eliminates ambiguity, recording the exact historical occurrence.
 
 ---
 
@@ -4131,7 +4213,7 @@ Module A and Module B both export `:Status` inside their respective `:package` n
   }
   :defs {
     :package :net/conn {
-      :Status :Enum [ #CONNECTED #DISCONNECTED #CONNECTING ]
+      :Status :Enum[#CONNECTED #DISCONNECTED #CONNECTING]
     }
   }
 }
@@ -4147,7 +4229,7 @@ Module A and Module B both export `:Status` inside their respective `:package` n
   }
   :defs {
     :package :db/engine {
-      :Status :Enum [ #ONLINE #OFFLINE #READ_ONLY #FAILOVER ]
+      :Status :Enum[#ONLINE #OFFLINE #READ_ONLY #FAILOVER]
     }
   }
 }
@@ -4340,8 +4422,7 @@ Canonical documents MUST NOT emit `:package` or `:use` wrappers in `:defs`. Ever
 
 Definitions not present in the transitive reachability set are dead code. Serializers MUST eliminate dead code from canonical output.
 
-Retained definitions MUST be ordered topologically using depth-first search post-order traversal. Each dependency MUST precede its dependents in the output `:defs` block.
-In lowered canonical output (`.stvn_d`, `.stvn_bd`, `AstPrettyPrinter`, `AstCompactPrinter`, and `StvnSchemaFlattener`), retained nominal `:Type` definitions are emitted first in deterministic topological order (with lexicographical FQNI tie-breaking across independent components), followed by retained `#CONST` definitions in lexicographical FQNI order, ensuring every `:Type` precedes every `#CONST` that depends on it.
+Retained definitions MUST be ordered topologically using depth-first search post-order traversal. Each dependency MUST precede its dependents in the output `:defs` block. In lowered canonical output (`.stvn_d`, `.stvn_bd`, `AstPrettyPrinter`, `AstCompactPrinter`, and `StvnSchemaFlattener`), retained nominal `:Type` definitions are emitted first in deterministic topological order (with lexicographical FQNI tie-breaking across independent components), followed by retained `#CONST` definitions in lexicographical FQNI order, ensuring every `:Type` precedes every `#CONST` that depends on it.
 
 ```stvn
 {

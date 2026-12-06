@@ -6,7 +6,7 @@
 
     <groupId>io.github.chaotic3quilibrium</groupId>
     <artifactId>stvnadore-core</artifactId>
-    <version>2.0.0-SNAPSHOT</version>
+    <version>2.0.0</version>
     <packaging>jar</packaging>
     <name>STVN Core SDK</name>
     <description>Universal SDK and Zero-Copy Protocol Engine for STVN</description>
@@ -95,7 +95,9 @@
                         <failOnError>true</failOnError>
                         <failOnWarnings>true</failOnWarnings>
                         <doclint>all</doclint>
-                        <excludePackageNames>org.stvnadore.core.parser:org.stvnadore.core.lowering:org.stvnadore.core.printer.internal</excludePackageNames>
+                        <excludePackageNames>
+                            org.stvnadore.core.parser:org.stvnadore.core.lowering:org.stvnadore.core.printer.internal
+                        </excludePackageNames>
                     </configuration>
                 </plugin>
             </plugins>
@@ -279,7 +281,9 @@
                             <failOnError>true</failOnError>
                             <failOnWarnings>true</failOnWarnings>
                             <doclint>all</doclint>
-                            <excludePackageNames>org.stvnadore.core.parser:org.stvnadore.core.lowering:org.stvnadore.core.printer.internal</excludePackageNames>
+                            <excludePackageNames>
+                                org.stvnadore.core.parser:org.stvnadore.core.lowering:org.stvnadore.core.printer.internal
+                            </excludePackageNames>
                         </configuration>
                         <executions>
                             <execution>
