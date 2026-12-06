@@ -1,0 +1,12 @@
+// @spec: SPEC-05-COLLECTIONS
+// @case: Negative - Reject scalar literal in collection value slot of map entry
+// @error: ERR_TYPE_MISMATCH
+{
+  :defs {
+    :String2 { #maxSize 2 } :String
+  }
+  :type :Map( :String2 :Set( :String2 ) )
+  :body {
+    [ "ok" "ok" ]
+  }
+}

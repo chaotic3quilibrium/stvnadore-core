@@ -1,0 +1,22 @@
+// @spec: SPEC-07-NOMINAL-BIJECT
+// @case: Positive - Transitive nominal canonicalization and hashing
+{
+  :meta {
+    #name "transitive_canonicalization"
+    #kind #BODY
+  }
+  :defs {
+    :package :com/example/finance {
+      :Transaction :Tuple(:Int :Float)
+      :CreationTime :Int
+    }
+    :use [ :com/example/finance { :Transaction :LocalTx } ]
+    :A :String
+    :T :Tuple(:LocalTx :A)
+  }
+  :type :T
+  :body (
+    (1001 49.99)
+    "a"
+  )
+}

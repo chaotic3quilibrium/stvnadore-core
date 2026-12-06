@@ -1,0 +1,23 @@
+{
+  :meta {
+    #name "collection_minimum_only"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":NonEmptySequence" ( "{#minSize 1}:Seq(:String)" ":NonEmptySequence" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#minSize 1}:Seq(:String)" ":NonEmptySequence" ( #TRUE #TRUE ) ) ]
+    }
+    #15 [
+      #5 "alpha"
+      #5 "beta"
+      #5 "gamma"
+    ]
+  )
+}

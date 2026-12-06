@@ -1,0 +1,27 @@
+{
+  :meta {
+    #name "vop_law2_inline_const_schema_prohibited"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 10 19 242 269 "Inline constant schema prohibited (#BASE_COIL_KA): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 11 22 298 320 "Inline constant schema prohibited (#DERIVED_COIL_KA): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 12 20 344 362 "Inline constant schema prohibited (#FACETED_EPOCH): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 13 17 384 394 "Inline constant schema prohibited (#BARE_EPOCH): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 14 20 416 425 "Inline constant schema prohibited (#BARE_DATETIME): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 15 18 466 484 "Inline constant schema prohibited (#INLINE_ENUM): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 16 19 507 529 "Inline constant schema prohibited (#INLINE_TUPLE): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 17 17 557 569 "Inline constant schema prohibited (#INLINE_SEQ): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 18 17 594 606 "Inline constant schema prohibited (#INLINE_SET): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 19 17 631 651 "Inline constant schema prohibited (#INLINE_MAP): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 20 17 682 697 "Inline constant schema prohibited (#INLINE_OPT): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 21 20 725 748 "Inline constant schema prohibited (#INLINE_EITHER): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E008 #ERR_INLINE_CONST_SCHEMA_PROHIBITED #ERROR 22 19 776 798 "Inline constant schema prohibited (#INLINE_UNION): extract a named ':Type' declaration in ':defs' or use unadorned ':Boolean', ':Int', ':Float', or ':String'" )
+    ( #E009 #ERR_INTEGER_OVERFLOW #ERROR 31 5 1074 1079 "Integer literal '70000' overflows unsigned 16-bit capacity for :CoilKa; valid value range is [0, 65535]" )
+  ]
+}

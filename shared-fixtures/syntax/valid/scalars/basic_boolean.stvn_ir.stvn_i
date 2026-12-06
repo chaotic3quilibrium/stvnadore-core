@@ -1,0 +1,23 @@
+{
+  :meta {
+    #name "basic_boolean"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ "<:type>" ( ":Seq(:Boolean)" "" ( #TRUE #TRUE ) ) ]
+    }
+    #15 [
+      #1 #TRUE
+      #1 #FALSE
+      #1 #TRUE
+      #1 #FALSE
+    ]
+  )
+}

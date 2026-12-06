@@ -1,0 +1,43 @@
+// @spec: SPEC-05-FACET-ORDER
+// @case: Positive - Conforming metadata facets and traits
+{
+  :meta {
+    #name "metadata_and_traits"
+    #kind #BODY
+  }
+  :defs {
+    :RestrictedPort   { #unsigned #size 16 #minIncl 1024 } :Int
+    :ScoreRange       { #minExcl 0.0 #maxIncl 10.0 } :Float
+    :NegativeOffset   { #minIncl -100 #maxExcl 0 } :Int
+
+    :RegexIdentifier  { #minSize 1 #maxSize 32 #regex "^[a-z][a-z0-9_-]{2,31}$" } :String
+
+    :RawScriptBlock   { #preserveIndent #TRUE } :String
+
+    :BitwiseFloat     { #equatable #TRUE } :Float
+    :NonEquatableInt  { #equatable #FALSE } :Int
+  }
+
+  :type :Tuple(
+    :RestrictedPort
+    :ScoreRange
+    :NegativeOffset
+    :RegexIdentifier
+    :RawScriptBlock
+    :BitwiseFloat
+    :NonEquatableInt
+  )
+
+  :body (
+    8080
+    9.5
+    -50
+    "server_node_01"
+    """[SCRIPT]
+      Line 1 indented
+        Line 2 further indented
+    [SCRIPT]"""
+    3.141592653589793
+    42
+  )
+}

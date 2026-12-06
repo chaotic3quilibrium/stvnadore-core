@@ -1,0 +1,34 @@
+{
+  :meta {
+    #name "compressed_scalars"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":BoolFlag" ( ":Boolean" ":BoolFlag" ( #TRUE #TRUE ) ) ]
+      [ ":OptVal" ( ":Option(:String)" ":OptVal" ( #TRUE #TRUE ) ) ]
+      [ ":ChoiceVal" ( ":Either(:Int :String)" ":ChoiceVal" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:BoolFlag :BoolFlag :OptVal :OptVal :ChoiceVal :ChoiceVal)" "" ( #TRUE #TRUE ) ) ]
+    }
+    #14 [
+      #1 #TRUE
+      #1 #FALSE
+      #9 ( #SOME
+        #5 "Payload"
+      )
+      #10 #NONE
+      #11 ( #LEFT
+        #2 ( -100 32 #FALSE )
+      )
+      #12 ( #RIGHT
+        #5 "Success"
+      )
+    ]
+  )
+}

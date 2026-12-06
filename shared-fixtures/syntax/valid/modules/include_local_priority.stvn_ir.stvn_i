@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "include_local_priority"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":ConflictType" ( ":Int" ":ConflictType" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Int" ":ConflictType" ( #TRUE #TRUE ) ) ]
+    }
+    #2 ( 42 32 #FALSE )
+  )
+}

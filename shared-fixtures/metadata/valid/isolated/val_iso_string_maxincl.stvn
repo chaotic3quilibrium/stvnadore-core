@@ -1,0 +1,18 @@
+// ==============================================================================
+// STVN METADATA TEST FIXTURE (CANONICAL SUITE 2.0.0)
+// ==============================================================================
+// FIXTURE-ID:         val_iso_string_maxincl
+// MATRIX-POSITION:    3.3
+// MATRIX-CATEGORY:    Bounds
+// TARGET-TYPE:        :String
+// FACET-NAME:         #maxIncl
+// COVERAGE-KIND:      ISOLATED_VALID
+// DESCRIPTION:        Lexicographical interval; inclusive upper bound
+// ==============================================================================
+{
+  :defs {
+  :TestedType { #maxIncl "alpha" } :String
+  }
+  :type :TestedType
+  :body "alpha"
+}

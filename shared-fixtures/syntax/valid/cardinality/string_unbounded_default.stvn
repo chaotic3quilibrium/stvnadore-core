@@ -1,0 +1,14 @@
+// @spec: SPEC-06-STRING-CARD
+// @case: Positive - Unadorned string with default allocation capacity
+{
+  :meta {
+    #name "string_unbounded_default"
+    #kind #BODY
+  }
+  :defs {
+    :UnboundedText :String
+  }
+
+  :type :UnboundedText
+  :body "Standard string payload subject to default 16 MiB allocation capacity limit"
+}

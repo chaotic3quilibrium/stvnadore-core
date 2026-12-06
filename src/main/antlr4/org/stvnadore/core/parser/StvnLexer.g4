@@ -3,9 +3,102 @@ lexer grammar StvnLexer;
 @members {
     // Isolated Lexer state to track exact fencing boundaries during Mode transitions
     private String currentFenceTag = "";
+    private final java.util.Deque<String> mismatchedNestedTags = new java.util.ArrayDeque<>();
 
     public String getCurrentFenceTag() {
         return currentFenceTag;
+    }
+
+    private static boolean isValidFenceTagChar(int ch) {
+        return (ch >= 'a' && ch <= 'z')
+            || (ch >= 'A' && ch <= 'Z')
+            || (ch >= '0' && ch <= '9')
+            || ch == '_'
+            || ch == '-';
+    }
+
+    private boolean hasMatchingCloseAhead(String tag) {
+        int start = _input.index();
+        int size = _input.size();
+        if (start >= size) {
+            return false;
+        }
+        String rem = _input.getText(org.antlr.v4.runtime.misc.Interval.of(start, size - 1));
+        return rem.contains("[" + tag + "]\"\"\"");
+    }
+
+    private boolean hasDepthZeroCandidateCloseAhead() {
+        int start = _input.index();
+        int size = _input.size();
+        if (start >= size) {
+            return false;
+        }
+        String rem = _input.getText(org.antlr.v4.runtime.misc.Interval.of(start, size - 1));
+        int len = rem.length();
+        java.util.Deque<String> nestedStack = new java.util.ArrayDeque<>();
+        int i = 0;
+        while (i < len) {
+            if (rem.startsWith("\"\"\"[", i)) {
+                int p = i + 4;
+                while (p < len && isValidFenceTagChar(rem.charAt(p))) {
+                    p++;
+                }
+                int tagLen = p - (i + 4);
+                if (tagLen >= 1 && tagLen <= 256 && p < len && rem.charAt(p) == ']') {
+                    int scan = p + 1;
+                    while (scan < len && rem.charAt(scan) == ' ') {
+                        scan++;
+                    }
+                    if (scan < len && (rem.charAt(scan) == '\r' || rem.charAt(scan) == '\n')) {
+                        int afterBreak = (rem.charAt(scan) == '\r' && scan + 1 < len && rem.charAt(scan + 1) == '\n')
+                            ? scan + 2
+                            : scan + 1;
+                        String innerTag = rem.substring(i + 4, p);
+                        if (rem.indexOf("[" + innerTag + "]\"\"\"", afterBreak) >= 0) {
+                            nestedStack.push(innerTag);
+                            i = afterBreak;
+                            continue;
+                        }
+                    }
+                }
+            }
+            if (rem.charAt(i) == '[') {
+                int closeBracket = rem.indexOf(']', i + 1);
+                if (closeBracket > i) {
+                    boolean validCloseSpan = true;
+                    for (int k = i + 1; k < closeBracket; k++) {
+                        char c = rem.charAt(k);
+                        if (c == '\r' || c == '\n' || c == '[') {
+                            validCloseSpan = false;
+                            break;
+                        }
+                    }
+                    if (validCloseSpan && rem.startsWith("\"\"\"", closeBracket + 1)) {
+                        String closeTag = rem.substring(i + 1, closeBracket);
+                        if (!nestedStack.isEmpty()) {
+                            if (closeTag.equals(nestedStack.peek())) {
+                                nestedStack.pop();
+                            }
+                            i = closeBracket + 4;
+                            continue;
+                        }
+                        return true;
+                    }
+                }
+            }
+            i++;
+        }
+        return false;
+    }
+
+    private static String stripTrailingSingleLineBreak(String text) {
+        if (text.endsWith("\r\n")) {
+            return text.substring(0, text.length() - 2);
+        }
+        if (text.endsWith("\n") || text.endsWith("\r")) {
+            return text.substring(0, text.length() - 1);
+        }
+        return text;
     }
 }
 
@@ -14,8 +107,8 @@ lexer grammar StvnLexer;
 // ============================================================================
 
 SPACE         : [ \r\n]+ -> skip ;
-TAB_CHARACTER : '\t'+ ;
-COMMENT : '//' ~[\r\n]* -> skip ;
+TAB_CHARACTER : '\t'+ -> channel(HIDDEN) ;
+COMMENT       : '//' ~[\r\n]* -> channel(HIDDEN) ;
 
 LBRACK : '[' ;
 RBRACK : ']' ;
@@ -25,6 +118,7 @@ LBRACE : '{' ;
 RBRACE : '}' ;
 FSLASH : '/' ;
 
+KW_META    : ':meta' ;
 KW_DEFS    : ':defs' ;
 KW_TYPE    : ':type' ;
 KW_BODY    : ':body' ;
@@ -32,6 +126,15 @@ KW_INCLUDE : ':include' ;
 KW_PACKAGE : ':package' ;
 KW_USE     : ':use' ;
 KW_STRIP   : '#strip' ;
+
+KW_META_NAME   : '#name' ;
+KW_META_DOMAIN : '#domain' ;
+KW_META_KIND   : '#kind' ;
+
+KW_KIND_BODY         : '#BODY' ;
+KW_KIND_DEFS         : '#DEFS' ;
+KW_KIND_BODY_INCLUDE : '#BODY_INCLUDE' ;
+KW_KIND_DEFS_INCLUDE : '#DEFS_INCLUDE' ;
 
 KW_EQUATABLE       : '#equatable' ;
 KW_COMPARABLE      : '#comparable' ;
@@ -43,13 +146,26 @@ KW_MAX_EXCL        : '#maxExcl' ;
 KW_REGEX           : '#regex' ;
 KW_FILTER_INCL     : '#filterIncl' ;
 KW_FILTER_EXCL     : '#filterExcl' ;
+KW_SIZE            : '#size' ;
+KW_UNSIGNED        : '#unsigned' ;
+KW_EXACT           : '#exact' ;
+KW_MIN_SIZE        : '#minSize' ;
+KW_MAX_SIZE        : '#maxSize' ;
+KW_INVERTIBLE      : '#invertible' ;
+KW_OFFSET          : '#offset' ;
+KW_ZONED           : '#zoned' ;
+KW_AUDITED         : '#audited' ;
+
+KW_SCALE_S         : '#s' ;
+KW_SCALE_MS        : '#ms' ;
+KW_SCALE_US        : '#us' ;
+KW_SCALE_NS        : '#ns' ;
 
 KW_TUPLE     : ':Tuple' ;
 KW_ENUM      : ':Enum' ;
 KW_OPTION    : ':Option' ;
 KW_EITHER    : ':Either' ;
 KW_UNION     : ':Union' ;
-KW_MAP_ENTRY : ':MapEntry' ;
 
 KW_TRUE        : '#TRUE' ;
 KW_FALSE       : '#FALSE' ;
@@ -67,22 +183,15 @@ KW_LEFT_SHORT  : '#L' ;
 KW_RIGHT_SHORT : '#R' ;
 
 ATOM_BOOLEAN          : ':Boolean' ;
-ATOM_UINT             : ':Uint' [0-9]* ;
-ATOM_INT              : ':Int' [0-9]* ;
-ATOM_FLOAT_EXACT      : ':FloatExact' ;
-ATOM_FLOAT            : ':Float' [0-9]* ;
-ATOM_STRING_FIXED     : ':StringFixed' [0-9]* ;
-ATOM_STRING           : ':String' [0-9]* ;
-ATOM_STRING_NON_EMPTY : ':StringNonEmpty' [0-9]* ;
+ATOM_INT              : ':Int' ;
+ATOM_FLOAT            : ':Float' ;
+ATOM_STRING           : ':String' ;
+ATOM_TIME_EPOCH       : ':TimeEpoch' ;
+ATOM_DATE_TIME        : ':DateTime' ;
 
 COLL_SEQ               : ':Seq' ;
-COLL_SEQ_NON_EMPTY    : ':SeqNonEmpty' ;
 COLL_SET               : ':Set' ;
-COLL_SET_NON_EMPTY    : ':SetNonEmpty' ;
 COLL_MAP               : ':Map' ;
-COLL_MAP_NON_EMPTY    : ':MapNonEmpty' ;
-COLL_MAP_INV           : ':MapInv' ;
-COLL_MAP_INV_NON_EMPTY : ':MapInvNonEmpty' ;
 
 UNION_TAG_PREFIX : '#' [1-9] [0-9]* ;
 
@@ -93,11 +202,12 @@ IDENTIFIER   : [a-zA-Z_][a-zA-Z0-9_]* ;
 // Base-10, Hexadecimal (0x), Binary (0b), and Octal (0o) match rules
 LITERAL_INTEGER : '-'? ('0' [xX] [0-9a-fA-F]+ | '0' [bB] [01]+ | '0' [oO] [0-7]+ | [1-9][0-9]* | '0') ;
 LITERAL_FLOAT : '-'? [0-9]+ '.' [0-9]+ ([eE] [-+]? [0-9]+)? ;
-LITERAL_STRING_SIMPLE : '"' (~["\\\r\n] | '\\' .)* '"' ;
+LITERAL_STRING_SIMPLE : '"' (~["\\\r\n\t] | '\\' ~[\r\n])* '"' ;
 
 fragment FENCE_TAG_CHAR : [a-zA-Z0-9_-] ;
+fragment FENCE_NEWLINE  : '\r\n' | '\r' | '\n' ;
 
-FENCE_START : '"""' '->'? '[' FENCE_TAG_CHAR+ ']' [ \r]* '\n' {
+FENCE_START : '"""[' FENCE_TAG_CHAR+ ']' ' '* FENCE_NEWLINE {
     String text = getText();
     int start = text.indexOf('[') + 1;
     int end = text.indexOf(']', start);
@@ -105,19 +215,32 @@ FENCE_START : '"""' '->'? '[' FENCE_TAG_CHAR+ ']' [ \r]* '\n' {
     if (tag.length() > 256) {
         setType(MALFORMED_FENCE_OPEN);
         pushMode(MALFORMED_FENCED_STRING);
+    } else if (!hasMatchingCloseAhead(tag) && hasDepthZeroCandidateCloseAhead()) {
+        setType(MALFORMED_FENCE_OPEN);
+        mismatchedNestedTags.clear();
+        pushMode(MISMATCHED_FENCED_STRING);
     } else {
         currentFenceTag = tag;
         pushMode(FENCED_STRING);
     }
 } ;
 
-MALFORMED_FENCE_OPEN : '"""' '->'? '[' ~[\r\n]* '\n' {
+PROHIBITED_FENCE_START : '"""->[' ( ~[\r\n"] | '"' ~[\r\n"] | '""' ~[\r\n"] )* FENCE_NEWLINE {
+    setType(MALFORMED_FENCE_OPEN);
     pushMode(MALFORMED_FENCED_STRING);
 } ;
 
-MALFORMED_FENCE_CLOSE : '[' ~[\r\n\]]* ']"""' ;
+MALFORMED_FENCE_INLINE : '"""' ~[\r\n]*? '"""' {
+    setType(MALFORMED_FENCE_OPEN);
+} ;
 
-BLOCK_STRING_TRIGGER : '"""' -> more, pushMode(STANDARD_BLOCK);
+MALFORMED_FENCE_OPEN : '"""' ( ~[\r\n"] | '"' ~[\r\n"] | '""' ~[\r\n"] )* (FENCE_NEWLINE | EOF) {
+    if (!stripTrailingSingleLineBreak(getText()).equals(getText())) {
+        pushMode(MALFORMED_FENCED_STRING);
+    }
+} ;
+
+MALFORMED_FENCE_CLOSE : '[' ~[\r\n\]]* ']"""' ;
 
 // ============================================================================
 // 2. ISOLATED LEXER MODES
@@ -132,16 +255,37 @@ FENCE_CONTENT : . ;
 
 mode MALFORMED_FENCED_STRING;
 
-// Consume and skip the closing delimiter to return cleanly to DEFAULT_MODE
-MALFORMED_FENCE_END : '[' ~[\r\n\]]* ']"""' -> skip, popMode ;
+// Consume the closing delimiter on the default channel to return cleanly to DEFAULT_MODE while preserving AST slot arity
+MALFORMED_FENCE_END : ('[' ~[\r\n\]]* ']"""' | '"""[' ~[\r\n\]]* ']') -> popMode ;
+MALFORMED_BLOCK_END : '"""' -> popMode ;
 
-// Silently skip body characters to prevent cascading syntax errors in DEFAULT_MODE
-MALFORMED_FENCE_CONTENT : . -> skip ;
+// Retain body characters for malformedFencedString without cascading syntax errors in DEFAULT_MODE
+MALFORMED_FENCE_CONTENT : . ;
 
-mode STANDARD_BLOCK;
+mode MISMATCHED_FENCED_STRING;
 
-// Pops the mode and emits the accumulated text buffer as a single clean token
-LITERAL_STRING_BLOCK : '"""' -> popMode ;
+MISMATCHED_NESTED_OPEN : '"""[' FENCE_TAG_CHAR+ ']' ' '* FENCE_NEWLINE {
+    String text = getText();
+    int closeBracket = text.indexOf(']');
+    String innerTag = text.substring(4, closeBracket);
+    if (innerTag.length() <= 256 && hasMatchingCloseAhead(innerTag)) {
+        mismatchedNestedTags.push(innerTag);
+    }
+    setType(MALFORMED_FENCE_CONTENT);
+} ;
 
-// Greedily collect multi-line characters into the current token buffer
-BLOCK_CONTENT : . -> more ;
+MISMATCHED_CANDIDATE_END : '[' ~[\r\n[\]]* ']"""' {
+    String text = getText();
+    String closeTag = text.substring(1, text.length() - 4);
+    if (!mismatchedNestedTags.isEmpty()) {
+        if (closeTag.equals(mismatchedNestedTags.peek())) {
+            mismatchedNestedTags.pop();
+        }
+        setType(MALFORMED_FENCE_CONTENT);
+    } else {
+        setType(MALFORMED_FENCE_END);
+        popMode();
+    }
+} ;
+
+MISMATCHED_FENCE_CHAR : . -> type(MALFORMED_FENCE_CONTENT) ;

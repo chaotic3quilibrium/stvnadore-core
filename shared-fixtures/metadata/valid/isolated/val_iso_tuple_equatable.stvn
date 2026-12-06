@@ -1,0 +1,18 @@
+// ==============================================================================
+// STVN METADATA TEST FIXTURE (CANONICAL SUITE 2.0.0)
+// ==============================================================================
+// FIXTURE-ID:         val_iso_tuple_equatable
+// MATRIX-POSITION:    2.1
+// MATRIX-CATEGORY:    Trait
+// TARGET-TYPE:        :Tuple
+// FACET-NAME:         #equatable
+// COVERAGE-KIND:      ISOLATED_VALID
+// DESCRIPTION:        Enables structural field-by-field equality comparison (derived inductively from all constituent fields)
+// ==============================================================================
+{
+  :defs {
+  :TestedType { #equatable #FALSE } :Tuple( :Int :String )
+  }
+  :type :TestedType
+  :body ( 42 "alpha" )
+}

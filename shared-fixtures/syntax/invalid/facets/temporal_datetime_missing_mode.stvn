@@ -1,0 +1,10 @@
+// @spec: SPEC-03-TEMPORAL-DATETIME
+// @case: Negative - Reject temporal datetime missing mode
+// @error: ERR_DATETIME_MODE_INVALID
+{
+  :defs {
+    :EventTime :DateTime
+  }
+  :type :EventTime
+  :body "2026-03-15T08:00:00Z"
+}

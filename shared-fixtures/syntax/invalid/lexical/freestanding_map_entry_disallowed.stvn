@@ -1,0 +1,7 @@
+// @spec: SPEC-12-SYNTAX-LEXICAL
+// @case: Negative - Reject freestanding map entry disallowed
+// @error: ERR_UNKNOWN_TYPE
+{
+  :type :MapEntry
+  :body [ "key" 42 ]
+}

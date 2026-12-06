@@ -18,6 +18,7 @@ import org.stvnadore.core.binary.readers.StvnSeqReader;
 import org.stvnadore.core.binary.readers.StvnTupleReader;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.utils.StvnBinaryUtils;
+import org.stvnadore.core.utils.StvnProjectPaths;
 import org.stvnadore.core.validation.MalformedPayloadException;
 
 import java.io.IOException;
@@ -26,7 +27,6 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -43,7 +43,7 @@ class StvnBinaryCrc32cTrailerTest {
   @Test
   @DisplayName("TC-CRC-01: Encode and decode with valid CRC-32C trailer")
   void testEncodeAndDecodeWithCrc32cTrailerValid() {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
 
     var encoderNoCrc = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), false);
     ByteBuffer bufNoCrc = encoderNoCrc.encode(ir);
@@ -62,16 +62,17 @@ class StvnBinaryCrc32cTrailerTest {
 
     var root = StvnBinaryDecoder.open(bufCrc);
     StvnValue unpacked = StvnBinaryDecoder.unpack(root, Optional.of(ir.schema()));
-    assertInstanceOf(StvnValue.StvnInteger.class, unpacked);
-    assertEquals(BigInteger.valueOf(42), ((StvnValue.StvnInteger) unpacked).value());
+    assertInstanceOf(StvnValue.StvnInt.class, unpacked);
+    assertEquals(BigInteger.valueOf(42), ((StvnValue.StvnInt) unpacked).value());
   }
 
   @Test
   @DisplayName("TC-CRC-02: CRC-32C across all scalar and collection types")
   void testCrc32cAcrossAllScalarAndCollectionTypes() throws IOException {
-    Path validFixturePath = Paths.get("shared-fixtures/valid-syntax/crc32c_trailer_valid.stvn");
+    Path validFixturePath =
+        StvnProjectPaths.resolve("shared-fixtures", "syntax", "valid", "scalars", "crc32c_trailer_valid.stvn");
     String stvnContent = Files.readString(validFixturePath);
-    var expectedIr = StvnCompiler.compile(stvnContent, validFixturePath.toString()).orElseThrow();
+    var expectedIr = StvnCompiler.compilePayload(stvnContent, validFixturePath.toString()).orElseThrow();
 
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), true);
     ByteBuffer buf = encoder.encode(expectedIr);
@@ -82,22 +83,22 @@ class StvnBinaryCrc32cTrailerTest {
     var root = StvnBinaryDecoder.open(buf);
     StvnValue unpacked = StvnBinaryDecoder.unpack(root, Optional.of(expectedIr.schema()));
 
-    assertEquals(expectedIr.toString(), unpacked.toString(),
-        "Unpacked AST from CRC-32C protected binary must equal original compiled AST");
+    assertEquals(expectedIr, unpacked,
+        "Unpacked IR from CRC-32C protected binary must equal original compiled IR");
   }
 
   @Test
   @DisplayName("TC-CRC-03: Single-bit payload corruption triggers CRC-32C mismatch")
   void testCrc32cSingleBitPayloadCorruption() {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), true);
     ByteBuffer buf = encoder.encode(ir);
 
     byte[] bytes = new byte[buf.remaining()];
     buf.duplicate().get(bytes);
 
-    // Tamper with a byte inside the payload arena (e.g. byte 6)
-    bytes[6] ^= 0x01;
+    // Tamper with a byte inside the payload arena (last byte before 4-byte CRC-32C trailer)
+    bytes[bytes.length - 5] ^= 0x01;
 
     ByteBuffer corrupted = ByteBuffer.wrap(bytes);
     MalformedPayloadException ex = assertThrows(
@@ -110,7 +111,7 @@ class StvnBinaryCrc32cTrailerTest {
   @Test
   @DisplayName("TC-CRC-04: Trailer corruption triggers CRC-32C mismatch")
   void testCrc32cTrailerCorruption() {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), true);
     ByteBuffer buf = encoder.encode(ir);
 
@@ -129,11 +130,11 @@ class StvnBinaryCrc32cTrailerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(ints = {5, 6, 7, 8})
-  @DisplayName("TC-CRC-05: Truncated buffer below 9 bytes throws MalformedPayloadException")
-  void testCrc32cTruncatedBufferBelow9Bytes(int size) {
+  @ValueSource(ints = {6, 7, 8, 9, 10, 11})
+  @DisplayName("TC-CRC-05: Truncated buffer below 12 bytes throws MalformedPayloadException")
+  void testCrc32cTruncatedBufferBelow12Bytes(int size) {
     ByteBuffer shortBuf = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN);
-    shortBuf.putInt(StvnBinaryUtils.MAGIC_BYTES);
+    shortBuf.put((byte) 'S').put((byte) 'T').put((byte) 'V').put((byte) 'N');
     shortBuf.put((byte) StvnBinaryUtils.CONTROL_MASK_TRAILER_CRC32C); // Bit 7 set
     for (int i = 5; i < size; i++) {
       shortBuf.put((byte) 0x00);
@@ -154,9 +155,9 @@ class StvnBinaryCrc32cTrailerTest {
   @DisplayName("TC-CRC-06: Zero-copy readers are oblivious to CRC-32C trailer")
   void testZeroCopyReadersObliviousToTrailer() {
     // 1. Test Tuple Reader
-    var tupleIr = StvnCompiler.compile("""
+    var tupleIr = StvnCompiler.compilePayload("""
         {
-          :type :Tuple( :Seq(:Int32) :Map(:String :Int32) )
+          :type :Tuple( :Seq(:Int) :Map(:String :Int) )
           :body ( [ 10 20 30 ] { [ "alpha" 100 ] [ "beta" 200 ] } )
         }
         """).orElseThrow();
@@ -173,14 +174,14 @@ class StvnBinaryCrc32cTrailerTest {
     assertEquals(2, tupleReader.size());
 
     // 2. Test Seq Reader directly as root
-    var seqIr = StvnCompiler.compile("{ :type :Seq(:Int32) :body [ 1 2 3 ] }").orElseThrow();
+    var seqIr = StvnCompiler.compilePayload("{ :type :Seq(:Int) :body [ 1 2 3 ] }").orElseThrow();
     ByteBuffer seqBuf = encoder.encode(seqIr);
     var seqRoot = StvnBinaryDecoder.open(seqBuf);
     StvnSeqReader seqReader = StvnBinaryDecoder.readRootSeq(seqRoot, Optional.of(seqIr.schema()));
     assertEquals(3, seqReader.size());
 
     // 3. Test Map Reader directly as root
-    var mapIr = StvnCompiler.compile("{ :type :Map(:String :Int32) :body { [ \"x\" 1 ] [ \"y\" 2 ] } }").orElseThrow();
+    var mapIr = StvnCompiler.compilePayload("{ :type :Map(:String :Int) :body { [ \"x\" 1 ] [ \"y\" 2 ] } }").orElseThrow();
     ByteBuffer mapBuf = encoder.encode(mapIr);
     var mapRoot = StvnBinaryDecoder.open(mapBuf);
     StvnMapReader mapReader = StvnBinaryDecoder.readRootMap(mapRoot, Optional.of(mapIr.schema()));
@@ -190,10 +191,11 @@ class StvnBinaryCrc32cTrailerTest {
   @Test
   @DisplayName("TC-CRC-09: Backward compatibility - all non-CRC valid fixtures parse without trailer")
   void testBackwardCompatibilityAll21FixturesWithoutTrailer() throws IOException {
-    Path validDir = Paths.get("shared-fixtures/valid-syntax");
+    Path validDir = StvnProjectPaths.resolve("shared-fixtures", "syntax", "valid");
     try (Stream<Path> stream = Files.walk(validDir)) {
       List<Path> nonCrcBins = stream
-          .filter(p -> p.toString().endsWith(".stvn_bin"))
+          .filter(Files::isRegularFile)
+          .filter(p -> p.toString().endsWith(".stvn_b"))
           .filter(p -> !p.getFileName().toString().contains("crc32c"))
           .toList();
 
@@ -215,9 +217,9 @@ class StvnBinaryCrc32cTrailerTest {
   @Test
   @DisplayName("TC-CRC-10: Direct ByteBuffer and Heap ByteBuffer parity")
   void testDirectByteBufferAndHeapByteBufferParity() {
-    var ir = StvnCompiler.compile("""
+    var ir = StvnCompiler.compilePayload("""
         {
-          :type :Tuple( :Int32 :String )
+          :type :Tuple( :Int :String )
           :body ( 42 "direct-parity" )
         }
         """).orElseThrow();
@@ -238,13 +240,14 @@ class StvnBinaryCrc32cTrailerTest {
     var directRoot = StvnBinaryDecoder.open(directBuf);
     StvnValue directValue = StvnBinaryDecoder.unpack(directRoot, Optional.of(ir.schema()));
 
-    assertEquals(heapValue.toString(), directValue.toString(),
-        "Direct buffer and heap buffer unpacking must yield identical AST results");
+    assertEquals(heapValue, directValue,
+        "Direct buffer and heap buffer unpacking must yield identical IR results");
 
     // Corrupt Direct Buffer and verify failure
     ByteBuffer corruptedDirect = ByteBuffer.allocateDirect(directBuf.capacity()).order(ByteOrder.LITTLE_ENDIAN);
     corruptedDirect.put(directBuf.duplicate().position(0));
-    corruptedDirect.put(6, (byte) (corruptedDirect.get(6) ^ 0x01));
+    int corruptedByte = Byte.toUnsignedInt(corruptedDirect.get(6)) ^ 0x01;
+    corruptedDirect.put(6, (byte) corruptedByte);
     corruptedDirect.flip();
 
     assertThrows(MalformedPayloadException.class, () -> StvnBinaryDecoder.open(corruptedDirect));

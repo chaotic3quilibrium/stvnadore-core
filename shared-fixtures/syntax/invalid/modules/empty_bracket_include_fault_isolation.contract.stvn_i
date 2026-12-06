@@ -1,0 +1,15 @@
+{
+  :meta {
+    #name "empty_bracket_include_fault_isolation"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E004 #ERR_EMPTY_DIRECTIVE_BLOCK #ERROR 8 14 137 139 "Empty directive ':include []' is prohibited; specify at least one module path string literal or remove ':include []'" )
+    ( #E004 #ERR_EMPTY_DIRECTIVE_BLOCK #ERROR 9 14 153 160 "Empty directive ':include []' is prohibited; specify at least one module path string literal or remove ':include []'" )
+  ]
+}

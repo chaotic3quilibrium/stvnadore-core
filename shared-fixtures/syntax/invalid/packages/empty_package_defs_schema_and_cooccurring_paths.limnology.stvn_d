@@ -1,0 +1,26 @@
+{
+  :meta {
+    #name "empty_package_defs_schema_and_cooccurring_paths"
+    #domain "limnology"
+    #kind #DEFS
+  }
+  :defs {
+    :package :limno/empty_defs {}
+
+    :package :limno/only_prelude_use {
+      :use [ :org/stvnadore/prelude { #strip } ]
+    }
+
+    :package :limno/slash_use_only/ {
+      :use [ :org/stvnadore/prelude { #strip } ]
+    }
+
+    :package :org/stvnadore/rogue_use {
+      :use [ :org/stvnadore/prelude { #strip } ]
+    }
+
+    :package :limno/core {
+      :SampleId { #unsigned } :Int
+    }
+  }
+}

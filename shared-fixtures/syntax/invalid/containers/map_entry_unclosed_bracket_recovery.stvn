@@ -1,0 +1,12 @@
+{
+  :meta {
+    #name "map_entry_unclosed_bracket_recovery"
+    #kind #BODY
+  }
+  :defs {
+    :AxisCode { #minSize 2 #maxSize 8 } :String
+    :CellNote { #minSize 1 #maxSize 32 } :String
+  }
+  :type { #minSize 1 #maxSize 4 } :Map(:AxisCode :CellNote)
+  :body { [ "AX1" }
+}

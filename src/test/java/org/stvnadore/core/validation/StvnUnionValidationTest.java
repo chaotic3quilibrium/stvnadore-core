@@ -1,15 +1,13 @@
 package org.stvnadore.core.validation;
 
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.stvnadore.core.StvnCompiler;
 import org.stvnadore.core.ir.StvnValue;
+import org.stvnadore.core.ir.StvnValue.EitherBranch;
 import org.stvnadore.core.ir.StvnValue.StvnUnion;
-import org.stvnadore.core.parser.StvnLexer;
-import org.stvnadore.core.parser.StvnParser;
 
+import java.math.BigInteger;
 import java.util.Optional;
 
 class StvnUnionValidationTest {
@@ -19,18 +17,18 @@ class StvnUnionValidationTest {
     String input = """
         {
           :defs {
-            :MyUnion :Union(:Int32 :String)
+            :MyUnion :Union(:Int :String)
           }
           :type :MyUnion
           :body #1 42
         }
         """;
-    var valueOpt = StvnCompiler.compile(input);
+    var valueOpt = StvnCompiler.compilePayload(input);
     Assertions.assertTrue(valueOpt.isPresent());
     StvnValue val = valueOpt.get();
     Assertions.assertTrue(val instanceof StvnUnion);
     StvnUnion unionVal = (StvnUnion) val;
-    Assertions.assertEquals(0, unionVal.tagIndex());
+    Assertions.assertEquals(BigInteger.ONE, unionVal.oneBasedBranchIndex());
   }
 
   @Test
@@ -38,18 +36,18 @@ class StvnUnionValidationTest {
     String input = """
         {
           :defs {
-            :MyUnion :Union(:Int32 :String)
+            :MyUnion :Union(:Int :String)
           }
           :type :MyUnion
           :body "hello"
         }
         """;
-    var valueOpt = StvnCompiler.compile(input);
+    var valueOpt = StvnCompiler.compilePayload(input);
     Assertions.assertTrue(valueOpt.isPresent());
     StvnValue val = valueOpt.get();
     Assertions.assertTrue(val instanceof StvnUnion);
     StvnUnion unionVal = (StvnUnion) val;
-    Assertions.assertEquals(1, unionVal.tagIndex());
+    Assertions.assertEquals(BigInteger.TWO, unionVal.oneBasedBranchIndex());
   }
 
   @Test
@@ -57,14 +55,14 @@ class StvnUnionValidationTest {
     String input = """
         {
           :defs {
-            :MyUnion :Union(:Int32 :String)
+            :MyUnion :Union(:Int :String)
           }
           :type :MyUnion
           :body #3 42
         }
         """;
     var exception = Assertions.assertThrows(StvnMalformedLiteralException.class, () -> {
-      StvnCompiler.compile(input);
+      StvnCompiler.compilePayload(input);
     });
     Assertions.assertTrue(exception.getMessage().contains("Union variant tag '#3' exceeds branch count (2)"));
     int tagStart = input.indexOf("#3");
@@ -77,14 +75,14 @@ class StvnUnionValidationTest {
     String input = """
         {
           :defs {
-            :MyUnion :Union(:Int32 :Int)
+            :MyUnion :Union(:Int :Int)
           }
           :type :MyUnion
           :body 42
         }
         """;
     var exception = Assertions.assertThrows(StvnCollectionCollisionException.class, () -> {
-      StvnCompiler.compile(input);
+      StvnCompiler.compilePayload(input);
     });
     Assertions.assertTrue(exception.getMessage().contains("Ambiguous implicit resolution: Value matches multiple branches"));
   }
@@ -94,7 +92,7 @@ class StvnUnionValidationTest {
     String input = """
         {
           :defs {
-            :MyInt { #minIncl 1 } :Int32
+            :MyInt { #minIncl 1 } :Int
             :MyUnion :Union(:MyInt :MyInt)
           }
           :type :MyUnion
@@ -102,7 +100,7 @@ class StvnUnionValidationTest {
         }
         """;
     var exception = Assertions.assertThrows(StvnCollectionCollisionException.class, () -> {
-      StvnCompiler.compile(input);
+      StvnCompiler.compilePayload(input);
     });
     Assertions.assertTrue(exception.getMessage().contains("Ambiguous implicit resolution: Value matches multiple branches"));
   }
@@ -112,19 +110,18 @@ class StvnUnionValidationTest {
     String input = """
         {
           :defs {
-            :MyInt { #minIncl 1 } :Int32
+            :MyInt { #minIncl 1 } :Int
             :MyEither :Either(:MyInt :MyInt)
           }
           :type :MyEither
           :body #Left 42
         }
         """;
-    var valOpt = StvnCompiler.compile(input);
+    var valOpt = StvnCompiler.compilePayload(input);
     Assertions.assertTrue(valOpt.isPresent());
     Assertions.assertInstanceOf(StvnValue.StvnEither.class, valOpt.get());
     var either = (StvnValue.StvnEither) valOpt.get();
-    Assertions.assertFalse(either.isRight());
-    Assertions.assertTrue(either.isAmbiguous());
+    Assertions.assertEquals(EitherBranch.LEFT, either.branch());
   }
 
   @Test
@@ -132,65 +129,51 @@ class StvnUnionValidationTest {
     String input = """
         {
           :defs {
-            :MyUnion :Union(:Int32 :String)
+            :MyUnion :Union(:Int :String)
           }
           :type :MyUnion
           :body #1 42
         }
         """;
-    var lexer = new StvnLexer(CharStreams.fromString(input));
-    lexer.removeErrorListeners();
-    var parser = new StvnParser(new CommonTokenStream(lexer));
-    var doc = parser.stvnDocument();
-
-    var resolvedSchema = StvnTypeResolver.resolvePrimitiveSchema(doc, doc.documentBody().typeEntry().schemaType(), new java.util.HashSet<>()).orElseThrow();
-    // Int32 and String are both equatable and comparable, so the union should also be
-    Assertions.assertEquals(Optional.of(true), resolvedSchema.constraints().equatable());
-    Assertions.assertEquals(Optional.of(true), resolvedSchema.constraints().comparable());
+    var schema = StvnCompiler.compile(input).document().orElseThrow()
+        .defs().findType(":MyUnion").orElseThrow();
+    Assertions.assertTrue(schema.traits().equatable());
+    Assertions.assertTrue(schema.traits().comparable());
   }
 
   @Test
   void testUnionTraitDerivationBubblingNonEquatableBranch() {
-    // Float32 is non-equatable by default
     String input = """
         {
           :defs {
-            :MyUnion :Union(:Float32 :String)
+            :MyUnion :Union(:Float :String)
           }
           :type :MyUnion
           :body #2 "test"
         }
         """;
-    var lexer = new StvnLexer(CharStreams.fromString(input));
-    lexer.removeErrorListeners();
-    var parser = new StvnParser(new CommonTokenStream(lexer));
-    var doc = parser.stvnDocument();
-
-    var resolvedSchema = StvnTypeResolver.resolvePrimitiveSchema(doc, doc.documentBody().typeEntry().schemaType(), new java.util.HashSet<>()).orElseThrow();
-    // One branch is non-equatable, so logical AND results in false
-    Assertions.assertEquals(Optional.of(false), resolvedSchema.constraints().equatable());
-    Assertions.assertEquals(Optional.of(true), resolvedSchema.constraints().comparable());
+    var schema = StvnCompiler.compile(input).document().orElseThrow()
+        .defs().findType(":MyUnion").orElseThrow();
+    Assertions.assertFalse(schema.traits().equatable());
+    Assertions.assertTrue(schema.traits().comparable());
   }
 
   @Test
   void testUnionTraitDerivationHaltedByExplicitOverride() {
-    // Explicitly annotated as non-equatable and non-comparable
     String input = """
         {
           :defs {
-            :MyUnion { #equatable #FALSE #comparable #FALSE } :Union(:Int32 :String)
+            :MyUnion { #equatable #FALSE #comparable #FALSE } :Union(:Int :String)
           }
           :type :MyUnion
           :body #1 42
         }
         """;
-    var lexer = new StvnLexer(CharStreams.fromString(input));
-    lexer.removeErrorListeners();
-    var parser = new StvnParser(new CommonTokenStream(lexer));
-    var doc = parser.stvnDocument();
-
-    var resolvedSchema = StvnTypeResolver.resolvePrimitiveSchema(doc, doc.documentBody().typeEntry().schemaType(), new java.util.HashSet<>()).orElseThrow();
-    Assertions.assertEquals(Optional.of(false), resolvedSchema.constraints().equatable());
-    Assertions.assertEquals(Optional.of(false), resolvedSchema.constraints().comparable());
+    var schema = StvnCompiler.compile(input).document().orElseThrow()
+        .defs().findType(":MyUnion").orElseThrow();
+    Assertions.assertFalse(schema.traits().equatable());
+    Assertions.assertFalse(schema.traits().comparable());
+    Assertions.assertEquals(Optional.of(false), schema.traits().explicitEquatableOverride());
+    Assertions.assertEquals(Optional.of(false), schema.traits().explicitComparableOverride());
   }
 }

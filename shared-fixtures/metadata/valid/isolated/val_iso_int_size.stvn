@@ -1,0 +1,18 @@
+// ==============================================================================
+// STVN METADATA TEST FIXTURE (CANONICAL SUITE 2.0.0)
+// ==============================================================================
+// FIXTURE-ID:         val_iso_int_size
+// MATRIX-POSITION:    1.3.1
+// MATRIX-CATEGORY:    Definition
+// TARGET-TYPE:        :Int
+// FACET-NAME:         #size
+// COVERAGE-KIND:      ISOLATED_VALID
+// DESCRIPTION:        Storage width in bits (s >= 1); determines integer capacity range; explicit declaration of default 32 on signed :Int or unsigned { #unsigned } :Int is a redundant tautology triggering warning W003 and purged during IR normalization
+// ==============================================================================
+{
+  :defs {
+  :TestedType { #size 64 } :Int
+  }
+  :type :TestedType
+  :body 42
+}

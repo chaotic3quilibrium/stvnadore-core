@@ -1,0 +1,22 @@
+// @spec: SPEC-05-FACET-ORDER
+// @case: Positive - Metadata constraint override semantics
+{
+  :meta {
+    #name "metadata_override"
+    #kind #BODY
+  }
+  :defs {
+    // 1. Grandparent: Establishes explicit boundaries and relies on implicit defaults
+    :HumanAge { #minIncl 0 #maxExcl 121 } :Int
+
+    // 2. Parent: Inherits from grandparent, narrows maxExcl (explicit), and explicitly overrides comparable
+    :ParentAge { #comparable #F #maxExcl 99 } :HumanAge
+
+    // 3. Child: Narrows the inherited minIncl boundary via a fresh explicit override,
+    //    and introduces an explicit, separate maximum exclusive ceiling that safely fits inside the parent's contract.
+    :StrictChildAge { #minIncl 18 #maxExcl 51 } :ParentAge
+  }
+
+  :type :Seq( :StrictChildAge )
+  :body [ 20 32 ]
+}

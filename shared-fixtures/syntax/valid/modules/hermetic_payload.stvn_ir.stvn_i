@@ -1,0 +1,24 @@
+{
+  :meta {
+    #name "hermetic_payload"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":org/example/payload/TransactionId" ( "{#minSize 16 #maxSize 16}:String" ":org/example/payload/TransactionId" ( #TRUE #TRUE ) ) ]
+      [ ":org/example/payload/StatusCode" ( "{#unsigned #size 16}:Int" ":org/example/payload/StatusCode" ( #TRUE #TRUE ) ) ]
+      [ ":Response" ( ":Tuple(:org/example/payload/TransactionId :org/example/payload/StatusCode)" ":Response" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:org/example/payload/TransactionId :org/example/payload/StatusCode)" ":Response" ( #TRUE #TRUE ) ) ]
+    }
+    #14 [
+      #5 "TX-20260911-0001"
+      #2 ( 200 16 #TRUE )
+    ]
+  )
+}

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
-import org.stvnadore.core.ir.StvnValue;
+
 
 /**
  * Validates strict parser configuration, fail-fast behavior, and diagnostic extraction.
@@ -18,14 +18,14 @@ class StvnStrictParserTest {
   void testStrictParserRejectsIllegalFloatSuffixInCompile() {
     var input = """
         {
-          :type :Float32
+          :type :Float
           :body 1.0f
         }
         """;
     
     // Default compile uses STRICT mode internally
     var ex = Assertions.assertThrows(RuntimeException.class, () -> {
-      StvnCompiler.compile(input);
+      StvnCompiler.compilePayload(input);
     });
     
     Assertions.assertTrue(ex.getMessage().contains("STVN Syntax Error") || ex.getMessage().contains("mismatched input"));
@@ -35,7 +35,7 @@ class StvnStrictParserTest {
   void testStrictParserRejectsIllegalFloatSuffixInAnalyze() {
     var input = """
         {
-          :type :Float32
+          :type :Float
           :body 1.0f
         }
         """;
@@ -56,12 +56,12 @@ class StvnStrictParserTest {
   void testStrictParserAcceptsCompliantFloat() {
     var input = """
         {
-          :type :Float32
+          :type :Float
           :body 1.0
         }
         """;
     
-    var val = StvnCompiler.compile(input, null, StvnParserConfig.STRICT);
+    var val = StvnCompiler.compilePayload(input, null, StvnParserConfig.STRICT);
     Assertions.assertTrue(val.isPresent());
   }
 
@@ -69,7 +69,7 @@ class StvnStrictParserTest {
   void testDefaultNonStrictParserAllowsParsingRecoveredAst() {
     var input = """
         {
-          :type :Seq(:Option(:Tuple(:Int32)))
+          :type :Seq(:Option(:Tuple(:Int)))
           :body [ #Some ( ) ]
         }
         """;
@@ -83,7 +83,7 @@ class StvnStrictParserTest {
   void testStrictParserRejectsBrokenSyntaxImmediately() {
     var input = """
         {
-          :type :Int32
+          :type :Int
           :body @
         }
         """;
@@ -102,7 +102,9 @@ class StvnStrictParserTest {
     var input = """
         {
           :defs {
-            :EitherRepeat :Either( :Int32 :Uint32 )
+            :I32 :Int
+            :U32 { #unsigned } :Int
+            :EitherRepeat :Either( :I32 :U32 )
           }
           :type :EitherRepeat
           :body 1
@@ -125,7 +127,7 @@ class StvnStrictParserTest {
   void testStrictParserRejectsRuleEViolation() {
     var input = """
         {
-          :type :Either( :Int32 :String )
+          :type :Either( :Int :String )
           :body 100
         }
         """;

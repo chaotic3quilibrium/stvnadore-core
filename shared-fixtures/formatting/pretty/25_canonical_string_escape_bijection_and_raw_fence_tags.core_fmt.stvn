@@ -1,0 +1,44 @@
+{
+  :meta {
+    #name "25_canonical_string_escape_bijection_and_raw_fence_tags"
+    #domain "core_fmt"
+    #kind #BODY
+  }
+  :defs {
+    :ApiRoute {
+      #minSize 6
+      #maxSize 64
+      #regex """[RAW]
+        ^/api/v[0-9]+\.[0-9]+$[RAW]"""
+    } :String
+    :CodeTag { #minSize 6 #maxSize 6 #regex "^[A-Z]{3}_[0-9]{2}$" } :String
+    :MultilinePat {
+      #minSize 5
+      #maxSize 64
+      #regex """[RAW]
+        ^alpha
+        beta$[RAW]"""
+    } :String
+    :PreservedScript { #preserveIndent #TRUE } :String
+    :ZuluEnvelope :Tuple(:ApiRoute :CodeTag :MultilinePat :PreservedScript :String :String :String :String)
+  }
+  :type :ZuluEnvelope
+  :body (
+    "/api/v1.2"
+    "ABC_42"
+    """[RAW]
+      alpha
+      beta[RAW]"""
+    """[RAW]
+  SELECT "id"	FROM logs[RAW]"""
+    """[RAW_1]
+      header
+      """[RAW]
+      body[RAW_1]"""
+    """[RAW_2]
+      open """[RAW] and close [RAW_1]"""
+      end[RAW_2]"""
+    "✓ 🛰️ 👨‍💻‌/ok"
+    "q\"bs\\lf\ntab\tslash/cr\u000Dbs\u0008ff\u000Cctrl\u001Fzwsp\u200Bbom\uFEFF"
+  )
+}

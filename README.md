@@ -1,17 +1,17 @@
 # STVN Core SDK (`stvnadore-core`)
 
-[![STVN Core SDK](https://img.shields.io/badge/STVN-1.3.1-blue.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md)
+[![STVN Core SDK](https://img.shields.io/badge/STVN-2.0.0-blue.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md)
 [![Java Version Compatibility](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/projects/jdk/21/)
-[![Build Verification Status](https://img.shields.io/badge/Tests-615%20Passed-green.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/test/java/org/stvnadore/core/)
+[![Build Verification Status](https://img.shields.io/badge/Tests-884%20Passed-green.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/test/java/org/stvnadore/core/)
 [![Null Safety](https://img.shields.io/badge/NullMarked-Tier%201%20Soundness-brightgreen.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/SOUNDNESS_BOUNDARIES.md)
 
-`stvnadore-core` is the high-performance, strongly typed value notation (STVN) engine and SDK for Java 21. Tailored for safety-critical environments demanding zero-copy binary serialization, algebraic type safety, deterministic content-addressable storage (CAS) fingerprinting, and value-oriented programming (VOP) models, `stvnadore-core` eliminates reference nulls and uninitialized states at compile-time and serialization boundaries.
+`stvnadore-core` is the high-performance, strongly typed value notation (STVN) engine and SDK for Java 21. Tailored for safety-critical environments demanding zero-copy binary serialization, orthogonal scalar foundations, algebraic type safety, deterministic content-addressable storage (CAS) fingerprinting, and value-oriented programming (VOP) models, `stvnadore-core` eliminates reference nulls and uninitialized states at compile-time and serialization boundaries.
 
-The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror`), and validated against a comprehensive test verification suite spanning 22 test suites covering structural schema hashing, zero-trust binary negotiation, arbitrary bit-width integers, tripartite temporal models, transitive enum subset filtering, canonical AST conversion, and POJO-free record marshalling.
+The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror`), and validated against a comprehensive test verification suite spanning 28 test classes and 884 tests covering structural schema hashing, zero-trust binary negotiation, arbitrary bit-width integers, tripartite temporal models, transitive enum subset filtering, canonical AST conversion, and POJO-free record marshalling.
 
 ---
 
-- Version: 1.3.1 - 2026.09.20
+- Version: 2.0.0-SNAPSHOT
 
 ---
 
@@ -48,12 +48,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
     * [FYI, I'd prefer to move stvnadore-core to an Apache 2.0 license](#fyi-id-prefer-to-move-stvnadore-core-to-an-apache-20-license)
     * [I'm not looking to win the lottery, I just don't want to work for free](#im-not-looking-to-win-the-lottery-i-just-dont-want-to-work-for-free)
 * [Version History](#version-history)
-  * [v1.3.1](#v131)
-  * [v1.3.0](#v130)
-  * [v1.2.0](#v120)
-  * [v1.1.1](#v111)
-  * [v1.1.0](#v110)
-  * [v1.0.2](#v102)
+  * [v2.0.0](#v200)
 <!-- TOC -->
 
 ---
@@ -64,9 +59,9 @@ Add the following Maven dependency to your `pom.xml`:
 
 ```xml
 <dependency>
-    <groupId>org.stvnadore</groupId>
+    <groupId>io.github.chaotic3quilibrium</groupId>
     <artifactId>stvnadore-core</artifactId>
-    <version>1.3.1</version>
+    <version>2.0.0-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -78,9 +73,9 @@ Add the following Maven dependency to your `pom.xml`:
 
 The formal specifications governing the STVN grammar, CAS topology, binary protocols, and IDE integration are located in `docs/architecture/`:
 
-1. [01_STVN_SPECIFICATION_OVERVIEW.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md) — Dual-track grammar, AST records, algebraic sum/product types, and arbitrary bit-widths.
+1. [01_STVN_SPECIFICATION_OVERVIEW.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md) — Dual-track grammar, Canonical IR records, algebraic sum/product types, and arbitrary bit-widths.
 2. [02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md) — 2/62 filesystem CAS sharding, envelope framing, PostgreSQL/H2 catalog DDL, and background projection sweeper.
-3. [03_BINARY_ENCODING_AND_ZERO_TRUST.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/03_BINARY_ENCODING_AND_ZERO_TRUST.md) — Byte 4 4:4 nibble control architecture, Strategy `0x07` zero-trust verification, and tripartite temporal binary layouts.
+3. [03_BINARY_ENCODING_AND_ZERO_TRUST.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/03_BINARY_ENCODING_AND_ZERO_TRUST.md) — Byte 4 1:3:4 control byte architecture, Strategy `0x07` zero-trust verification, and tripartite temporal binary layouts.
 4. [04_INTELLIJ_PLUGIN_INTEGRATION.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/04_INTELLIJ_PLUGIN_INTEGRATION.md) — Grammar-Kit PSI tree, EDT discipline, sub-token diagnostic annotator, and schema flattener.
 5. [SOUNDNESS_BOUNDARIES.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/SOUNDNESS_BOUNDARIES.md) — Nullability invariants, Tier 1 soundness, and JSpecify 1.0.0 boundary definitions.
 6. [STVN_LANGUAGE_SPEC.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/STVN_LANGUAGE_SPEC.md) — The complete data grammar specification.
@@ -106,8 +101,8 @@ import java.math.BigInteger;
 import java.util.Optional;
 
 public record UserProfile(
-    @StvnString(nonEmpty = true) String username,
-    @StvnInt(minIncl = 18, maxIncl = 150) int age,
+    @StvnString(minSize = 1, maxSize = 64) String username,
+    @StvnInt(minIncl = 18, maxExcl = 151) int age,
     @StvnBits(value = 49, unsigned = true) BigInteger accountId,
     Optional<String> bio
 ) {
@@ -118,6 +113,8 @@ public record UserProfile(
 
 ```java
 import org.stvnadore.core.StvnCompiler;
+import org.stvnadore.core.ir.StvnDocument;
+import org.stvnadore.core.ir.StvnSchema;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.mapper.StvnMapper;
 
@@ -129,11 +126,11 @@ public class Demonstration {
     // 1. Compile schema context (Map from String keys to variant values)
     var schemaDoc = StvnCompiler.compile("""
         {
-          :type :Map( :String :Union( :String :Int32 :Uint49 :Option( :String ) ) )
+          :type :Map( :String :Union( :String :Int { #unsigned #size 49 } :Int :Option( :String ) ) )
           :body {}
         }
         """).orElseThrow();
-    var schema = schemaDoc.schema();
+    var schema = schemaDoc.requireRootType();
 
     // 2. Instantiate Java 21 Record
     var profile = new UserProfile(
@@ -146,18 +143,26 @@ public class Demonstration {
     // 3. Serialize Record to STVN IR
     StvnValue stvnValue = StvnMapper.toValue(profile, schema).orElseThrow();
 
-    // 4. Generate deterministic, canonical STVN text output
-    String canonicalStvn = StvnCompiler.toCanonicalString(stvnValue);
+    // 4. Assemble pure-IR StvnDocument and generate deterministic canonical STVN text
+    var outputDoc = new StvnDocument(
+        Optional.empty(),
+        schemaDoc.defs(),
+        Optional.of(schema),
+        Optional.of(stvnValue),
+        false,
+        false
+    );
+    String canonicalStvn = StvnCompiler.toCanonicalString(outputDoc);
     System.out.println("Canonical STVN Output:");
     System.out.println(canonicalStvn);
 
     // 5. Compute cryptographic SHA-256 CAS fingerprint
-    byte[] casFingerprint = StvnCompiler.computeCasFingerprint(stvnValue);
+    byte[] casFingerprint = StvnCompiler.computeCasFingerprint(outputDoc);
     System.out.printf("CAS SHA-256: %s%n", java.util.HexFormat.of().formatHex(casFingerprint));
 
-    // 6. Deserialize STVN AST back into a strongly typed Java 21 Record
-    StvnValue parsedValue = StvnCompiler.compile(canonicalStvn).orElseThrow();
-    UserProfile restored = StvnMapper.fromValue(parsedValue, UserProfile.class, schema).orElseThrow();
+    // 6. Deserialize STVN IR back into a strongly typed Java 21 Record
+    StvnDocument parsedDoc = StvnCompiler.compile(canonicalStvn).orElseThrow();
+    UserProfile restored = StvnMapper.fromValue(parsedDoc.requirePayload(), UserProfile.class, schema).orElseThrow();
 
     assert restored.username().equals("stvn_engineer");
     assert restored.age() == 28;
@@ -175,9 +180,9 @@ public class Demonstration {
           :body #Active
         }
         """).orElseThrow();
-    var subset = subsetDoc.schema().enumSubset().orElseThrow();
-    assert subset.containsVariant("#Active");
-    assert !subset.containsVariant("#Deleted");
+    var subset = (StvnSchema.EnumSubsetSchema) subsetDoc.requireRootType();
+    assert subset.activeVariants().contains("#Active");
+    assert !subset.activeVariants().contains("#Deleted");
   }
 }
 ```
@@ -189,8 +194,8 @@ For language servers, tooling, and batch pipelines, `StvnCompiler.compileToResul
 ```java
 var result = StvnCompiler.compileToResult(sourceCode);
 if (result.isSuccess()) {
-  StvnValue doc = result.orElseThrow();
-  // Process verified AST...
+  StvnDocument doc = result.orElseThrow();
+  // Process verified Canonical IR document...
 } else {
   for (var diagnostic : result.diagnostics()) {
       System.err.printf(
@@ -228,7 +233,7 @@ The compiler enforces monotonic narrowing ($Child \subset Parent \subset Root$),
 ### Expected STVN String Output Format
 
 ```stvn
-{:type :Map(:String :Union(:String :Int32 :Uint49 :Option(:String))) :body {["username" "stvn_engineer"] ["age" 28] ["accountId" 500000000000] ["bio" "Zero-copy zero-null VOP specialist"]}}
+{:type :Map(:String :Union(:String :Int { #unsigned #size 49 } :Int :Option(:String))) :body {["username" "stvn_engineer"] ["age" 28] ["accountId" 500000000000] ["bio" "Zero-copy zero-null VOP specialist"]}}
 ```
 
 ---
@@ -241,33 +246,35 @@ STVN strictly segregates the lexical and semantic namespaces of types and values
 
 * **Type Constructors (`:`)**: The colon prefix sigil is reserved exclusively for type constructors, annotations, and module keywords (e.g., `:type`, `:defs`, `:Boolean`, `:String`, `:Tuple`, `:Union`).
 * **Value Tokens & Constants (`#`)**: The hash prefix sigil is reserved for literal values, sum type algebraic tags, enum constants, and value constants in `:defs` (e.g., `#TRUE`, `#Some`, `#Left`, `#HTTP`, `#MAX_RETRY`).
-* **Path-Delimited Identifiers**: Identifiers support forward-slash namespaces in both type space (`:net/http/Status`) and value space (`#net/http/OK`).
-* **Typed Constants in `:defs`**: Immutably binds compile-time constants: `#PORT :Uint16 8080`.
-* **Bare Variant Syntax vs. Strict Product Demarcation**: Sum variants apply directly to trailing values without function parentheses (`#Some 42`). Parentheses `( ... )` in STVN are strictly and exclusively product constructors (`:Tuple`). Parenthesizing a scalar variant (e.g., `#Some ( 42 )` for `:Option(:Uint32)`) triggers a fatal `MalformedPayloadException`.
+* **Path-Delimited Identifiers**: Identifiers support forward-slash namespaces in both type space (`:net/http/Status`) and value space (`#net/http/OK`), modularized via `:package` enclosures and lexical `:use` projections (supporting 1-to-many VOP nominal rebranding while enforcing coordinate-pinned `E005` duplicate-import and `E006` collision diagnostics).
+* **Symmetric Source & IR Formatting (`StvnSourceFormatter` & `AstPrettyPrinter`)**: Enforces 2-space indentation, comment-preserving canonical `:meta` and 5-tier facet sorting, and strict bracket symmetry across single-line (`[key value]`) and multi-line (`[` / `key` / `value` / `]`) `:Map` entries.
+* **Typed Constants in `:defs`**: Immutably binds compile-time constants: `#PORT { #unsigned #size 16 } :Int 8080`.
+* **Bare Variant Syntax vs. Strict Product Demarcation**: Sum variants apply directly to trailing values without function parentheses (`#Some 42`). Parentheses `( ... )` in STVN are strictly and exclusively product constructors (`:Tuple`). Parenthesizing a scalar variant (e.g., `#Some ( 42 )` for `:Option( { #unsigned } :Int )`) triggers a fatal `MalformedPayloadException`.
 
 ### 2. Value-Oriented Immutability & CAS Fingerprinting
 
 Data models represent pure, immutable values:
 
-* **Deterministic Sequenced Ordering**: Collections in the AST ([StvnSet](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/main/java/org/stvnadore/core/ir/StvnValue.java#L647) and [StvnMap](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/main/java/org/stvnadore/core/ir/StvnValue.java#L716)) strictly enforce `java.util.SequencedSet` and `java.util.SequencedMap` and wrap them in unmodifiable decorators.
-* **Invertible Bidirectional Maps (`:MapInv`)**: Enforces dual-set uniqueness: all keys must be unique **and** all values must be unique. Duplicate keys trigger `DUPLICATE_MAP_KEY`; duplicate values trigger `DUPLICATE_INVERTED_MAP_VALUE`.
+* **Deterministic Sequenced Ordering**: Collections in the Canonical IR (`StvnSeq`, `StvnSet`, and `StvnMap` in `org.stvnadore.core.ir.StvnValue`) preserve deterministic insertion order using deeply immutable unmodifiable lists.
+* **Invertible Bidirectional Maps (`{ #invertible } :Map`)**: Enforces dual-set uniqueness: all keys must be unique **and** all values must be unique. Duplicate values trigger `E018` (`INVERTIBLE_MAP_DUPLICATE`).
 * **Content-Addressable Storage (CAS)**: `StvnCompiler.computeCasFingerprint(StvnValue)` computes deterministic 32-byte SHA-256 fingerprints across canonically serialized representations.
 
 ### 3. Arbitrary Bit-Width Numeric Systems
 
-STVN natively supports arbitrary bit-width integers ($n \ge 1$):
+STVN natively supports arbitrary bit-width integers ($n \ge 1$) and orthogonal floating-point scalars:
 
-* **Signed & Unsigned Scalability**: `:Int`$n$ ($[-2^{n-1}, 2^{n-1}-1]$) and `:Uint`$n$ ($[0, 2^n-1]$) support non-power-of-two widths (e.g., `:Int1`, `:Int7`, `:Uint3`, `:Uint49`, `:Uint128`).
+* **Signed & Unsigned Scalability**: `{ #size n } :Int` ($[-2^{n-1}, 2^{n-1}-1]$) and `{ #unsigned #size n } :Int` ($[0, 2^n-1]$) support arbitrary non-power-of-two bit-widths (e.g., `{ #size 8 } :Int`, `{ #size 16 } :Int`, `{ #unsigned #size 49 } :Int`).
 * **High-Bit Binary Masking**: Binary decoders calculate $B = \lceil n/8 \rceil$ bytes and verify that unused upper bits in containment bytes are zero, throwing `StvnCorruptedBitPatternException` on illegal bit patterns.
-* **Exact Decimals**: `:FloatExact` preserves arbitrary-precision decimal representations without IEEE 754 floating-point rounding hazards.
+* **Exact Decimals**: `{ #exact } :Float` preserves arbitrary-precision decimal representations without IEEE 754 floating-point rounding hazards.
 
 ### 4. Tripartite Temporal Architecture
 
-STVN partitions date-time values into three mathematically orthogonal, unambiguous types:
+STVN elevates date-time values into base primitive types `:DateTime` and `:TimeEpoch` with mandatory orthogonal metadata facets:
 
-* **Physical Instant (`:DateTimeOffset`)**: Absolute timeline point with numerical UTC offset (`"2026-03-15T08:00:00-05:00"`). Zone brackets are strictly prohibited. Binary wire size: 12 bytes.
-* **Civil Wall-Clock Schedule (`:DateTimeZoned`)**: Human civil wall-clock time bound to an IANA time zone (`"2026-03-15T08:00:00[America/Chicago]"`). Numerical offsets are prohibited. Rejects invalid timestamps falling into Daylight Saving Time (DST) spring-forward gaps at parse time. Binary wire size: 10 bytes.
-* **Regulatory Audit Record (`:DateTimeAudited`)**: Compliance record capturing both observed UTC offset and IANA jurisdiction (`"2026-03-15T08:00:00-05:00[America/Chicago]"`). Validates offset consistency against IANA `ZoneRules` at compile time. Binary wire size: 14 bytes.
+* **Physical Instant (`{ #offset } :DateTime`)**: Absolute timeline point with numerical UTC offset (`"2026-03-15T08:00:00-05:00"`). Zone brackets are strictly prohibited. Binary wire size: 12 bytes.
+* **Civil Wall-Clock Schedule (`{ #zoned } :DateTime`)**: Human civil wall-clock time bound to an IANA time zone (`"2026-03-15T08:00:00[America/Chicago]"`). Numerical offsets are prohibited. Rejects invalid timestamps falling into Daylight Saving Time (DST) spring-forward gaps at parse time. Binary wire size: 10 bytes.
+* **Regulatory Audit Record (`{ #audited } :DateTime`)**: Compliance record capturing both observed UTC offset and IANA jurisdiction (`"2026-03-15T08:00:00-05:00[America/Chicago]"`). Validates offset consistency against IANA `ZoneRules` at compile time. Binary wire size: 14 bytes.
+* **Physical Epoch Timestamps (`{ #s } :TimeEpoch`, `{ #ms } :TimeEpoch`, `{ #us } :TimeEpoch`, `{ #ns } :TimeEpoch`)**: Discrete physical epoch duration ticks since Unix epoch (1970-01-01T00:00:00Z).
 
 ### 5. Algebraic Sum Types & Sealed Interface Marshalling
 
@@ -278,14 +285,14 @@ STVN partitions date-time values into three mathematically orthogonal, unambiguo
 
 ### 6. Monadic Diagnostic Accumulation & Error Recovery
 
-* **Monadic Results (`StvnCompilationResult`)**: Returns clean or partial ASTs alongside accumulated `StvnDiagnostic` frames.
+* **Monadic Results (`StvnCompilationResult` / `StvnAnalysisResult`)**: Returns validated Canonical IR documents alongside accumulated `StvnDiagnostic` frames.
 * **Bounded Diagnostic Accumulator (`DiagnosticBag`)**: Memory-bounded accumulation suppresses runaway error floods and appends a sentinel `STVN_DIAG_LIMIT_EXCEEDED` warning.
-* **Error-Tolerant AST Nodes (`StvnError`)**: Isolates semantic and syntax failures into localized `StvnError` leaves, allowing sibling nodes and surrounding structures to parse successfully.
+* **Fault-Isolated IR Sentinels (`PoisonedSchema` & `StvnErrorValue`)**: Isolates semantic and syntax failures into localized `PoisonedSchema` and `StvnErrorValue` nodes while preserving container cardinality so valid sibling elements validate cleanly.
 
 ### 7. Zero-Copy Protocol Engine & High-Bit Masking
 
 * **9-Pathway Wire Negotiation**: Decodes payloads dynamically through 9 control-byte pathways using 1-based length prefixes.
-* **Header IANA Zone Dictionary Pool**: Deduplicates time zone strings in `.stvn_bin` headers into 16-bit indices (`zone_dict_id: u16`), enabling zero-allocation JSR-310 `ZoneId` lookups.
+* **Header IANA Zone Dictionary Pool**: Deduplicates time zone strings in `.stvn_b` headers into 16-bit indices (`zone_dict_id: u16`), enabling zero-allocation JSR-310 `ZoneId` lookups.
 * **Zero-Trust Hash Validation**: Verifies explicit UUID (`0x06`) and SHA-256 (`0x07`) headers against computed schema hashes before decoding payloads.
 
 ---
@@ -306,22 +313,22 @@ The low-level binary codec negotiating [SchemaIdentityStrategy](https://github.c
 | **`0x05`**   | `UniversalVersion`     | 4-byte int (1-based version prefix)                | Matches schema using sequential 64-bit version integer.                                    |
 | **`0x06`**   | `ExplicitUuid`         | 16-byte UUID value                                 | Zero-trust verification: Decoded UUID must match `StvnSchemaHasher.hashSchema(schema)`.    |
 | **`0x07`**   | `ExplicitSha256`       | 32-byte SHA-256 hash                               | Zero-trust verification: Decoded hash must match `StvnSchemaHasher.computeSha256(schema)`. |
-| **`0x08`**   | `SelfDescribingSchema` | 4-byte int (1-based length prefix) + UTF-8 string  | Ephemeral Sandbox: Compiles inline `.stvn_inclf` schema in-memory.                         |
+| **`0x08`**   | `SelfDescribingSchema` | 4-byte int (1-based length prefix) + UTF-8 string  | Ephemeral Sandbox: Compiles inline `.stvn_d` schema in-memory.                             |
 
 ### Tripartite Temporal Binary Memory Layouts
 
 ```
-1. :DateTimeOffset (12 Bytes Total)
+1. { #offset } :DateTime (12 Bytes Total)
    +---------------------------------------+---------------------------------------+
    |   epoch_utc_nanos: i64 (8 Bytes)      |     offset_seconds: i32 (4 Bytes)     |
    +---------------------------------------+---------------------------------------+
 
-2. :DateTimeZoned (10 Bytes Total)
+2. { #zoned } :DateTime (10 Bytes Total)
    +---------------------------------------+---------------------------------------+
    |     local_nanos: i64 (8 Bytes)        |     zone_dict_id: u16 (2 Bytes)       |
    +---------------------------------------+---------------------------------------+
 
-3. :DateTimeAudited (14 Bytes Total)
+3. { #audited } :DateTime (14 Bytes Total)
    +-----------------------------------+-------------------+-------------------+
    |    local_nanos: i64 (8 Bytes)     | offset_s: i32 (4B)| zone_dict_id: u16 |
    +-----------------------------------+-------------------+-------------------+
@@ -341,6 +348,18 @@ The low-level binary codec negotiating [SchemaIdentityStrategy](https://github.c
 
 # Windows PowerShell
 .\mvnw.cmd clean test
+```
+
+### Synchronize Shared Fixtures & IR Snapshots
+
+Verify or regenerate metadata fixtures, Option B2 `.stvn_ir.stvn_i` snapshots, and `.stvn_b` / `.stvn_bd` binary fixtures from either the module directory or the parent workspace root:
+
+```bash
+# Verify snapshot parity (read-only)
+./mvnw -f pom.xml test-compile -Pgenerate-snapshots
+
+# Regenerate metadata fixtures and IR/binary snapshots in place
+./mvnw -f pom.xml test-compile -Pgenerate-snapshots "-DupdateSnapshots=true"
 ```
 
 ### Compiler Quality Invariants
@@ -392,48 +411,11 @@ Please email: <jim.oflaherty.jr+scrml@gmail.com>, letting us know what license y
 
 # Version History
 
-## v1.3.1
+## v2.0.0
 
-- 2026.09.20
-- To support `stvnadore-plugin`, tolerant grammar recovery: Supported empty blocks (`{}`) in `:use`, `:include`, and metadata maps with dedicated semantic diagnostics (`ERR_EMPTY_METADATA_BLOCK`, `ERR_EMPTY_DIRECTIVE_BLOCK`)
-- Facet target matrix governance: Enforced target domain boundaries emitting `ERR_INVALID_METADATA_FACET` with permitted facet lists
-- Compiler coordinate span normalization: Half-open interval `[startOffset, endOffset)` calculation aligned with `stopIndex + 1` across parser syntax and semantic error listeners
-- Cross-file package enclave isolation: Verified private packaged symbols fail closed with `ERR_UNKNOWN_TYPE` across module boundaries
-
-## v1.3.0
-
-- 2026.09.17
-- Refactored to align the core SDK with the cannonical STVN specification; prohibited the tab character as whitespace, added constants for :String capacities, create canonical AST printers, and expanded shared-fixtures and snapshots
-- Updates to add canonical formatting and browser shared fixtures
-- Implement compiler transitive reachability, dead-code elimination, and universal alias desurgaring
-
-## v1.2.0
-
-- 2026.09.12
-- Standard prelude relocated to namespace `:org/stvnadore/prelude/*` and out of root, completely clearing the root namespace
-- Atomic temporal primitives pruned to nominal prelude schemas
-- Package enclosures (`:package`) with automatic LHS FQNI expansion
-- Scoped `:use` with atomic unary `#strip` terminal slicing
-- Hermetic flat payload tier (newly introduced `.stvn_f`) and flat schema tier (existing `.stvn_inclf`)
-- Arbitrary bit-width integer overflow enforcement (BigInteger)
-- Updated shared-fixtures conformance suite
-
-## v1.1.1
-
-- 2026.09.07
-- Formalized **Rule STR-04 (Fenced String Language Discriminator Invariant)** in ANTLR4 lexer and parser
-- Deprecated `"""->[TAG]` in favor of canonical `"""[TAG]` (scheduled for removal in 2.0.0)
-- Enforced strict tag character class `^[a-zA-Z0-9_-]{1,256}$` with length bounding from 1 to 256 characters
-- Remediated all missing Javadoc parameter tags in `StvnTypeResolver.java` and enforced `<failOnWarnings>true</failOnWarnings>`
-- Updated Section 5.3 in `STVN_LANGUAGE_SPEC.md` to define Rule STR-04 invariants
-
-## v1.1.0
-
-- 2026.09.06
-- Implemented enum subset filtering with transitive chaining
-- Added Control Byte 4 bitwise partitioning (1:3:4) for CRC-32C, SchemaIdentityStrategy, and BinaryEncodingStrategy 
-
-## v1.0.2
-
-- 2026.09.04
-- Initial release across all four repositories
+- Clean-sheet STVN 2.0.0 architecture with orthogonal prefix metadata facets and CPU-bias-free `BigInteger` / `BigDecimal` Canonical IR (`org.stvnadore.core.ir`)
+- Elevated `:TimeEpoch` (with mandatory standalone scale flags `#s`, `#ms`, `#us`, `#ns`) and `:DateTime` (with mandatory standalone mode facets `#offset`, `#zoned`, `#audited`) as base primitives
+- Universal Allowlist Gating across the 95-row 5-tier metadata matrix (`§ 6.1`) with `W003` tautological facet normalization and Tier-1 `E040` immutability enforcement
+- Enforced discrete half-open intervals $[minIncl, maxExcl)$ with empty domain checks (`ERR_EMPTY_INTERVAL_DOMAIN`) and UTF-8 lexicographical `:String` bounds
+- Byte 4 `1:3:4` wire framing (`(controlByte >>> 4) & 0x07`) with CRC-32C trailer support and Strategy `0x07` SHA-256 CAS zero-trust verification
+- Zero compiler or Javadoc warnings (`-Xlint:all -Werror`, `doclint:all`) under Java 21 LTS

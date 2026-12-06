@@ -1,0 +1,30 @@
+{
+  :meta {
+    #name "16_fenced_regex_and_multiline_string_facets"
+    #domain "core_fmt"
+    #kind #DEFS
+  }
+  :defs {
+    :SlugId {
+      #minSize 3
+      #maxSize 64
+      #regex """[RAW]
+        ^[a-z0-9]+(?:\.[a-z0-9]+)*$[RAW]"""
+    } :String
+    :TabRowSpec {
+      #minSize 3
+      #maxSize 48
+      #preserveIndent #TRUE
+      #regex """[RAW]
+        ^	[a-z]+	[0-9]+$[RAW]"""
+    } :String
+    :TripleVer {
+      #minSize 5
+      #maxSize 32
+      #regex """[RAW]
+        ^[0-9]+\.[0-9]+\.[0-9]+$[RAW]"""
+    } :String
+    #SLUG_REGEX :String """[RAW]
+      ^[a-z0-9]+(?:\.[a-z0-9]+)*$[RAW]"""
+  }
+}

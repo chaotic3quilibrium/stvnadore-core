@@ -1,0 +1,10 @@
+// @spec: SPEC-01-SCALAR-KERNEL
+// @case: Negative - Reject invalid leading zero bit width
+// @error: SYNTAX_ERROR
+{
+  :defs {
+    :BadInt { #size 08 } :Int
+  }
+  :type :BadInt
+  :body 42
+}

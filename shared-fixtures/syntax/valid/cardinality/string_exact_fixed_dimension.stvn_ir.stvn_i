@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "string_exact_fixed_dimension"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":FixedCode" ( "{#minSize 4 #maxSize 4}:String" ":FixedCode" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#minSize 4 #maxSize 4}:String" ":FixedCode" ( #TRUE #TRUE ) ) ]
+    }
+    #5 "STVN"
+  )
+}

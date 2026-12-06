@@ -1,0 +1,15 @@
+// @spec: SPEC-11-ENUM-SUBSETS
+// @case: Negative - Reject enum subset monotonic narrowing violation
+// @error: MALFORMED_SCHEMA
+{
+  // enum_subset_monotonic_narrowing_violation.stvn
+  :defs {
+    :Priority :Enum [ #LOW #MEDIUM #HIGH #CRITICAL ]
+    :StandardPriority { #filterExcl [ #CRITICAL ] } :Priority
+    :IllegalReintroduction { #filterIncl [ #CRITICAL ] } :StandardPriority
+  }
+
+  :type :IllegalReintroduction
+
+  :body #CRITICAL
+}

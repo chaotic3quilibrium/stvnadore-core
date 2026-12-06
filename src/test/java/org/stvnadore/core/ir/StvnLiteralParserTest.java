@@ -3,6 +3,8 @@ package org.stvnadore.core.ir;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.stvnadore.core.lowering.StvnLiteralParser;
+
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -101,18 +103,25 @@ class StvnLiteralParserTest {
   }
 
   @Test
-  void testFencedStringParsingOptionalArrow() {
+  void testFencedStringArrowProhibited() {
     String withArrow = "\"\"\"->[SQL]\nSELECT 1;\n[SQL]\"\"\"";
-    var parsedWith = StvnLiteralParser.parseStringNew(withArrow, true);
-    Assertions.assertEquals(StvnValue.StringStyle.FENCED, parsedWith.style());
-    Assertions.assertEquals("SQL", parsedWith.optionalFenceTag().orElseThrow());
-    Assertions.assertEquals("SELECT 1;\n", parsedWith.text());
+    var ex = Assertions.assertThrows(IllegalArgumentException.class,
+        () -> StvnLiteralParser.parseStringNew(withArrow, true));
+    Assertions.assertEquals("Rule STR-04 violation: Fenced string delimiter arrow '->' is prohibited", ex.getMessage());
 
     String withoutArrow = "\"\"\"[SQL]\nSELECT 1;\n[SQL]\"\"\"";
     var parsedWithout = StvnLiteralParser.parseStringNew(withoutArrow, true);
-    Assertions.assertEquals(StvnValue.StringStyle.FENCED, parsedWithout.style());
+    Assertions.assertEquals(StvnLiteralParser.StringStyle.FENCED, parsedWithout.style());
     Assertions.assertEquals("SQL", parsedWithout.optionalFenceTag().orElseThrow());
     Assertions.assertEquals("SELECT 1;\n", parsedWithout.text());
+  }
+
+  @Test
+  void testUnfencedBlockStringProhibited() {
+    String untaggedBlock = "\"\"\"\nLine 1\nLine 2\n\"\"\"";
+    var ex = Assertions.assertThrows(IllegalArgumentException.class,
+        () -> StvnLiteralParser.parseStringNew(untaggedBlock, true));
+    Assertions.assertEquals("Rule STR-04 violation: Unfenced block strings are prohibited; multi-line strings must use fenced syntax \"\"\"[TAG]", ex.getMessage());
   }
 
   @Test
@@ -129,5 +138,38 @@ class StvnLiteralParserTest {
     Assertions.assertThrows(IllegalArgumentException.class, () -> StvnLiteralParser.parseStringNew("\"\"\"[]\ncontent\n[]\"\"\"", true));
     Assertions.assertThrows(IllegalArgumentException.class, () -> StvnLiteralParser.parseStringNew("\"\"\"[ ]\ncontent\n[ ]\"\"\"", true));
     Assertions.assertThrows(IllegalArgumentException.class, () -> StvnLiteralParser.parseStringNew("\"\"\"[C++]\ncontent\n[C++]\"\"\"", true));
+  }
+
+  @Test
+  void testIsNegativeZeroInteger() {
+    // Decimal negative zero
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("-1"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("1"));
+
+    // Hexadecimal negative zero (case-insensitive & multi-digit)
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0x0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0X0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0x00"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("0x0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("-0x1"));
+
+    // Binary negative zero (case-insensitive & multi-digit)
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0b0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0B0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0b000"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("0b0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("-0b1"));
+
+    // Octal negative zero (case-insensitive & multi-digit)
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0o0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0O0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("0o0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("-0o7"));
+
+    // Floating-point values (not integer negative zero)
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("-0.0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZero("0.0"));
   }
 }

@@ -1,0 +1,13 @@
+{
+  // 🔬 Stage 1 astral comment
+  :type :Boolean
+  // 🧪 Second astral scalar
+  :defs {
+    :Flag :Boolean
+  }
+  :meta {
+    #name "astral_comment_section_order_and_bare_boolean"
+    #kind #BODY
+  }
+  :body true
+}

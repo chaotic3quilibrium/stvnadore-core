@@ -1,0 +1,31 @@
+// @spec: SPEC-01-SCALAR-KERNEL
+// @case: Positive - Compressed scalar encoding format
+{
+  :meta {
+    #name "compressed_scalars"
+    #kind #BODY
+  }
+  :defs {
+    :BoolFlag   :Boolean
+    :OptVal     :Option( :String )
+    :ChoiceVal  :Either( :Int :String )
+  }
+
+  :type :Tuple(
+    :BoolFlag
+    :BoolFlag
+    :OptVal
+    :OptVal
+    :ChoiceVal
+    :ChoiceVal
+  )
+
+  :body (
+    #T
+    #F
+    #S "Payload"
+    #N
+    #L -100
+    #R "Success"
+  )
+}

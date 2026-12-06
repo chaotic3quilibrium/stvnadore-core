@@ -1,0 +1,25 @@
+{
+  :meta {
+    #name "nominal_override_const_and_deep_chain"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../../syntax/invalid/error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 9 27 193 202 "Constraint violation (:ForwardDerivedPort): non-overridable definition facet '#unsigned' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 9 37 203 211 "Constraint violation (:ForwardDerivedPort): non-overridable definition facet '#size' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 11 16 298 307 "Constraint violation (:MidPort): non-overridable definition facet '#unsigned' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 12 17 353 362 "Constraint violation (:LeafPort): non-overridable definition facet '#unsigned' is already established by ancestor :MidPort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 12 27 363 370 "Constraint violation (:LeafPort): non-overridable definition facet '#size' is already established by ancestor :MidPort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 14 22 438 447 "Constraint violation (:DeepCompositeOverride): non-overridable definition facet '#unsigned' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 14 32 448 456 "Constraint violation (:DeepCompositeOverride): non-overridable definition facet '#size' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 15 39 512 521 "Constraint violation (:DeepCompositeOverride): non-overridable definition facet '#unsigned' is already established by ancestor :LeafPort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 15 49 522 529 "Constraint violation (:DeepCompositeOverride): non-overridable definition facet '#size' is already established by ancestor :LeafPort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 17 23 572 581 "Constraint violation (:RedeclaredPort): non-overridable definition facet '#unsigned' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #E040 #ERR_NON_OVERRIDABLE_FACET #ERROR 17 33 582 590 "Constraint violation (:RedeclaredPort): non-overridable definition facet '#size' is already established by ancestor :ServicePort and cannot be re-specified" )
+    ( #W003 #WARN_REDUNDANT_METADATA_FACET #WARNING 17 42 591 601 "Constraint violation (:RedeclaredPort): facet '#minIncl 1' is redundant; ancestor ':ServicePort' already establishes '#minIncl 1'" )
+  ]
+}

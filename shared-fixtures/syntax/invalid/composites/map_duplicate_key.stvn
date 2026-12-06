@@ -1,0 +1,13 @@
+// @spec: SPEC-08-COLLECTIONS
+// @case: Negative - Reject map duplicate key
+// @error: COLLECTION_COLLISION
+{
+  :defs {
+    :Config :Map( :String :Int )
+  }
+  :type :Config
+  :body {
+    [ "port" 8080 ]
+    [ "port" 9090 ]
+  }
+}

@@ -1,0 +1,12 @@
+// @spec: SPEC-06-STRING-CARD
+// @case: Negative - Reject over-length nominal strings in map key and value payloads
+// @error: ERR_CONSTRAINT_VIOLATION
+{
+  :defs {
+    :String2 { #maxSize 2 } :String
+  }
+  :type :Map( :String2 :String2 )
+  :body {
+    [ "keyViolation" "valViolation" ]
+  }
+}

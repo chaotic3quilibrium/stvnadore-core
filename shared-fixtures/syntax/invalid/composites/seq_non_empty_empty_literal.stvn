@@ -1,0 +1,10 @@
+// @spec: SPEC-08-COLLECTIONS
+// @case: Negative - Reject seq non empty empty literal
+// @error: COLLECTION_EMPTY_VIOLATION
+{
+  :defs {
+    :NonEmptySeq { #minSize 1 } :Seq(:Int)
+  }
+  :type :NonEmptySeq
+  :body []
+}

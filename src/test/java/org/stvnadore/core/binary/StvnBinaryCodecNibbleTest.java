@@ -11,6 +11,7 @@ import org.stvnadore.core.binary.exceptions.StvnSerializationException;
 import org.stvnadore.core.binary.exceptions.UnsupportedEncodingStrategyException;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Optional;
 
 /**
@@ -24,7 +25,7 @@ class StvnBinaryCodecNibbleTest {
   @Test
   @DisplayName("TC-ENC-01: Bitwise packing correctly combines 1:3:4 partition")
   void testBitwisePackingZeroCopyPostOrderStrategy() {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), BinaryEncodingStrategy.ZERO_COPY_POST_ORDER);
     ByteBuffer buf = encoder.encode(ir);
 
@@ -65,7 +66,7 @@ class StvnBinaryCodecNibbleTest {
   @Test
   @DisplayName("TC-CRC-07: Sentinel 0x7 throws UnsupportedEncodingStrategyException with extension message")
   void testSentinel0x7ThrowsUnsupportedEncodingStrategyException() {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
     ByteBuffer buf = encoder.encode(ir);
 
@@ -87,7 +88,7 @@ class StvnBinaryCodecNibbleTest {
   @ValueSource(ints = {0x10, 0x20, 0x30, 0x40, 0x50, 0x60})
   @DisplayName("TC-CRC-08: Unmapped strategy codes 0x1 through 0x6 throw UnsupportedEncodingStrategyException")
   void testUnmappedStrategyCodes0x1Through0x6(int corruptedByte4) {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
     ByteBuffer buf = encoder.encode(ir);
 
@@ -105,7 +106,7 @@ class StvnBinaryCodecNibbleTest {
   @ValueSource(ints = {0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F})
   @DisplayName("TC-DEC-02: Unmapped lower nibble throws StvnSerializationException")
   void testUnmappedLowerNibbleThrowsStvnSerializationException(int corruptedByte4) {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
     ByteBuffer buf = encoder.encode(ir);
 
@@ -121,14 +122,20 @@ class StvnBinaryCodecNibbleTest {
   @Test
   @DisplayName("TC-DEC-03: Zero-trust SHA-256 mismatch throws PoisonedRegistryPayloadException")
   void testTamperedSha256ThrowsPoisonedRegistryPayloadException() {
-    var ir = StvnCompiler.compile("{ :type :Int32 :body 42 }").orElseThrow();
+    var ir = StvnCompiler.compilePayload("{ :type :Int :body 42 }").orElseThrow();
     byte[] hash = StvnSchemaHasher.computeSha256(ir.schema());
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.ExplicitSha256(hash));
     ByteBuffer buf = encoder.encode(ir);
 
-    // Tamper with byte in SHA-256 payload (Byte 5 is the first byte of the 32B hash)
-    ByteBuffer tampered = buf.duplicate();
-    tampered.put(5, (byte) (tampered.get(5) ^ 0xFF));
+    // Tamper with byte in SHA-256 payload (Byte 6 is the first byte of the 32B hash)
+    ByteBuffer tampered = buf.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+    tampered.put(6, (byte) (tampered.get(6) ^ 0xFF));
+    java.util.zip.CRC32C crc = new java.util.zip.CRC32C();
+    ByteBuffer view = tampered.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+    view.position(0);
+    view.limit(tampered.limit() - 4);
+    crc.update(view);
+    tampered.putInt(tampered.limit() - 4, (int) crc.getValue());
 
     Assertions.assertThrows(
         PoisonedRegistryPayloadException.class,

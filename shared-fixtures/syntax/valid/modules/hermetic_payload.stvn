@@ -1,0 +1,27 @@
+// @spec: SPEC-09-MODULES-INCLUDES
+// @case: Positive - Hermetic flat payload file without includes
+{
+  // hermetic_payload.stvn
+  // Canonical Hermetic Payload Document Tier (Zero :include Statements)
+  // Specification: STVN v2.0.0 (Canonical Hermetic Payload Tier)
+  :meta {
+    #name "hermetic_payload"
+    #kind #BODY
+  }
+  :defs {
+    :package :org/example/payload {
+      :TransactionId { #minSize 16 #maxSize 16 } :String
+      :StatusCode { #unsigned #size 16 } :Int
+      #STATUS_SUCCESS :StatusCode 200
+    }
+
+    :Response :Tuple( :org/example/payload/TransactionId :org/example/payload/StatusCode )
+  }
+
+  :type :Response
+
+  :body (
+    "TX-20260911-0001"
+    200
+  )
+}

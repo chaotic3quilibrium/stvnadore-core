@@ -1,0 +1,16 @@
+{
+  :meta {
+    #name "empty_bracket_use_fault_isolation"
+    #domain "core_test"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :use []
+    :use [   ]
+    :use [
+    ]
+    :use [ :org/stvnadore/prelude { #strip } ]
+  }
+  :type :Port
+  :body 8080
+}

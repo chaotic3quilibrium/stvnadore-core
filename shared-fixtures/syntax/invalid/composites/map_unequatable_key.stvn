@@ -1,0 +1,9 @@
+// @spec: SPEC-08-COLLECTIONS
+// @case: Negative - Reject map unequatable key
+// @error: MALFORMED_SCHEMA
+{
+  :type :Map(:Float :Int)
+  :body {
+    [1.0 42]
+  }
+}

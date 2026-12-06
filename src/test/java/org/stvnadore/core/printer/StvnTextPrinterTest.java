@@ -18,7 +18,7 @@ class StvnTextPrinterTest {
   }
 
   private void assertVisualLayout(VisualMatrix matrix) {
-    var referenceAst = StvnCompiler.compile(matrix.noisedInput()).orElseThrow();
+    var referenceAst = StvnCompiler.compilePayload(matrix.noisedInput()).orElseThrow();
     Assertions.assertNotNull(referenceAst);
 
     var compactPrinter = new CompactTextPrinter(matrix.options());
@@ -39,9 +39,9 @@ class StvnTextPrinterTest {
       );
       var envelopePrinter = new PrettyTextPrinter(envelopeOptions);
       var envelopeStr = envelopePrinter.printToString(referenceAst);
-      roundTripAst = StvnCompiler.compile(envelopeStr).orElseThrow();
+      roundTripAst = StvnCompiler.compilePayload(envelopeStr).orElseThrow();
     } else {
-      roundTripAst = StvnCompiler.compile(prettyStr).orElseThrow();
+      roundTripAst = StvnCompiler.compilePayload(prettyStr).orElseThrow();
     }
     Assertions.assertEquals(referenceAst, roundTripAst);
   }
@@ -57,15 +57,15 @@ class StvnTextPrinterTest {
     var matrixAll = new VisualMatrix(
         """
             {
-              :type :Int32
+              :type :Int
               :body 42
             }
             """,
         optionsAll,
-        "{:type :Int32 :body 42}",
+        "{:type :Int:body 42}",
         """
             {
-                :type :Int32
+                :type :Int
                 :body 42
             }"""
     );
@@ -80,7 +80,7 @@ class StvnTextPrinterTest {
     var matrixBody = new VisualMatrix(
         """
             {
-              :type :Int32
+              :type :Int
               :body 42
             }
             """,
@@ -93,17 +93,17 @@ class StvnTextPrinterTest {
     var matrixMapAll = new VisualMatrix(
         """
             {
-              :type :Map( :String :Int32 )
+              :type :Map( :String :Int )
               :body {
                 [ "a" 1 ]
               }
             }
             """,
         optionsAll,
-        "{:type :Map(:String :Int32) :body {[\"a\" 1]}}",
+        "{:type :Map(:String :Int):body{[\"a\" 1]}}",
         """
             {
-                :type :Map(:String :Int32)
+                :type :Map(:String :Int)
                 :body {
                     ["a" 1]
                 }
@@ -114,7 +114,7 @@ class StvnTextPrinterTest {
     var matrixMapBody = new VisualMatrix(
         """
             {
-              :type :Map( :String :Int32 )
+              :type :Map( :String :Int )
               :body {
                 [ "a" 1 ]
               }
@@ -141,7 +141,7 @@ class StvnTextPrinterTest {
     var matrix2 = new VisualMatrix(
         """
             {
-              :type :Map( :String :Int32 )
+              :type :Map( :String :Int )
               :body {
                 [ "x" 10 ]
                 [ "y" 20 ]
@@ -149,10 +149,10 @@ class StvnTextPrinterTest {
             }
             """,
         options2,
-        "{:type :Map(:String :Int32) :body {[\"x\" 10] [\"y\" 20]}}",
+        "{:type :Map(:String :Int):body{[\"x\" 10][\"y\" 20]}}",
         """
             {
-              :type :Map(:String :Int32)
+              :type :Map(:String :Int)
               :body {
                 ["x" 10]
                 ["y" 20]
@@ -170,7 +170,7 @@ class StvnTextPrinterTest {
     var matrix4 = new VisualMatrix(
         """
             {
-              :type :Map( :String :Int32 )
+              :type :Map( :String :Int )
               :body {
                 [ "x" 10 ]
                 [ "y" 20 ]
@@ -178,10 +178,10 @@ class StvnTextPrinterTest {
             }
             """,
         options4,
-        "{:type :Map(:String :Int32) :body {[\"x\" 10] [\"y\" 20]}}",
+        "{:type :Map(:String :Int):body{[\"x\" 10][\"y\" 20]}}",
         """
             {
-                :type :Map(:String :Int32)
+                :type :Map(:String :Int)
                 :body {
                     ["x" 10]
                     ["y" 20]
@@ -240,7 +240,7 @@ class StvnTextPrinterTest {
     var matrixOptInferred = new VisualMatrix(
         """
             {
-              :type :Option( :Int32 )
+              :type :Option( :Int )
               :body 42
             }
             """,
@@ -259,7 +259,7 @@ class StvnTextPrinterTest {
     var matrixOptExplicitLong = new VisualMatrix(
         """
             {
-              :type :Option( :Int32 )
+              :type :Option( :Int )
               :body 42
             }
             """,
@@ -278,7 +278,7 @@ class StvnTextPrinterTest {
     var matrixOptExplicitShort = new VisualMatrix(
         """
             {
-              :type :Option( :Int32 )
+              :type :Option( :Int )
               :body 42
             }
             """,
@@ -291,7 +291,7 @@ class StvnTextPrinterTest {
     var matrixNoneLong = new VisualMatrix(
         """
             {
-              :type :Option( :Int32 )
+              :type :Option( :Int )
               :body #None
             }
             """,
@@ -304,7 +304,7 @@ class StvnTextPrinterTest {
     var matrixNoneShort = new VisualMatrix(
         """
             {
-              :type :Option( :Int32 )
+              :type :Option( :Int )
               :body #None
             }
             """,
@@ -339,7 +339,7 @@ class StvnTextPrinterTest {
     var matrixEitherInferred = new VisualMatrix(
         """
             {
-              :type :Either( :Int32 :String )
+              :type :Either( :Int :String )
               :body "hello"
             }
             """,
@@ -352,7 +352,7 @@ class StvnTextPrinterTest {
     var matrixEitherExplicitLong = new VisualMatrix(
         """
             {
-              :type :Either( :Int32 :String )
+              :type :Either( :Int :String )
               :body "hello"
             }
             """,
@@ -365,7 +365,7 @@ class StvnTextPrinterTest {
     var matrixEitherExplicitShort = new VisualMatrix(
         """
             {
-              :type :Either( :Int32 :String )
+              :type :Either( :Int :String )
               :body "hello"
             }
             """,
@@ -378,7 +378,7 @@ class StvnTextPrinterTest {
     var matrixLeftLong = new VisualMatrix(
         """
             {
-              :type :Either( :Int32 :String )
+              :type :Either( :Int :String )
               :body #Left 42
             }
             """,
@@ -391,7 +391,7 @@ class StvnTextPrinterTest {
     var matrixLeftShort = new VisualMatrix(
         """
             {
-              :type :Either( :Int32 :String )
+              :type :Either( :Int :String )
               :body #Left 42
             }
             """,
@@ -423,7 +423,7 @@ class StvnTextPrinterTest {
             }
             """,
         optLong,
-        "{:type :Seq(:Option(:Enum[#None #N #Some #S #Left #L #Right #R #TRUE #T #FALSE #F])) :body [#Some #Left #Some #L #Some #Right #Some #R #Some #TRUE #Some #T #Some #FALSE #Some #F]}",
+        "{:type :Seq(:Option(:Enum[#None #N #Some #S #Left #L #Right #R #TRUE #T #FALSE #F])):body[#Some #Left #Some #L #Some #Right #Some #R #Some #TRUE #Some #T #Some #FALSE #Some #F]}",
         """
             {
                 :type :Seq(:Option(:Enum[#None #N #Some #S #Left #L #Right #R #TRUE #T #FALSE #F]))
@@ -435,16 +435,16 @@ class StvnTextPrinterTest {
     var matrixStringAmbiguity = new VisualMatrix(
         """
             {
-              :type :Either( :Int8 :String )
+              :type :Either( :Int :String )
               :body #Right "#Left"
             }
             """,
         optLong,
         """
-            {:type :Either(:Int8 :String) :body #Right "#Left"}""",
+            {:type :Either(:Int :String):body #Right "#Left"}""",
         """
             {
-                :type :Either(:Int8 :String)
+                :type :Either(:Int :String)
                 :body #Right "#Left"
             }"""
     );
@@ -453,7 +453,7 @@ class StvnTextPrinterTest {
     var matrixStringAmbiguityShort = new VisualMatrix(
         """
             {
-              :type :Either( :Int8 :String )
+              :type :Either( :Int :String )
               :body #Right "#L"
             }
             """,
@@ -464,10 +464,10 @@ class StvnTextPrinterTest {
             PrinterOptions.SumTypePolicy.HAPPY_PATH_INFERRED
         ),
         """
-            {:type :Either(:Int8 :String) :body #R "#L"}""",
+            {:type :Either(:Int :String):body #R "#L"}""",
         """
             {
-                :type :Either(:Int8 :String)
+                :type :Either(:Int :String)
                 :body #R "#L"
             }"""
     );
@@ -483,53 +483,26 @@ class StvnTextPrinterTest {
         PrinterOptions.SumTypePolicy.HAPPY_PATH_INFERRED
     );
 
-    var matrixBlockStr = new VisualMatrix(
-        """
-            {
-              :type :String
-              :body ""\"
-                  Hello
-                  World
-                  ""\"
-            }
-            """,
-        optDefault,
-        """
-            {:type :String :body ""\"
-            Hello
-            World
-            ""\"}""",
-        """
-            {
-                :type :String
-                :body ""\"
-            Hello
-            World
-            ""\"
-            }"""
-    );
-    assertVisualLayout(matrixBlockStr);
-
     var matrixFencedStr = new VisualMatrix(
         """
             {
               :type :String
-              :body ""\"->[CUSTOM_FENCE]
+              :body ""\"[CUSTOM_FENCE]
                   Nested fenced content
                   [CUSTOM_FENCE]""\"
             }
             """,
         optDefault,
         """
-            {:type :String :body ""\"[CUSTOM_FENCE]
+            {:type :String:body ""\"[RAW]
             Nested fenced content
-            [CUSTOM_FENCE]""\"}""",
+            [RAW]""\"}""",
         """
             {
                 :type :String
-                :body ""\"[CUSTOM_FENCE]
-            Nested fenced content
-            [CUSTOM_FENCE]""\"
+                :body ""\"[RAW]
+                    Nested fenced content
+                [RAW]""\"
             }"""
     );
     assertVisualLayout(matrixFencedStr);
@@ -537,16 +510,16 @@ class StvnTextPrinterTest {
     var matrixCollections = new VisualMatrix(
         """
             {
-              :type :Tuple( :Int32 :String :Boolean )
+              :type :Tuple( :Int :String :Boolean )
               :body ( 42 "Answer" #FALSE )
             }
             """,
         optDefault,
         """
-            {:type :Tuple(:Int32 :String :Boolean) :body (42 "Answer" #FALSE)}""",
+            {:type :Tuple(:Int :String :Boolean):body(42 "Answer" #FALSE)}""",
         """
             {
-                :type :Tuple(:Int32 :String :Boolean)
+                :type :Tuple(:Int :String :Boolean)
                 :body (42 "Answer" #FALSE)
             }"""
     );
@@ -566,21 +539,18 @@ class StvnTextPrinterTest {
         """
             {
               :defs {
-                :age { #minIncl 0 #maxIncl 120 } :Int8
+                :age { #minIncl 0 #maxExcl 121 } :Int
               }
               :type :age
               :body 42
             }
             """,
         optDefault,
-        "{:defs {:age {#minIncl 0 #maxIncl 120} :Int8} :type :age :body 42}",
+        "{:defs{:age{#minIncl 0 #maxExcl 121}:Int}:type :age:body 42}",
         """
             {
                 :defs {
-                    :age {
-                        #minIncl 0
-                        #maxIncl 120
-                    } :Int8
+                    :age { #minIncl 0 #maxExcl 121 } :Int
                 }
                 :type :age
                 :body 42
@@ -605,30 +575,30 @@ class StvnTextPrinterTest {
                 :preservedBlock { #preserveIndent #TRUE } :String
               }
               :type :preservedBlock
-              :body ""\"
+              :body ""\"[PRESERVED]
                   Line 1
                     Nested Indent
                   Line 3
-            ""\"
+            [PRESERVED]""\"
             }""",
         optDefault,
         """
-            {:defs {:preservedBlock {#preserveIndent #TRUE} :String} :type :preservedBlock :body ""\"
+            {:defs{:preservedBlock{#preserveIndent #TRUE}:String}:type :preservedBlock:body ""\"[RAW]
                   Line 1
                     Nested Indent
                   Line 3
-            ""\"}""",
+            [RAW]""\"}""",
         """
             {
                 :defs {
-                    :preservedBlock {#preserveIndent #TRUE} :String
+                    :preservedBlock { #preserveIndent #TRUE } :String
                 }
                 :type :preservedBlock
-                :body ""\"
+                :body ""\"[RAW]
                   Line 1
                     Nested Indent
                   Line 3
-            ""\"
+            [RAW]""\"
             }"""
     );
     assertVisualLayout(matrixPreserved);
@@ -647,18 +617,18 @@ class StvnTextPrinterTest {
         """
             {
               :defs {
-                :myFloat { #equatable #TRUE } :Float32
+                :myFloat { #equatable #TRUE } :Float
               }
               :type :myFloat
               :body 3.14
             }
             """,
         optDefault,
-        "{:defs {:myFloat {#equatable #TRUE} :Float32} :type :myFloat :body 3.14}",
+        "{:defs{:myFloat{#equatable #TRUE}:Float}:type :myFloat:body 3.14}",
         """
             {
                 :defs {
-                    :myFloat {#equatable #TRUE} :Float32
+                    :myFloat { #equatable #TRUE } :Float
                 }
                 :type :myFloat
                 :body 3.14
@@ -670,18 +640,18 @@ class StvnTextPrinterTest {
         """
             {
               :defs {
-                :mySeq { #comparable #FALSE } :Seq( :Float32 )
+                :mySeq { #comparable #FALSE } :Seq( :Float )
               }
               :type :mySeq
               :body [ 1.0 2.0 ]
             }
             """,
         optDefault,
-        "{:defs {:mySeq {#comparable #FALSE} :Seq(:Float32)} :type :mySeq :body [1.0 2.0]}",
+        "{:defs{:mySeq{#comparable #FALSE}:Seq(:Float)}:type :mySeq:body[1.0 2.0]}",
         """
             {
                 :defs {
-                    :mySeq {#comparable #FALSE} :Seq(:Float32)
+                    :mySeq { #comparable #FALSE } :Seq(:Float)
                 }
                 :type :mySeq
                 :body [1.0 2.0]
@@ -710,11 +680,11 @@ class StvnTextPrinterTest {
             }
             """,
         optDefault,
-        "{:defs {:code {#regex \"^[A-Z]{3}$\"} :String} :type :code :body \"STV\"}",
+        "{:defs{:code{#regex \"^[A-Z]{3}$\"}:String}:type :code:body \"STV\"}",
         """
             {
                 :defs {
-                    :code {#regex "^[A-Z]{3}$"} :String
+                    :code { #regex "^[A-Z]{3}$" } :String
                 }
                 :type :code
                 :body "STV"
@@ -736,8 +706,8 @@ class StvnTextPrinterTest {
         """
             {
               :defs {
-                :baseInt { #minIncl 10 } :Int32
-                :restrictedInt { #maxIncl 100 #comparable #FALSE } :baseInt
+                :baseInt { #minIncl 10 } :Int
+                :restrictedInt { #comparable #FALSE #maxExcl 101 } :baseInt
                 :finalInt { #comparable #TRUE } :restrictedInt
               }
               :type :finalInt
@@ -745,16 +715,11 @@ class StvnTextPrinterTest {
             }
             """,
         optDefault,
-        "{:defs {:baseInt {#minIncl 10} :Int32 :restrictedInt {#maxIncl 100 #comparable #FALSE} :baseInt :finalInt {#comparable #TRUE} :restrictedInt} :type :finalInt :body 42}",
+        "{:defs{:finalInt{#minIncl 10 #maxExcl 101}:Int}:type :finalInt:body 42}",
         """
             {
                 :defs {
-                    :baseInt {#minIncl 10} :Int32
-                    :restrictedInt {
-                        #maxIncl 100
-                        #comparable #FALSE
-                    } :baseInt
-                    :finalInt {#comparable #TRUE} :restrictedInt
+                    :finalInt { #minIncl 10 #maxExcl 101 } :Int
                 }
                 :type :finalInt
                 :body 42
@@ -772,31 +737,31 @@ class StvnTextPrinterTest {
       "{ :type :Boolean :body #FALSE }",
       "{ :type :Option(:Boolean) :body #N }",
       "{ :type :Option(:Boolean) :body #None }",
-      "{ :type :Either(:Int32 :String) :body #L 1 }",
-      "{ :type :Either(:Int32 :String) :body #Left 1 }",
-      "{ :type :Either(:Int32 :String) :body #Right \"a\" }",
-      "{ :type :Either(:Int32 :String) :body #R \"a\" }",
+      "{ :type :Either(:Int :String) :body #L 1 }",
+      "{ :type :Either(:Int :String) :body #Left 1 }",
+      "{ :type :Either(:Int :String) :body #Right \"a\" }",
+      "{ :type :Either(:Int :String) :body #R \"a\" }",
       "{ :type :Option(:Enum[#Y #N]) :body #Some #N }",
       "{ :type :Option(:Enum[#Y #N]) :body #S #N }"
     };
 
     var expectedCanonical = new String[] {
-      "{:type :Boolean :body #TRUE}",
-      "{:type :Boolean :body #TRUE}",
-      "{:type :Boolean :body #FALSE}",
-      "{:type :Boolean :body #FALSE}",
-      "{:type :Option(:Boolean):body #None}",
-      "{:type :Option(:Boolean):body #None}",
-      "{:type :Either(:Int32 :String):body #Left 1}",
-      "{:type :Either(:Int32 :String):body #Left 1}",
-      "{:type :Either(:Int32 :String):body \"a\"}",
-      "{:type :Either(:Int32 :String):body \"a\"}",
-      "{:type :Option(:Enum[#Y #N]):body #Some #N}",
-      "{:type :Option(:Enum[#Y #N]):body #Some #N}"
+      "{:type :Boolean:body #T}",
+      "{:type :Boolean:body #T}",
+      "{:type :Boolean:body #F}",
+      "{:type :Boolean:body #F}",
+      "{:type :Option(:Boolean):body #N}",
+      "{:type :Option(:Boolean):body #N}",
+      "{:type :Either(:Int :String):body #L 1}",
+      "{:type :Either(:Int :String):body #L 1}",
+      "{:type :Either(:Int :String):body #R \"a\"}",
+      "{:type :Either(:Int :String):body #R \"a\"}",
+      "{:type :Option(:Enum[#Y #N]):body #S #N}",
+      "{:type :Option(:Enum[#Y #N]):body #S #N}"
     };
 
     for (var i = 0; i < inputs.length; i++) {
-      var ast = StvnCompiler.compile(inputs[i]).orElseThrow();
+      var ast = StvnCompiler.compilePayload(inputs[i]).orElseThrow();
       Assertions.assertNotNull(ast);
       var canonical = StvnCompiler.toCanonicalString(ast);
       Assertions.assertEquals(expectedCanonical[i], canonical);
@@ -816,18 +781,18 @@ class StvnTextPrinterTest {
         """
         {
           :defs {
-            :myInt :Int32
+            :myInt :Int
           }
           :type :myInt
           :body 42
         }
         """,
         optShort,
-        "{:defs {:myInt :Int32} :type :myInt :body 42}",
+        "{:defs{:myInt :Int}:type :myInt:body 42}",
         """
         {
             :defs {
-                :myInt :Int32
+                :myInt :Int
             }
             :type :myInt
             :body 42
@@ -849,24 +814,21 @@ class StvnTextPrinterTest {
         """
         {
           :defs {
-            :myInt { #equatable #TRUE #comparable #FALSE } :Int32
+            :myFloat { #equatable #TRUE #comparable #FALSE } :Float
           }
-          :type :myInt
-          :body 42
+          :type :myFloat
+          :body 3.14
         }
         """,
         optShort,
-        "{:defs {:myInt {#equatable #T #comparable #F} :Int32} :type :myInt :body 42}",
+        "{:defs{:myFloat{#equatable #T #comparable #F}:Float}:type :myFloat:body 3.14}",
         """
         {
             :defs {
-                :myInt {
-                    #equatable #T
-                    #comparable #F
-                } :Int32
+                :myFloat { #equatable #T #comparable #F } :Float
             }
-            :type :myInt
-            :body 42
+            :type :myFloat
+            :body 3.14
         }"""
     );
     assertVisualLayout(matrix);
@@ -897,7 +859,7 @@ class StvnTextPrinterTest {
         }
         """,
         optShortExplicit,
-        "{:type :Tuple(:Option(:String) :Option(:String)) :body (#N #S \"value\")}",
+        "{:type :Tuple(:Option(:String):Option(:String)):body(#N #S \"value\")}",
         """
         {
             :type :Tuple(:Option(:String) :Option(:String))
@@ -914,7 +876,7 @@ class StvnTextPrinterTest {
         }
         """,
         optShortInferred,
-        "{:type :Tuple(:Option(:String) :Option(:String)) :body (#N \"value\")}",
+        "{:type :Tuple(:Option(:String):Option(:String)):body(#N \"value\")}",
         """
         {
             :type :Tuple(:Option(:String) :Option(:String))
@@ -927,15 +889,15 @@ class StvnTextPrinterTest {
     var matrixEitherExplicit = new VisualMatrix(
         """
         {
-          :type :Tuple( :Either( :Int32 :String ) :Either( :Int32 :String ) )
+          :type :Tuple( :Either( :Int :String ) :Either( :Int :String ) )
           :body ( #Left 42 #Right "hello" )
         }
         """,
         optShortExplicit,
-        "{:type :Tuple(:Either(:Int32 :String) :Either(:Int32 :String)) :body (#L 42 #R \"hello\")}",
+        "{:type :Tuple(:Either(:Int :String):Either(:Int :String)):body(#L 42 #R \"hello\")}",
         """
         {
-            :type :Tuple(:Either(:Int32 :String) :Either(:Int32 :String))
+            :type :Tuple(:Either(:Int :String) :Either(:Int :String))
             :body (#L 42 #R "hello")
         }"""
     );
@@ -944,15 +906,15 @@ class StvnTextPrinterTest {
     var matrixEitherInferred = new VisualMatrix(
         """
         {
-          :type :Tuple( :Either( :Int32 :String ) :Either( :Int32 :String ) )
+          :type :Tuple( :Either( :Int :String ) :Either( :Int :String ) )
           :body ( #Left 42 #Right "hello" )
         }
         """,
         optShortInferred,
-        "{:type :Tuple(:Either(:Int32 :String) :Either(:Int32 :String)) :body (#L 42 \"hello\")}",
+        "{:type :Tuple(:Either(:Int :String):Either(:Int :String)):body(#L 42 \"hello\")}",
         """
         {
-            :type :Tuple(:Either(:Int32 :String) :Either(:Int32 :String))
+            :type :Tuple(:Either(:Int :String) :Either(:Int :String))
             :body (#L 42 "hello")
         }"""
     );
@@ -970,7 +932,12 @@ class StvnTextPrinterTest {
     var matrix = new VisualMatrix(
         """
         {
-          :type :Tuple( :org/stvnadore/prelude/DateTimeOffset :org/stvnadore/prelude/DateTimeZoned :org/stvnadore/prelude/DateTimeAudited )
+          :defs {
+            :OffsetDateTime { #offset } :DateTime
+            :ZonedDateTime { #zoned } :DateTime
+            :AuditedDateTime { #audited } :DateTime
+          }
+          :type :Tuple( :OffsetDateTime :ZonedDateTime :AuditedDateTime )
           :body (
             "2026-03-15T08:00:00-05:00"
             "2026-03-15T08:00:00[America/Chicago]"
@@ -979,10 +946,15 @@ class StvnTextPrinterTest {
         }
         """,
         options,
-        "{:type :Tuple(:org/stvnadore/prelude/DateTimeOffset :org/stvnadore/prelude/DateTimeZoned :org/stvnadore/prelude/DateTimeAudited) :body (\"2026-03-15T08:00:00-05:00\" \"2026-03-15T08:00:00[America/Chicago]\" \"2026-03-15T08:00:00-05:00[America/Chicago]\")}",
+        "{:defs{:AuditedDateTime{#audited}:DateTime :OffsetDateTime{#offset}:DateTime :ZonedDateTime{#zoned}:DateTime}:type :Tuple(:OffsetDateTime :ZonedDateTime :AuditedDateTime):body(\"2026-03-15T08:00:00-05:00\" \"2026-03-15T08:00:00[America/Chicago]\" \"2026-03-15T08:00:00-05:00[America/Chicago]\")}",
         """
         {
-            :type :Tuple(:org/stvnadore/prelude/DateTimeOffset :org/stvnadore/prelude/DateTimeZoned :org/stvnadore/prelude/DateTimeAudited)
+            :defs {
+                :AuditedDateTime { #audited } :DateTime
+                :OffsetDateTime { #offset } :DateTime
+                :ZonedDateTime { #zoned } :DateTime
+            }
+            :type :Tuple(:OffsetDateTime :ZonedDateTime :AuditedDateTime)
             :body ("2026-03-15T08:00:00-05:00" "2026-03-15T08:00:00[America/Chicago]" "2026-03-15T08:00:00-05:00[America/Chicago]")
         }"""
     );

@@ -1,0 +1,11 @@
+// @spec: SPEC-05-FACET-ORDER
+// @case: Negative - Reject empty metadata block const
+// @error: MALFORMED_SCHEMA
+{
+  // empty_metadata_block_const.stvn
+  :defs {
+    #INVALID_PORT {} :Int 8080
+  }
+  :type :Int
+  :body #INVALID_PORT
+}

@@ -1,0 +1,12 @@
+{
+  :meta {
+    #name "module_b"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :TypeB :String
+    :package :org/example/mod_b {
+      :ConflictType :String
+    }
+  }
+}

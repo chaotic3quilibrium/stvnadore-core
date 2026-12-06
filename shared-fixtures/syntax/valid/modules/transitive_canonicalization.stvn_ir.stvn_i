@@ -1,0 +1,28 @@
+{
+  :meta {
+    #name "transitive_canonicalization"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":com/example/finance/Transaction" ( ":Tuple(:Int :Float)" ":com/example/finance/Transaction" ( #FALSE #TRUE ) ) ]
+      [ ":A" ( ":String" ":A" ( #TRUE #TRUE ) ) ]
+      [ ":T" ( ":Tuple(:com/example/finance/Transaction :A)" ":T" ( #FALSE #TRUE ) ) ]
+      [ ":com/example/finance/CreationTime" ( ":Int" ":com/example/finance/CreationTime" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:com/example/finance/Transaction :A)" ":T" ( #FALSE #TRUE ) ) ]
+    }
+    #14 [
+      #14 [
+        #2 ( 1001 32 #FALSE )
+        #3 49.99
+      ]
+      #5 "a"
+    ]
+  )
+}

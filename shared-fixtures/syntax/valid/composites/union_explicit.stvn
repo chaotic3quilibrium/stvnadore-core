@@ -1,0 +1,13 @@
+// @spec: SPEC-10-SUM-TYPES
+// @case: Positive - Explicit tagged union construct
+{
+  :meta {
+    #name "union_explicit"
+    #kind #BODY
+  }
+  :defs {
+    :MyUnion :Union(:Int :String)
+  }
+  :type :MyUnion
+  :body #1 42
+}

@@ -1,0 +1,36 @@
+// @spec: SPEC-01-SCALAR-KERNEL
+// @case: Positive - Valid document with CRC-32C trailer envelope
+{
+  :meta {
+    #name "crc32c_trailer_valid"
+    #kind #BODY
+  }
+  // Canonical STVN payload with scalars, collections, and enum subsets
+  :defs {
+    :Environment :Enum [ #LOCAL #DEV #STAGING #CANARY #PROD ]
+    :DeployEnv { #filterIncl [ #DEV #STAGING #CANARY ] } :Environment
+  }
+
+  :type :Tuple(
+    :Int
+    :Float
+    :String
+    :Boolean
+    :Seq( :String )
+    :Map( :String :Int )
+    :DeployEnv
+  )
+
+  :body (
+    42
+    3.141592653589793
+    "STVN Protocol Engine"
+    #TRUE
+    [ "Alpha" "Beta" "Gamma" ]
+    {
+      [ "timeout_ms" 5000 ]
+      [ "retry_limit" 3 ]
+    }
+    #STAGING
+  )
+}

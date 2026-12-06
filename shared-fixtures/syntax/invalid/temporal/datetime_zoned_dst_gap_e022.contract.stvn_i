@@ -1,0 +1,14 @@
+{
+  :meta {
+    #name "datetime_zoned_dst_gap_e022"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E022 #TEMPORAL_DST_GAP_LITERAL #ERROR 12 5 208 246 "Invalid { #zoned } :DateTime literal: local timestamp '2026-03-08T02:30' falls within a Daylight Saving Time gap in zone '[America/Chicago]'; expected \"YYYY-MM-DDTHH:mm:ss[.fraction][Region/City]\"" )
+  ]
+}

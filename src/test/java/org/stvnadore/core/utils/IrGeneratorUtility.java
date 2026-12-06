@@ -1,42 +1,97 @@
 package org.stvnadore.core.utils;
 
+import org.stvnadore.core.StvnCompiler;
+import org.stvnadore.core.StvnParserConfig;
+import org.stvnadore.core.StvnVocabulary;
+import org.stvnadore.core.binary.SchemaIdentityStrategy;
+import org.stvnadore.core.binary.StvnBinaryEncoder;
+import org.stvnadore.core.io.CanonicalLayoutWriter;
+import org.stvnadore.core.io.CanonicalStvnWriter;
+import org.stvnadore.core.ir.StvnDocument;
+import org.stvnadore.core.ir.StvnDocumentKind;
+import org.stvnadore.core.ir.StvnDocumentMeta;
+import org.stvnadore.core.ir.StvnSchema;
+import org.stvnadore.core.ir.StvnValue;
+import org.stvnadore.core.lowering.StvnReachabilityAndCasVerifier;
+import org.stvnadore.core.matrix.MetadataFixtureGenerator;
+
 import java.io.IOException;
+import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.zip.CRC32C;
 import java.util.stream.Stream;
-import org.stvnadore.core.StvnCompiler;
-import org.stvnadore.core.ir.StvnValue;
-import org.stvnadore.core.validation.StvnTypeResolver.ResolvedSchema;
-import org.stvnadore.core.validation.StvnTypeResolver.StvnConstraints;
-import org.stvnadore.core.validation.StvnTypeResolver;
-import org.stvnadore.core.parser.StvnParser;
-import org.stvnadore.core.parser.StvnParser.StvnDocumentContext;
 
 /**
- * Utility to process valid STVN test fixtures and output/verify normalized IR snapshots.
+ * Pure-IR utility to process valid STVN test fixtures and output or verify Option B2 normalized IR snapshots.
  */
 public final class IrGeneratorUtility {
 
-  private static final Path FIXTURES_DIR = Paths.get("shared-fixtures/valid-syntax");
-  private static final boolean UPDATE_MODE = Boolean.getBoolean("updateSnapshots");
+  private static final Path SHARED_FIXTURES_SUBPATH = Path.of("shared-fixtures");
+  private static final Path VALID_FIXTURES_SUBPATH = Path.of("shared-fixtures", "syntax", "valid");
+  private static final Path SUBSTRATE_SCHEMA_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "valid", "modules", "stvn_ir_substrate.stvn_ir.stvn_d");
+  private static final Path NETWORK_PRIMITIVES_DEFS_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "valid", "modules", "network_primitives.stvn_d");
+  private static final Path NETWORK_PRIMITIVES_BIN_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "valid", "modules", "network_primitives.stvn_bd");
+  private static final Path TOPO_CONST_PROVIDER_DEFS_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "valid", "modules", "defs_type_before_const_topological_provider.core_test.stvn_d");
+  private static final Path TOPO_CONST_PROVIDER_BIN_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "valid", "modules", "defs_type_before_const_topological_provider.core_test.stvn_bd");
+  private static final Path INVALID_METADATA_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "invalid", "metadata");
+  private static final String PRELUDE_TYPE_PREFIX = StvnVocabulary.SIGIL_TYPIC + "org/stvnadore/prelude/";
 
   private IrGeneratorUtility() {
     // Utility class
   }
 
   public static void main(String[] args) throws Exception {
-    System.out.println("Starting IR Snapshot generation pipeline...");
+    Path baseDir = StvnProjectPaths.resolveProjectBasedir();
+    Path sharedFixturesRoot = baseDir.resolve(SHARED_FIXTURES_SUBPATH).normalize();
+    Path fixturesDir = baseDir.resolve(VALID_FIXTURES_SUBPATH).normalize();
+    Path substrateSchemaPath = baseDir.resolve(SUBSTRATE_SCHEMA_SUBPATH).normalize();
+    Path networkPrimitivesDefsPath = baseDir.resolve(NETWORK_PRIMITIVES_DEFS_SUBPATH).normalize();
+    Path networkPrimitivesBinPath = baseDir.resolve(NETWORK_PRIMITIVES_BIN_SUBPATH).normalize();
+    Path topoConstProviderDefsPath = baseDir.resolve(TOPO_CONST_PROVIDER_DEFS_SUBPATH).normalize();
+    Path topoConstProviderBinPath = baseDir.resolve(TOPO_CONST_PROVIDER_BIN_SUBPATH).normalize();
+    boolean updateMode = Boolean.getBoolean("updateSnapshots");
+
+    System.out.println("Starting Option B2 pure-IR snapshot generation pipeline...");
+
+    if (updateMode) {
+      MetadataFixtureGenerator.main(new String[0]);
+      normalizeTextualFixturesToLf(sharedFixturesRoot);
+      syncBinaryDefsFixture(networkPrimitivesDefsPath, networkPrimitivesBinPath, true);
+      syncBinaryDefsFixture(topoConstProviderDefsPath, topoConstProviderBinPath, true);
+      syncNegativeBinaryDefsFixtures(true);
+    } else {
+      syncBinaryDefsFixture(networkPrimitivesDefsPath, networkPrimitivesBinPath, false);
+      syncBinaryDefsFixture(topoConstProviderDefsPath, topoConstProviderBinPath, false);
+      syncNegativeBinaryDefsFixtures(false);
+    }
+
     int processedCount = 0;
 
-    try (Stream<Path> paths = Files.walk(FIXTURES_DIR)) {
-      List<Path> files = paths.filter(p -> p.toString().endsWith(".stvn")).toList();
+    try (Stream<Path> paths = Files.walk(fixturesDir)) {
+      List<Path> files = paths.filter(Files::isRegularFile)
+          .filter(p -> (p.toString().endsWith(".stvn") || p.toString().endsWith(".stvn_i"))
+              && !p.getFileName().toString().endsWith(".stvn_ir.stvn_i")
+              && !p.getFileName().toString().endsWith(".contract.stvn_i"))
+          .toList();
       for (Path file : files) {
-        processFixture(file);
+        processFixture(file, substrateSchemaPath, updateMode);
         processedCount++;
       }
     }
@@ -44,28 +99,278 @@ public final class IrGeneratorUtility {
     System.out.printf("Pipeline run completed. Processed %d fixtures successfully.%n", processedCount);
   }
 
-  private static void processFixture(Path stvnFile) throws Exception {
-    String stvnContent = Files.readString(stvnFile);
-    
-    // Compile STVN input to IR
-    StvnValue irNode = StvnCompiler.compile(stvnContent)
+  private static void normalizeTextualFixturesToLf(Path root) throws IOException {
+    if (!Files.exists(root)) {
+      return;
+    }
+    try (Stream<Path> walk = Files.walk(root)) {
+      List<Path> textualFiles = walk.filter(Files::isRegularFile)
+          .filter(IrGeneratorUtility::isTextualStvnFile)
+          .toList();
+      for (Path file : textualFiles) {
+        String raw = Files.readString(file, StandardCharsets.UTF_8);
+        if (raw.contains("\r")) {
+          String lf = raw.replace("\r\n", "\n").replace("\r", "\n");
+          Files.writeString(file, lf, StandardCharsets.UTF_8);
+        }
+      }
+    }
+  }
+
+  private static boolean isTextualStvnFile(Path path) {
+    String name = path.getFileName().toString();
+    return name.endsWith(".stvn")
+        || name.endsWith(".stvn_i")
+        || name.endsWith(".stvn_d")
+        || name.endsWith(".stvn_di");
+  }
+
+  private static void syncBinaryDefsFixture(
+      Path sourceDefsPath,
+      Path targetBinDefsPath,
+      boolean writeToDisk
+  ) throws IOException {
+    String source = Files.readString(sourceDefsPath, StandardCharsets.UTF_8).replace("\r\n", "\n");
+    var compilation = StvnCompiler.compile(source, sourceDefsPath.toString(), StvnParserConfig.DEFAULT);
+    if (compilation.hasErrors()) {
+      throw new IllegalStateException("Failed to compile schema module " + sourceDefsPath + ": " + compilation.diagnostics());
+    }
+    var doc = compilation.document()
+        .orElseThrow(() -> new IllegalStateException("Missing IR document for " + sourceDefsPath));
+    var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), false);
+    ByteBuffer buf = encoder.encode(doc);
+    byte[] encoded = new byte[buf.remaining()];
+    buf.get(encoded);
+    if (writeToDisk) {
+      Files.write(targetBinDefsPath, encoded);
+      System.out.printf("  [UPDATED] %s (%d bytes)%n", targetBinDefsPath.getFileName(), encoded.length);
+    } else {
+      if (!Files.exists(targetBinDefsPath)) {
+        throw new IllegalStateException("Missing positive .stvn_bd fixture: " + targetBinDefsPath);
+      }
+      byte[] actual = Files.readAllBytes(targetBinDefsPath);
+      if (!Arrays.equals(encoded, actual)) {
+        throw new IllegalStateException("Binary drift detected in positive .stvn_bd fixture: " + targetBinDefsPath);
+      }
+    }
+  }
+
+  private record NegativeBinaryDefsSpec(
+      String fileName,
+      StvnDocumentMeta headerMeta,
+      String embeddedDefsText,
+      Optional<Integer> rawByte5KindBitsOverride
+  ) {
+    NegativeBinaryDefsSpec(
+        String fileName,
+        StvnDocumentMeta headerMeta,
+        String embeddedDefsText
+    ) {
+      this(fileName, headerMeta, embeddedDefsText, Optional.empty());
+    }
+  }
+
+  private static List<NegativeBinaryDefsSpec> negativeBinaryDefsSpecs() {
+    return List.of(
+        new NegativeBinaryDefsSpec(
+            "binary_reserved_domain_prohibited.stvn_bd",
+            StvnDocumentMeta.of("binary_reserved_domain_prohibited", "stvn_core", StvnDocumentKind.DEFS),
+            """
+            {
+              :meta {
+                #name "binary_reserved_domain_prohibited"
+                #domain "stvn_core"
+                #kind #DEFS
+              }
+              :defs {
+                :AuditHash :String
+              }
+            }
+            """
+        ),
+        new NegativeBinaryDefsSpec(
+            "binary_bd_header_inner_meta_mismatch.stvn_bd",
+            new StvnDocumentMeta(
+                Optional.of("binary_bd_header_inner_meta_mismatch"),
+                Optional.empty(),
+                Optional.of(StvnDocumentKind.DEFS)
+            ),
+            """
+            {
+              :meta {
+                #name "spoofed_inner_schema"
+                #kind #DEFS
+              }
+              :defs {
+                :ValidAuditId { #unsigned #size 64 } :Int
+              }
+            }
+            """
+        ),
+        new NegativeBinaryDefsSpec(
+            "binary_bd_multi_error_accumulation.stvn_bd",
+            new StvnDocumentMeta(
+                Optional.of("binary_bd_multi_error_accumulation"),
+                Optional.empty(),
+                Optional.of(StvnDocumentKind.DEFS)
+            ),
+            """
+            {
+              :meta {
+                #name "binary_bd_multi_error_accumulation"
+                #kind #DEFS
+              }
+              :defs {
+                :ValidPort { #unsigned #size 16 } :Int
+                :InvalidFixedString { #size 16 } :String
+                #DEFAULT_PORT :ValidPort 443
+                :BrokenAlias :MissingTargetType
+                :ValidTag { #minSize 1 #maxSize 32 } :String
+              }
+            }
+            """
+        ),
+        new NegativeBinaryDefsSpec(
+            "binary_bd_include_directive_prohibited.stvn_bd",
+            StvnDocumentMeta.ofNameAndKind("binary_bd_include_directive_prohibited", StvnDocumentKind.DEFS),
+            """
+            {
+              :meta {
+                #name "binary_bd_include_directive_prohibited"
+                #kind #DEFS
+              }
+              :defs {
+                :include [ "other.stvn_d" ]
+                :ValidPort { #unsigned #size 16 } :Int
+              }
+            }
+            """
+        ),
+        new NegativeBinaryDefsSpec(
+            "binary_bd_defs_include_kind_prohibited.stvn_bd",
+            StvnDocumentMeta.ofNameAndKind("binary_bd_defs_include_kind_prohibited", StvnDocumentKind.DEFS),
+            """
+            {
+              :meta {
+                #name "binary_bd_defs_include_kind_prohibited"
+                #kind #DEFS
+              }
+              :defs {
+                :ValidPort { #unsigned #size 16 } :Int
+              }
+            }
+            """,
+            Optional.of(0b11)
+        ),
+        new NegativeBinaryDefsSpec(
+            "binary_reserved_domain_two_stem_isolation.cryo_biobank.stvn_bd",
+            StvnDocumentMeta.of("other_binary_defs", "stvn_cryo_vault", StvnDocumentKind.DEFS),
+            """
+            {
+              :meta {
+                #name "other_binary_defs"
+                #domain "stvn_cryo_vault"
+                #kind #DEFS
+              }
+              :defs {
+                :CustodyTempKelvin { #minIncl 1 #maxExcl 300 } :Int
+              }
+            }
+            """
+        )
+    );
+  }
+
+  public static void syncNegativeBinaryDefsFixtures(boolean writeToDisk) throws IOException {
+    Path baseDir = StvnProjectPaths.resolveProjectBasedir();
+    Path invalidMetadataDir = baseDir.resolve(INVALID_METADATA_SUBPATH).normalize();
+    if (writeToDisk) {
+      Files.createDirectories(invalidMetadataDir);
+    }
+    for (NegativeBinaryDefsSpec spec : negativeBinaryDefsSpecs()) {
+      String lfText = spec.embeddedDefsText().replace("\r\n", "\n");
+      var encoder = new StvnBinaryEncoder(
+          true,
+          new SchemaIdentityStrategy.SelfDescribingSchema(lfText),
+          true
+      );
+      ByteBuffer buf = encoder.encodeDefinitionsText(lfText, spec.headerMeta());
+      byte[] expectedBytes = new byte[buf.remaining()];
+      buf.get(expectedBytes);
+      if (spec.rawByte5KindBitsOverride().isPresent()) {
+        patchByte5KindAndRecomputeCrc32c(expectedBytes, spec.rawByte5KindBitsOverride().get());
+      }
+      Path targetPath = invalidMetadataDir.resolve(spec.fileName());
+      if (writeToDisk) {
+        Files.write(targetPath, expectedBytes);
+        System.out.printf("  [UPDATED] %s (%d bytes)%n", spec.fileName(), expectedBytes.length);
+      } else {
+        if (!Files.exists(targetPath)) {
+          throw new IllegalStateException("Missing negative .stvn_bd fixture: " + targetPath);
+        }
+        byte[] actualBytes = Files.readAllBytes(targetPath);
+        if (!Arrays.equals(expectedBytes, actualBytes)) {
+          throw new IllegalStateException("Binary drift detected in negative .stvn_bd fixture: " + targetPath);
+        }
+      }
+    }
+  }
+
+  public static void patchByte5KindAndRecomputeCrc32c(byte[] frame, int rawKindBits) {
+    frame[5] = (byte) ((frame[5] & ~0x03) | (rawKindBits & 0x03));
+    boolean hasTrailerCrc32c = (frame[4] & 0x80) != 0;
+    if (hasTrailerCrc32c) {
+      int payloadLimit = frame.length - 4;
+      CRC32C crc = new CRC32C();
+      crc.update(frame, 0, payloadLimit);
+      ByteBuffer.wrap(frame, payloadLimit, 4)
+          .order(ByteOrder.LITTLE_ENDIAN)
+          .putInt((int) crc.getValue());
+    }
+  }
+
+  private static void processFixture(Path stvnFile, Path substrateSchemaPath, boolean updateMode) throws Exception {
+    String stvnContent = Files.readString(stvnFile, StandardCharsets.UTF_8).replace("\r\n", "\n");
+
+    var compilation = StvnCompiler.compile(stvnContent, stvnFile.toString(), StvnParserConfig.DEFAULT);
+    if (compilation.hasErrors()) {
+      throw new IllegalStateException("Valid fixture failed compilation " + stvnFile + ": " + compilation.diagnostics());
+    }
+    var liveDoc = compilation.document()
         .orElseThrow(() -> new IllegalStateException("Failed to compile valid fixture: " + stvnFile));
+    var irNode = liveDoc.payload()
+        .orElseThrow(() -> new IllegalStateException("Failed to extract payload from fixture: " + stvnFile));
+    var meta = liveDoc.meta().orElse(null);
 
-    // Convert the IR to the standardized snapshot text format
-    String generatedSnapshot = serializeIr(irNode);
+    String rawBaseName = stvnFile.getFileName().toString().replaceAll("\\.stvn(_i)?$", "");
+    String irSnapshotStem = rawBaseName.replace(".", "__");
+    Path irSnapshotPath = stvnFile.resolveSibling(irSnapshotStem + ".stvn_ir.stvn_i");
+    Path binSnapshotPath = stvnFile.resolveSibling(rawBaseName + ".stvn_b");
 
-    Path irSnapshotPath = stvnFile.resolveSibling(stvnFile.getFileName().toString() + "_ir");
-    Path binSnapshotPath = stvnFile.resolveSibling(stvnFile.getFileName().toString() + "_bin");
+    String relativeSubstratePath = stvnFile.getParent().relativize(substrateSchemaPath).toString().replace('\\', '/');
+    String generatedSnapshot = serializeSnapshotDocument(irSnapshotStem, relativeSubstratePath, liveDoc);
 
-    if (UPDATE_MODE) {
-      Files.writeString(irSnapshotPath, generatedSnapshot);
-      
-      var encoder = new org.stvnadore.core.binary.StvnBinaryEncoder(true, new org.stvnadore.core.binary.SchemaIdentityStrategy.UniversalDefault());
-      java.nio.ByteBuffer buf = encoder.encode(irNode);
+    if (updateMode) {
+      Files.writeString(irSnapshotPath, generatedSnapshot, StandardCharsets.UTF_8);
+
+      var snapVerify = StvnCompiler.compile(generatedSnapshot, irSnapshotPath.toString(), StvnParserConfig.SYSTEM);
+      if (!snapVerify.diagnostics().isEmpty()) {
+        throw new IllegalStateException(
+            "Generated Option B2 IR snapshot failed substrate verification for "
+                + irSnapshotPath + ": " + snapVerify.diagnostics()
+        );
+      }
+
+      boolean isCrc = stvnFile.getFileName().toString().contains("crc32c");
+      var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), isCrc);
+      StvnDocumentMeta binaryMeta = (meta != null && meta.kind().orElse(null) == StvnDocumentKind.BODY_INCLUDE)
+          ? new StvnDocumentMeta(meta.name(), meta.domain(), Optional.of(StvnDocumentKind.BODY))
+          : meta;
+      ByteBuffer buf = encoder.encode(irNode, binaryMeta);
       byte[] encoded = new byte[buf.remaining()];
       buf.get(encoded);
       Files.write(binSnapshotPath, encoded);
-      
+
       System.out.printf("  [UPDATED] %s and %s%n", irSnapshotPath.getFileName(), binSnapshotPath.getFileName());
     } else {
       if (!Files.exists(irSnapshotPath)) {
@@ -73,456 +378,274 @@ public final class IrGeneratorUtility {
             "Snapshot file " + irSnapshotPath + " does not exist. Run with -DupdateSnapshots=true to generate it."
         );
       }
-      String existingSnapshot = Files.readString(irSnapshotPath);
-      
-      // Clean line endings for cross-OS comparison
+      String existingSnapshot = Files.readString(irSnapshotPath, StandardCharsets.UTF_8);
+
       String cleanGenerated = generatedSnapshot.replace("\r\n", "\n").trim();
       String cleanExisting = existingSnapshot.replace("\r\n", "\n").trim();
 
       if (!cleanGenerated.equals(cleanExisting)) {
         throw new RuntimeException(
-            "Snapshot mismatch for " + stvnFile + ". Difference detected in AST representation."
+            "Snapshot mismatch for " + stvnFile + ". Difference detected in IR snapshot representation."
         );
       }
     }
   }
 
   /**
-   * Translates the StvnValue graph into our standardized Indented Symbolic Property Tree text format.
+   * Pure-IR convenience serialization entry point.
+   *
+   * @param value the pure-IR value to serialize
+   * @return the formatted STVN IR snapshot document
    */
   public static String serializeIr(StvnValue value) {
-    StringBuilder sb = new StringBuilder();
-    StvnDocumentContext doc = findDocumentContext(value);
-    
-    // 1. Prepend TypeRegistry index
-    sb.append("TypeRegistry:\n");
-    if (doc != null && doc.documentBody() != null && doc.documentBody().defsEntry() != null) {
-      var defsEntry = doc.documentBody().defsEntry();
-      if (defsEntry.defsElement() != null) {
-        for (var de : defsEntry.defsElement()) {
-          if (de.typeDefinition() != null) {
-            String kw = de.typeDefinition().typeDefTarget().getText();
-            sb.append("  - ").append(kw).append("\n");
-            resolveNominalSchema(doc, kw).ifPresent(s -> serializeSchema(doc, s, 6, sb, true));
-          } else if (de.packageEnclosure() != null) {
-            var pkgPath = de.packageEnclosure().packagePath().getText();
-            if (de.packageEnclosure().packageElement() != null) {
-              for (var pe : de.packageEnclosure().packageElement()) {
-                if (pe.typeDefinition() != null) {
-                  String localName = pe.typeDefinition().typeDefTarget().getText().substring(1);
-                  String fqni = pkgPath + "/" + localName;
-                  sb.append("  - ").append(fqni).append("\n");
-                  resolveNominalSchema(doc, fqni).ifPresent(s -> serializeSchema(doc, s, 6, sb, true));
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    sb.append("  - <:type>\n");
-    if (value.schema() != null) {
-      serializeSchema(doc, value.schema(), 6, sb, true);
-    }
+    return serializeSnapshotDocument("snapshot", "stvn_ir_substrate.stvn_ir.stvn_d", value);
+  }
 
-    // 2. Prepend ValuePayload block
-    sb.append("ValuePayload:\n");
-    serializeIrNode(doc, value, 2, 2, sb);
+  /**
+   * Translates a standalone pure-IR {@link StvnValue} graph into a valid Option B2 STVN snapshot document.
+   *
+   * @param baseName              the snapshot base name
+   * @param relativeSubstratePath the relative path to {@code stvn_ir_substrate.stvn_ir.stvn_d}
+   * @param rootValue             the pure-IR root value
+   * @return the formatted STVN IR snapshot document
+   */
+  public static String serializeSnapshotDocument(
+      String baseName,
+      String relativeSubstratePath,
+      StvnValue rootValue
+  ) {
+    StvnDocument synthesized = StvnReachabilityAndCasVerifier.synthesizeDocumentFromValue(rootValue);
+    return serializeSnapshotDocument(baseName, relativeSubstratePath, synthesized);
+  }
+
+  /**
+   * Translates a pure-IR {@link StvnDocument} into a valid Option B2 STVN snapshot document adhering to
+   * {@code stvn_ir_substrate.stvn_ir.stvn_d}.
+   *
+   * @param baseName              the snapshot base name
+   * @param relativeSubstratePath the relative path to {@code stvn_ir_substrate.stvn_ir.stvn_d}
+   * @param doc                   the pure-IR document containing definitions and root payload
+   * @return the formatted STVN IR snapshot document with LF line endings
+   */
+  public static String serializeSnapshotDocument(
+      String baseName,
+      String relativeSubstratePath,
+      StvnDocument doc
+  ) {
+    StvnValue rootValue = doc.requirePayload();
+    StringBuilder sb = new StringBuilder();
+    sb.append("{\n");
+    sb.append("  :meta {\n");
+    sb.append("    #name \"").append(escapeString(baseName)).append("\"\n");
+    sb.append("    #domain \"stvn_ir\"\n");
+    sb.append("    #kind #BODY_INCLUDE\n");
+    sb.append("  }\n");
+    sb.append("  :defs {\n");
+    sb.append("    :include [ \"").append(escapeString(relativeSubstratePath)).append("\" ]\n");
+    sb.append("    :use [ :org/stvnadore/ir { #strip } ]\n");
+    sb.append("  }\n");
+    sb.append("  :type :IrSnapshotDocument\n");
+    sb.append("  :body (\n");
+
+    sb.append("    {\n");
+    serializeTypeRegistry(doc, rootValue, sb);
+    sb.append("    }\n");
+
+    serializeIrValue(rootValue, 4, sb);
+    sb.append("\n  )\n");
+    sb.append("}\n");
     return sb.toString();
   }
 
-  private static StvnDocumentContext findDocumentContext(StvnValue value) {
-    if (value == null || value.schema() == null || value.schema().node() == null) {
-      return null;
-    }
-    org.antlr.v4.runtime.ParserRuleContext current = value.schema().node();
-    while (current != null) {
-      if (current instanceof StvnDocumentContext) {
-        return (StvnDocumentContext) current;
+  private static void serializeTypeRegistry(StvnDocument doc, StvnValue rootValue, StringBuilder sb) {
+    Set<String> seenKeys = new LinkedHashSet<>();
+    for (var entry : doc.defs().nominalTypes().entrySet()) {
+      String fqni = entry.getKey();
+      if (fqni.startsWith(PRELUDE_TYPE_PREFIX)) {
+        continue;
       }
-      current = current.getParent();
+      if (seenKeys.add(fqni)) {
+        emitRegistryEntry(fqni, entry.getValue(), sb);
+      }
     }
-    return null;
+    StvnSchema rootSchema = doc.rootType().orElse(rootValue.schema());
+    if (seenKeys.add("<:type>")) {
+      emitRegistryEntry("<:type>", rootSchema, sb);
+    }
   }
 
-  private static Optional<ResolvedSchema> resolveNominalSchema(StvnDocumentContext doc, String kw) {
-    return StvnTypeResolver.findTypeDefinition(doc, kw).flatMap(typeDef -> {
-      var meta = StvnTypeResolver.extractConstraints(typeDef.metadataMap());
-      return StvnTypeResolver.resolvePrimitiveSchema(doc, typeDef.schemaType(), new java.util.HashSet<>())
-          .map(resolvedSchema -> StvnTypeResolver.applyDefaults(new ResolvedSchema(
-              resolvedSchema.node(),
-              meta.merge(resolvedSchema.constraints()),
-              Optional.of(kw),
-              Optional.empty(),
-              Optional.empty(),
-              Optional.of(resolvedSchema),
-              Optional.of(meta)
-          )));
-    });
+  private static void emitRegistryEntry(String key, StvnSchema schema, StringBuilder sb) {
+    String nodeText = formatCanonicalSchemaBody(schema);
+    String aliasText = schema.aliasName().orElse("");
+    boolean equatable = schema.traits().equatable();
+    boolean comparable = schema.traits().comparable();
+    sb.append("      [ \"").append(escapeString(key)).append("\" ( \"")
+        .append(escapeString(nodeText)).append("\" \"")
+        .append(escapeString(aliasText)).append("\" ( ")
+        .append(equatable ? "#TRUE" : "#FALSE").append(" ")
+        .append(comparable ? "#TRUE" : "#FALSE").append(" ) ) ]\n");
   }
 
-  private static void serializeIrNode(StvnDocumentContext doc, StvnValue value, int firstLineIndent, int subsequentIndent, StringBuilder sb) {
-    // Check if the value is a primitive type to apply single-line inline serialization
-    if (value instanceof StvnValue.StvnBoolean b) {
-      String typeOrAlias = b.schema() != null ? b.schema().aliasName().orElse(b.schema().node().getText()) : ":Boolean";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
+  private static String formatCanonicalSchemaBody(StvnSchema schema) {
+    try {
+      StringWriter sw = new StringWriter();
+      CanonicalLayoutWriter layout = new CanonicalLayoutWriter(sw);
+      CanonicalStvnWriter.writeSchemaDefinitionBody(schema, layout);
+      layout.flush();
+      return sw.toString();
+    } catch (IOException e) {
+      throw new RuntimeException("Unreachable IOException in StringWriter", e);
+    }
+  }
+
+  private static void serializeIrValue(StvnValue value, int indent, StringBuilder sb) {
+    String spaces = " ".repeat(indent);
+    switch (value) {
+      case StvnValue.StvnBoolean b ->
+          sb.append(spaces).append("#1 ").append(b.value() ? "#TRUE" : "#FALSE");
+      case StvnValue.StvnInt i -> {
+        BigInteger bitWidth = i.schema() instanceof StvnSchema.IntSchema is
+            ? is.bitWidth()
+            : StvnVocabulary.DEFAULT_INT_BIT_WIDTH;
+        boolean unsigned = i.schema() instanceof StvnSchema.IntSchema is && is.unsigned();
+        sb.append(spaces).append("#2 ( ").append(i.value()).append(" ")
+            .append(bitWidth).append(" ")
+            .append(unsigned ? "#TRUE" : "#FALSE").append(" )");
       }
-      sb.append("StvnBoolean(").append(typeOrAlias).append("): ").append(b.value()).append("\n");
-    } else if (value instanceof StvnValue.StvnInteger i) {
-      String typeOrAlias = i.schema() != null ? i.schema().aliasName().orElse(i.schema().node().getText()) : ":Int32";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnInteger(").append(typeOrAlias).append("): ").append(i.value()).append("\n");
-    } else if (value instanceof StvnValue.StvnFloat f) {
-      String typeOrAlias = f.schema() != null ? f.schema().aliasName().orElse(f.schema().node().getText()) : ":Float64";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnFloat(").append(typeOrAlias).append("): ").append(f.value()).append("\n");
-    } else if (value instanceof StvnValue.StvnString s) {
-      String typeOrAlias = s.schema() != null ? s.schema().aliasName().orElse(s.schema().node().getText()) : ":String";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnString(").append(typeOrAlias).append("): \"").append(escapeString(s.value())).append("\"\n");
-    } else if (value instanceof StvnValue.StvnTime t) {
-      String typeOrAlias = t.schema() != null ? t.schema().aliasName().orElse(t.schema().node().getText()) : ":Time";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnTime(").append(typeOrAlias).append("): ").append(t.value().toString()).append("\n");
-    } else if (value instanceof StvnValue.StvnDateTimeOffset dto) {
-      String typeOrAlias = dto.schema() != null ? dto.schema().aliasName().orElse(dto.schema().node().getText()) : ":DateTimeOffset";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnDateTimeOffset(").append(typeOrAlias).append("): ").append(dto.value().toString()).append("\n");
-    } else if (value instanceof StvnValue.StvnDateTimeZoned dtz) {
-      String typeOrAlias = dtz.schema() != null ? dtz.schema().aliasName().orElse(dtz.schema().node().getText()) : ":DateTimeZoned";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnDateTimeZoned(").append(typeOrAlias).append("): ").append(dtz.localDateTime().toString()).append("[").append(dtz.zoneId().getId()).append("]\n");
-    } else if (value instanceof StvnValue.StvnDateTimeAudited dta) {
-      String typeOrAlias = dta.schema() != null ? dta.schema().aliasName().orElse(dta.schema().node().getText()) : ":DateTimeAudited";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnDateTimeAudited(").append(typeOrAlias).append("): ").append(dta.offsetDateTime().toString()).append("[").append(dta.zoneId().getId()).append("]\n");
-    } else if (value instanceof StvnValue.StvnEnum e) {
-      String typeOrAlias = e.schema() != null ? e.schema().aliasName().orElse(e.schema().node().getText()) : ":Enum";
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append("StvnEnum(").append(typeOrAlias).append("): ").append(e.keyword()).append("\n");
-    } else {
-      // Container / composite types remain multi-line but omit schema serialization
-      if (firstLineIndent >= 0) {
-        sb.append(" ".repeat(firstLineIndent));
-      }
-      sb.append(value.getClass().getSimpleName()).append("\n");
-      
-      if (value instanceof StvnValue.StvnSeq seq) {
-        if (seq.isNonEmpty()) {
-          sb.append(" ".repeat(subsequentIndent)).append("  isNonEmpty: true\n");
+      case StvnValue.StvnFloat f -> {
+        String decText = formatFloatDecimal(f);
+        if (f.schema() instanceof StvnSchema.FloatSchema fs
+            && fs.representation() == StvnSchema.FloatRepresentation.EXACT_DECIMAL) {
+          sb.append(spaces).append("#4 ( ").append(decText).append(" ")
+              .append(fs.exactMaxDigits()).append(" )");
+        } else {
+          sb.append(spaces).append("#3 ").append(decText);
         }
-        sb.append(" ".repeat(subsequentIndent)).append("  elements:\n");
-        for (StvnValue elem : seq.elements()) {
-          sb.append(" ".repeat(subsequentIndent)).append("    - ");
-          serializeIrNode(doc, elem, -1, subsequentIndent + 6, sb);
+      }
+      case StvnValue.StvnString s ->
+          sb.append(spaces).append("#5 \"").append(escapeString(s.value())).append("\"");
+      case StvnValue.StvnTimeEpoch te -> {
+        int scaleBranch = switch (te.scale()) {
+          case NS -> 1;
+          case US -> 2;
+          case MS -> 3;
+          case S -> 4;
+        };
+        sb.append(spaces).append("#6 #").append(scaleBranch).append(" ").append(te.epochTicks());
+      }
+      case StvnValue.StvnDateTime dt -> {
+        int modeBranch = switch (dt.mode()) {
+          case OFFSET -> 1;
+          case ZONED -> 2;
+          case AUDITED -> 3;
+        };
+        sb.append(spaces).append("#7 #").append(modeBranch)
+            .append(" \"").append(escapeString(dt.canonicalIsoText())).append("\"");
+      }
+      case StvnValue.StvnEnum e ->
+          sb.append(spaces).append("#8 ( \"").append(escapeString(e.variantTag())).append("\" ")
+              .append(e.rootOrdinal()).append(" )");
+      case StvnValue.StvnOption opt -> {
+        if (opt.value().isEmpty()) {
+          sb.append(spaces).append("#10 #NONE");
+        } else {
+          sb.append(spaces).append("#9 ( #SOME\n");
+          serializeIrValue(opt.value().get(), indent + 2, sb);
+          sb.append("\n").append(spaces).append(")");
         }
-      } else if (value instanceof StvnValue.StvnSet set) {
-        if (set.isNonEmpty()) {
-          sb.append(" ".repeat(subsequentIndent)).append("  isNonEmpty: true\n");
+      }
+      case StvnValue.StvnEither either -> {
+        if (either.branch() == StvnValue.EitherBranch.RIGHT) {
+          sb.append(spaces).append("#12 ( #RIGHT\n");
+          serializeIrValue(either.value(), indent + 2, sb);
+          sb.append("\n").append(spaces).append(")");
+        } else {
+          sb.append(spaces).append("#11 ( #LEFT\n");
+          serializeIrValue(either.value(), indent + 2, sb);
+          sb.append("\n").append(spaces).append(")");
         }
-        sb.append(" ".repeat(subsequentIndent)).append("  elements:\n");
-        for (StvnValue elem : set.elements()) {
-          sb.append(" ".repeat(subsequentIndent)).append("    - ");
-          serializeIrNode(doc, elem, -1, subsequentIndent + 6, sb);
-        }
-      } else if (value instanceof StvnValue.StvnTuple tuple) {
-        sb.append(" ".repeat(subsequentIndent)).append("  elements:\n");
+      }
+      case StvnValue.StvnUnion union -> {
+        sb.append(spaces).append("#13 ( ").append(union.oneBasedBranchIndex()).append("\n");
+        serializeIrValue(union.value(), indent + 2, sb);
+        sb.append("\n").append(spaces).append(")");
+      }
+      case StvnValue.StvnTuple tuple -> {
+        sb.append(spaces).append("#14 [");
         for (StvnValue elem : tuple.elements()) {
-          sb.append(" ".repeat(subsequentIndent)).append("    - ");
-          serializeIrNode(doc, elem, -1, subsequentIndent + 6, sb);
+          sb.append("\n");
+          serializeIrValue(elem, indent + 2, sb);
         }
-      } else if (value instanceof StvnValue.StvnMap map) {
-        if (map.isNonEmpty()) {
-          sb.append(" ".repeat(subsequentIndent)).append("  isNonEmpty: true\n");
+        if (!tuple.elements().isEmpty()) {
+          sb.append("\n").append(spaces);
         }
-        if (map.isInvertible()) {
-          sb.append(" ".repeat(subsequentIndent)).append("  isInvertible: true\n");
-        }
-        sb.append(" ".repeat(subsequentIndent)).append("  entries:\n");
-        for (var entry : map.entries().entrySet()) {
-          sb.append(" ".repeat(subsequentIndent)).append("    - pair:\n");
-          sb.append(" ".repeat(subsequentIndent)).append("        key: ");
-          serializeIrNode(doc, entry.getKey(), -1, subsequentIndent + 13, sb);
-          sb.append(" ".repeat(subsequentIndent)).append("        value: ");
-          serializeIrNode(doc, entry.getValue(), -1, subsequentIndent + 15, sb);
-        }
-      } else if (value instanceof StvnValue.StvnOption opt) {
-        if (opt.isNone()) {
-          sb.append(" ".repeat(subsequentIndent)).append("  value: null\n");
-        } else {
-          sb.append(" ".repeat(subsequentIndent)).append("  value: ");
-          serializeIrNode(doc, opt.value().get(), -1, subsequentIndent + 9, sb);
-        }
-      } else if (value instanceof StvnValue.StvnEither either) {
-        sb.append(" ".repeat(subsequentIndent)).append("  isRight: ").append(either.isRight()).append("\n");
-        if (either.isAmbiguous()) {
-          sb.append(" ".repeat(subsequentIndent)).append("  isAmbiguous: true\n");
-        }
-        sb.append(" ".repeat(subsequentIndent)).append("  value: ");
-        serializeIrNode(doc, either.value(), -1, subsequentIndent + 9, sb);
-      } else if (value instanceof StvnValue.StvnUnion union) {
-        sb.append(" ".repeat(subsequentIndent)).append("  tagIndex: ").append(union.tagIndex()).append("\n");
-        sb.append(" ".repeat(subsequentIndent)).append("  value: ");
-        serializeIrNode(doc, union.value(), -1, subsequentIndent + 9, sb);
+        sb.append("]");
       }
+      case StvnValue.StvnSeq seq -> {
+        sb.append(spaces).append("#15 [");
+        for (StvnValue elem : seq.elements()) {
+          sb.append("\n");
+          serializeIrValue(elem, indent + 2, sb);
+        }
+        if (!seq.elements().isEmpty()) {
+          sb.append("\n").append(spaces);
+        }
+        sb.append("]");
+      }
+      case StvnValue.StvnSet set -> {
+        sb.append(spaces).append("#16 [");
+        for (StvnValue elem : set.elements()) {
+          sb.append("\n");
+          serializeIrValue(elem, indent + 2, sb);
+        }
+        if (!set.elements().isEmpty()) {
+          sb.append("\n").append(spaces);
+        }
+        sb.append("]");
+      }
+      case StvnValue.StvnMap map -> {
+        boolean invertible = map.schema() instanceof StvnSchema.MapSchema ms && ms.invertible();
+        sb.append(spaces).append("#17 ( ").append(invertible ? "#TRUE" : "#FALSE").append(" [");
+        for (var entry : map.entries()) {
+          sb.append("\n").append(spaces).append("  (\n");
+          serializeIrValue(entry.key(), indent + 4, sb);
+          sb.append("\n");
+          serializeIrValue(entry.value(), indent + 4, sb);
+          sb.append("\n").append(spaces).append("  )");
+        }
+        if (!map.entries().isEmpty()) {
+          sb.append("\n").append(spaces);
+        }
+        sb.append("] )");
+      }
+      case StvnValue.StvnErrorValue err ->
+          sb.append(spaces).append("#5 \"").append(escapeString(err.diagnostic().message())).append("\"");
     }
   }
 
-  private static void serializeSchema(StvnDocumentContext doc, ResolvedSchema schema, int indent, StringBuilder sb, boolean isRegistry) {
-    String spaces = " ".repeat(indent);
-    sb.append(spaces).append("schema:\n");
-    sb.append(spaces).append("  node: ").append(schema.node().getText()).append("\n");
-    if (schema.aliasName().isPresent()) {
-      sb.append(spaces).append("  aliasName: ").append(schema.aliasName().get()).append("\n");
-    }
-    if (schema.implicitUnionTag().isPresent()) {
-      sb.append(spaces).append("  implicitUnionTag: ").append(schema.implicitUnionTag().get()).append("\n");
-    }
-    
-    serializeConstraints(doc, schema, indent + 2, sb, isRegistry);
-    
-    if (schema.underlyingSchema().isPresent()) {
-      sb.append(spaces).append("  underlyingSchema:\n");
-      ResolvedSchema underlying = schema.underlyingSchema().get();
-      sb.append(spaces).append("    node: ").append(underlying.node().getText()).append("\n");
-      if (underlying.aliasName().isPresent()) {
-        sb.append(spaces).append("    aliasName: ").append(underlying.aliasName().get()).append("\n");
-      }
-    }
-  }
-
-  private static boolean isConstraintDefinedInLocal(StvnConstraints local, String name) {
-    if (local == null) return false;
-    switch (name) {
-      case "minIncl": return local.minIncl().isPresent();
-      case "minExcl": return local.minExcl().isPresent();
-      case "maxIncl": return local.maxIncl().isPresent();
-      case "maxExcl": return local.maxExcl().isPresent();
-      case "regex": return local.regex().isPresent();
-      case "preserveIndent": return local.preserveIndent();
-      case "equatable": return local.equatable().isPresent();
-      case "comparable": return local.comparable().isPresent();
-      default: return false;
-    }
-  }
-
-  private static boolean isConstraintActive(StvnConstraints cons, String name) {
-    if (cons == null) return false;
-    switch (name) {
-      case "minIncl": return cons.minIncl().isPresent();
-      case "minExcl": return cons.minExcl().isPresent();
-      case "maxIncl": return cons.maxIncl().isPresent();
-      case "maxExcl": return cons.maxExcl().isPresent();
-      case "regex": return cons.regex().isPresent();
-      case "preserveIndent": return cons.preserveIndent();
-      case "equatable": return cons.equatable().isPresent();
-      case "comparable": return cons.comparable().isPresent();
-      default: return false;
-    }
-  }
-
-  private static Optional<String> getDerivedProvenance(StvnDocumentContext doc, ResolvedSchema schema, String traitName) {
-    if (doc == null || schema == null || schema.node() == null) {
-      return Optional.empty();
-    }
-    String baseText = StvnTypeResolver.getPrimitiveBaseType(schema.node());
-    if (baseText == null) return Optional.empty();
-
-    boolean isSeq = baseText.equals(":Seq") || baseText.equals(":SeqNonEmpty");
-    boolean isSet = baseText.equals(":Set") || baseText.equals(":SetNonEmpty");
-    boolean isMap = baseText.equals(":Map") || baseText.equals(":MapNonEmpty") ||
-                    baseText.equals(":MapInv") || baseText.equals(":MapInvNonEmpty");
-
-    if (traitName.equals("comparable")) {
-      if (isSeq || baseText.equals(":Option") ||
-          baseText.equals(":Tuple") || baseText.equals(":Union") ||
-          baseText.equals(":Either")) {
-        List<org.stvnadore.core.parser.StvnParser.SchemaTypeContext> inner = StvnTypeResolver.getInnerSchemas(schema.node());
-        for (var childNode : inner) {
-          var childSchemaOpt = StvnTypeResolver.resolvePrimitiveSchema(doc, childNode, new java.util.HashSet<>());
-          if (childSchemaOpt.isPresent()) {
-            var childSchema = childSchemaOpt.get();
-            if (childSchema.constraints().comparable().orElse(true) == false) {
-              String elemName = childSchema.aliasName().orElse(childSchema.node().getText());
-              return Optional.of("(derived from " + elemName + ")");
-            }
-          }
+  private static String formatFloatDecimal(StvnValue.StvnFloat f) {
+    boolean isExact = f.schema() instanceof StvnSchema.FloatSchema fs
+        && fs.representation() == StvnSchema.FloatRepresentation.EXACT_DECIMAL;
+    return switch (f.specialKind()) {
+      case NAN, POSITIVE_INFINITY, NEGATIVE_INFINITY ->
+          throw new IllegalStateException("Non-finite IEEE-754 sentinel cannot be serialized in STVN text IR: " + f.specialKind());
+      case FINITE -> {
+        if (f.negativeZero()) {
+          yield "-0.0";
         }
-      }
-    } else if (traitName.equals("equatable")) {
-      if (isSeq || isSet || baseText.equals(":Option") ||
-          baseText.equals(":Tuple") || baseText.equals(":Union") ||
-          baseText.equals(":Either") || isMap) {
-        List<org.stvnadore.core.parser.StvnParser.SchemaTypeContext> inner = StvnTypeResolver.getInnerSchemas(schema.node());
-        for (var childNode : inner) {
-          var childSchemaOpt = StvnTypeResolver.resolvePrimitiveSchema(doc, childNode, new java.util.HashSet<>());
-          if (childSchemaOpt.isPresent()) {
-            var childSchema = childSchemaOpt.get();
-            if (childSchema.constraints().equatable().orElse(true) == false) {
-              String elemName = childSchema.aliasName().orElse(childSchema.node().getText());
-              return Optional.of("(derived from " + elemName + ")");
-            }
-          }
+        BigDecimal dec = isExact
+            ? f.decimalValue()
+            : (f.decimalValue().signum() == 0 ? BigDecimal.ZERO : f.decimalValue().stripTrailingZeros());
+        String s = dec.toPlainString();
+        if (!s.contains(".")) {
+          s += ".0";
         }
+        yield s;
       }
-    }
-    return Optional.empty();
-  }
-
-  private static String getProvenance(
-      StvnDocumentContext doc,
-      ResolvedSchema schema,
-      String name,
-      boolean isRegistry,
-      Optional<Object> valueOpt
-  ) {
-    if (valueOpt.isPresent() && (name.equals("comparable") || name.equals("equatable"))) {
-      boolean val = (Boolean) valueOpt.get();
-      if (!val) {
-        var derived = getDerivedProvenance(doc, schema, name);
-        if (derived.isPresent()) {
-          return derived.get();
-        }
-      }
-    }
-
-    if (isRegistry) {
-      ResolvedSchema curr = schema;
-      int idx = 0;
-      ResolvedSchema matchSchema = null;
-      int matchIdx = -1;
-      while (curr != null) {
-        if (curr.localConstraints().isPresent() && isConstraintDefinedInLocal(curr.localConstraints().get(), name)) {
-          matchSchema = curr;
-          matchIdx = idx;
-          break;
-        }
-        curr = curr.underlyingSchema().orElse(null);
-        idx++;
-      }
-
-      if (matchSchema != null) {
-        if (matchIdx == 0) {
-          boolean mutates = false;
-          if (schema.underlyingSchema().isPresent()) {
-            var parentCons = schema.underlyingSchema().get().constraints();
-            if (isConstraintActive(parentCons, name)) {
-              mutates = true;
-            }
-          }
-          if (name.equals("comparable") || name.equals("equatable")) {
-            mutates = true;
-          }
-          return mutates ? "(explicit override)" : "(explicit)";
-        } else {
-          if (matchSchema.aliasName().isPresent()) {
-            return "(inherited from " + matchSchema.aliasName().get() + ")";
-          }
-        }
-      }
-      return "(default)";
-    } else {
-      if (schema != null && schema.aliasName().isPresent()) {
-        ResolvedSchema curr = schema;
-        boolean definedInChain = false;
-        while (curr != null) {
-          if (curr.localConstraints().isPresent() && isConstraintDefinedInLocal(curr.localConstraints().get(), name)) {
-            definedInChain = true;
-            break;
-          }
-          curr = curr.underlyingSchema().orElse(null);
-        }
-        if (definedInChain) {
-          return "(inherited from " + schema.aliasName().get() + ")";
-        }
-      }
-      return "(default)";
-    }
-  }
-
-  private static void serializeConstraints(StvnDocumentContext doc, ResolvedSchema schema, int indent, StringBuilder sb, boolean isRegistry) {
-    String spaces = " ".repeat(indent);
-    StvnConstraints constraints = schema.constraints();
-    boolean hasConstraints = constraints.minIncl().isPresent()
-        || constraints.minExcl().isPresent()
-        || constraints.maxIncl().isPresent()
-        || constraints.maxExcl().isPresent()
-        || constraints.regex().isPresent()
-        || constraints.preserveIndent()
-        || constraints.equatable().isPresent()
-        || constraints.comparable().isPresent();
-        
-    if (!hasConstraints) {
-      return;
-    }
-    
-    sb.append(spaces).append("constraints:\n");
-    if (constraints.preserveIndent()) {
-      String prov = getProvenance(doc, schema, "preserveIndent", isRegistry, Optional.of(true));
-      sb.append(spaces).append("  preserveIndent: true ").append(prov).append("\n");
-    }
-    if (constraints.equatable().isPresent()) {
-      boolean val = constraints.equatable().get();
-      String prov = getProvenance(doc, schema, "equatable", isRegistry, Optional.of(val));
-      sb.append(spaces).append("  equatable: ").append(val).append(" ").append(prov).append("\n");
-    }
-    if (constraints.comparable().isPresent()) {
-      boolean val = constraints.comparable().get();
-      String prov = getProvenance(doc, schema, "comparable", isRegistry, Optional.of(val));
-      sb.append(spaces).append("  comparable: ").append(val).append(" ").append(prov).append("\n");
-    }
-    if (constraints.minIncl().isPresent()) {
-      BigDecimal val = constraints.minIncl().get();
-      String prov = getProvenance(doc, schema, "minIncl", isRegistry, Optional.empty());
-      sb.append(spaces).append("  minIncl: ").append(val).append(" ").append(prov).append("\n");
-    }
-    if (constraints.minExcl().isPresent()) {
-      BigDecimal val = constraints.minExcl().get();
-      String prov = getProvenance(doc, schema, "minExcl", isRegistry, Optional.empty());
-      sb.append(spaces).append("  minExcl: ").append(val).append(" ").append(prov).append("\n");
-    }
-    if (constraints.maxIncl().isPresent()) {
-      BigDecimal val = constraints.maxIncl().get();
-      String prov = getProvenance(doc, schema, "maxIncl", isRegistry, Optional.empty());
-      sb.append(spaces).append("  maxIncl: ").append(val).append(" ").append(prov).append("\n");
-    }
-    if (constraints.maxExcl().isPresent()) {
-      BigDecimal val = constraints.maxExcl().get();
-      String prov = getProvenance(doc, schema, "maxExcl", isRegistry, Optional.empty());
-      sb.append(spaces).append("  maxExcl: ").append(val).append(" ").append(prov).append("\n");
-    }
-    if (constraints.regex().isPresent()) {
-      String val = constraints.regex().get();
-      String prov = getProvenance(doc, schema, "regex", isRegistry, Optional.empty());
-      sb.append(spaces).append("  regex: \"").append(escapeString(val)).append("\" ").append(prov).append("\n");
-    }
+    };
   }
 
   private static String escapeString(String s) {
-    if (s == null) {
-      return "";
-    }
-    return s.replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t");
+    return MetadataFixtureGenerator.escapeStvnString(s);
   }
 }

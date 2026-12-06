@@ -1,0 +1,11 @@
+// @spec: SPEC-05-FACET-ORDER
+// @case: Negative - Reject facet target strip on type
+// @error: MALFORMED_SCHEMA
+{
+  // facet_target_strip_on_type.stvn
+  :defs {
+    :IllegalType { #strip } :Int
+  }
+  :type :IllegalType
+  :body 42
+}

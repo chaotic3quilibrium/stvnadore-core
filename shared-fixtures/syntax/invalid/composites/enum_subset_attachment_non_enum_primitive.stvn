@@ -1,0 +1,13 @@
+// @spec: SPEC-11-ENUM-SUBSETS
+// @case: Negative - Reject enum subset attachment non enum primitive
+// @error: MALFORMED_SCHEMA
+{
+  // enum_subset_attachment_non_enum_primitive.stvn
+  :defs {
+    :IllegalScalar { #filterIncl [ #A ] } :Int
+  }
+
+  :type :IllegalScalar
+
+  :body 100
+}

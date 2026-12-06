@@ -1,0 +1,22 @@
+{
+  :meta {
+    #name "enum_subset_transitive_chain"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":TaskStatus" ( ":Enum[#BACKLOG #TODO #IN_PROGRESS #CODE_REVIEW #TESTING #DONE #BLOCKED #CANCELLED]" ":TaskStatus" ( #TRUE #TRUE ) ) ]
+      [ ":ActiveStatus" ( "{#filterExcl[#BACKLOG #DONE #CANCELLED]}:TaskStatus" ":ActiveStatus" ( #TRUE #TRUE ) ) ]
+      [ ":WorkableStatus" ( "{#filterIncl[#TODO #IN_PROGRESS #CODE_REVIEW #TESTING]}:ActiveStatus" ":WorkableStatus" ( #TRUE #TRUE ) ) ]
+      [ ":ExecutionStatus" ( "{#filterExcl[#CODE_REVIEW #TESTING]}:WorkableStatus" ":ExecutionStatus" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#filterExcl[#CODE_REVIEW #TESTING]}:WorkableStatus" ":ExecutionStatus" ( #TRUE #TRUE ) ) ]
+    }
+    #8 ( "#IN_PROGRESS" 2 )
+  )
+}

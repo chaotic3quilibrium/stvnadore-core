@@ -1,0 +1,23 @@
+{
+  // 🔬👨‍💻 Multi-pass astral scalar offset synchronization
+  :meta {
+    #name "astral_scalar_pass1_pass2_pass3_and_intra_token_escapes"
+    #kind #BODY
+  }
+  :defs {
+	:BadInt { #maxIncl 10 } :Int
+    :TwoCharStr { #maxSize 2 } :String
+    #ASTRAL_PAIR :TwoCharStr "🔬🧪"
+    :AstralEnvelope :Tuple(:TwoCharStr :String :String :String :TwoCharStr)
+  }
+  :type :AstralEnvelope
+  :body (
+    #ASTRAL_PAIR
+    "🔬\q\u12G4\🧪"
+    "\u12🔬4"
+    """[RAW]
+  🔬​
+[RAW]"""
+    "🔬🧪🧬"
+  )
+}

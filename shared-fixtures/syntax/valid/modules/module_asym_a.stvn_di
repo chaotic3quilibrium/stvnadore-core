@@ -1,0 +1,11 @@
+{
+  :meta {
+    #name "module_asym_a"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :package :org/example/asym_a {
+      :ConflictType :Int
+    }
+  }
+}

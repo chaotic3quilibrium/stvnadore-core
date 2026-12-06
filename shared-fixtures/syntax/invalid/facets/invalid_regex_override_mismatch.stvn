@@ -1,0 +1,11 @@
+// @spec: SPEC-06-STRING-CARD
+// @case: Negative - Reject invalid regex override mismatch
+// @error: MALFORMED_PAYLOAD
+{
+  :defs {
+    :Parent { #regex "^abc$" } :String
+    :Child { #regex "^def$" } :Parent
+  }
+  :type :Child
+  :body "abc"
+}

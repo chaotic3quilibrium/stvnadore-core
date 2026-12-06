@@ -1,0 +1,16 @@
+// @spec: SPEC-11-ENUM-SUBSETS
+// @case: Positive - Enum subset with exclusive filtering
+{
+  :meta {
+    #name "enum_subset_exclusive"
+    #kind #BODY
+  }
+  :defs {
+    :Environment :Enum [ #LOCAL #DEV #STAGING #CANARY #PROD ]
+    :TestableEnv { #filterExcl [ #PROD ] } :Environment
+  }
+
+  :type :TestableEnv
+
+  :body #LOCAL
+}

@@ -1,0 +1,14 @@
+{
+  :meta {
+    #name "incomplete_type_before_body"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E002 #ERR_MALFORMED_SECTION_STRUCTURE #ERROR 5 3 129 134 "Incomplete ':type' section: declare a target schema type after ':type' (for example, ':type :Int')" )
+  ]
+}

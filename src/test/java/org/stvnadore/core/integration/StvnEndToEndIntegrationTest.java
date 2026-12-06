@@ -86,7 +86,7 @@ public class StvnEndToEndIntegrationTest {
   private void runTestProfile(TestProfile testProfile) {
     System.out.printf("Running test: %s%n", testProfile.displayName());
     try {
-      var irOpt = StvnCompiler.compile(testProfile.stvnPayload());
+      var irOpt = StvnCompiler.compilePayload(testProfile.stvnPayload());
 
       // PATHWAY B: Harness boundary check to guard against syntax compilation errors in error-profile payloads
       if (irOpt.isPresent()) {
@@ -95,7 +95,7 @@ public class StvnEndToEndIntegrationTest {
         var encoded = encoder.encode(ir);
 
         var rootPointer = StvnBinaryDecoder.openStrict(encoded, new SchemaIdentityStrategy.UniversalDefault());
-        var decodedIr = StvnBinaryDecoder.unpack(rootPointer, Optional.of(ir.schema()));
+        var decodedIr = StvnBinaryDecoder.unpackIr(rootPointer, Optional.of(ir.schema()));
         org.junit.jupiter.api.Assertions.assertEquals(ir, decodedIr);
       }
     } catch (RuntimeException runtimeException) {
@@ -156,7 +156,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ 1 ]
                 }
                 """,
-            "Type mismatch: Expected boolean, got integer"),
+            "Type mismatch: expected scalar :Boolean, found scalar :Int literal '1'"),
 
         TestProfile.createError(
             "Boolean Validation - Implicit Truthiness String 'true'",
@@ -166,7 +166,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ "true" ]
                 }
                 """,
-            "Type mismatch: Expected boolean, got string"),
+            "Type mismatch: expected scalar :Boolean, found scalar :String literal"),
 
         TestProfile.createError(
             "Boolean Validation - Implicit Truthiness bare word boolean true",
@@ -176,7 +176,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ true ]
                 }
                 """,
-            "STVN Syntax Error: extraneous input 'true'"),
+            "Bare boolean literal 'true' is prohibited in STVN syntax; use '#TRUE' (or '#T')"),
 
         TestProfile.create(
             "Enum Validation - Keywords Match Defined List",
@@ -195,7 +195,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ #YELLOW ]
                 }
                 """,
-            "Invalid enum value: expected one of [#RED, #GREEN, #BLUE], got #YELLOW"),
+            "Invalid enum value for ':Enum': variant '#YELLOW' is not declared; allowed variants: [#RED, #GREEN, #BLUE]"),
 
         TestProfile.create(
             "Extending Enum - Registry Constant Injection Valid Map Usage",
@@ -203,7 +203,7 @@ public class StvnEndToEndIntegrationTest {
                 {
                   :defs {
                     :Status :Enum [ #INITIALIZED #PROCESSING #COMPLETED #FAILED ]
-                    :StatusRegistry :Map( :Status :org/stvnadore/prelude/Uuid )
+                    :StatusRegistry :Map( :Status :org/stvnadore/prelude/UuidLowerCase )
                     #StatusUuidMap :StatusRegistry {
                       [#INITIALIZED "f47ac10b-58cc-4372-a567-0e02b2c3d479"]
                       [#PROCESSING  "550e8400-e29b-41d4-a716-446655440000"]
@@ -256,7 +256,7 @@ public class StvnEndToEndIntegrationTest {
                   :body #N
                 }
                 """,
-            "Ambiguous keyword clash: Token #N is both a control keyword for :Option and a valid variant of enum"),
+            "Rule C violation: Ambiguous keyword clash; '#N' is both an :Option control tag and an active inner :Enum variant"),
 
         TestProfile.createError(
             "Enum Validation - Option Tag Collision Ambiguity Short Some",
@@ -266,27 +266,27 @@ public class StvnEndToEndIntegrationTest {
                   :body #S
                 }
                 """,
-            "Ambiguous keyword clash: Token #S is both a control keyword for :Option and a valid variant of enum"),
+            "Rule C violation: Ambiguous keyword clash; '#S' is both an :Option control tag and an active inner :Enum variant"),
 
         TestProfile.createError(
             "Enum Validation - Either Tag Collision Ambiguity Short Left",
             """
                 {
-                  :type :Either( :Int8 :Enum[ #Y #M #L ] )
+                  :type :Either( :Int :Enum[ #Y #M #L ] )
                   :body #L
                 }
                 """,
-            "Ambiguous keyword clash: Token #L is both a control keyword for :Either and a valid variant of enum"),
+            "Rule C violation: Ambiguous keyword clash; '#L' is both an :Either control tag and an active branch :Enum variant"),
 
         TestProfile.createError(
             "Enum Validation - Either Tag Collision Ambiguity Short Right",
             """
                 {
-                  :type :Either( :Int8 :Enum[ #Y #M #R ] )
+                  :type :Either( :Int :Enum[ #Y #M #R ] )
                   :body #R
                 }
                 """,
-            "Ambiguous keyword clash: Token #R is both a control keyword for :Either and a valid variant of enum")
+            "Rule C violation: Ambiguous keyword clash; '#R' is both an :Either control tag and an active branch :Enum variant")
     ).map(testProfile -> Arguments.of(testProfile.displayName(), testProfile));
   }
 
@@ -309,7 +309,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ -2147483649 ]
                 }
                 """,
-            "Value [-2147483649] is out of bounds for :Int (-2147483648 to 2147483647)"),
+            "Integer literal '-2147483649' overflows signed 32-bit capacity for :Int"),
 
         TestProfile.createError(
             "Default Number Alias - Int32 Overflow",
@@ -319,13 +319,16 @@ public class StvnEndToEndIntegrationTest {
                   :body [ 2147483648 ]
                 }
                 """,
-            "Value [2147483648] is out of bounds for :Int (-2147483648 to 2147483647)"),
+            "Integer literal '2147483648' overflows signed 32-bit capacity for :Int"),
 
         TestProfile.create(
             "Default Number Alias - Uint32 Boundaries Success",
             """
                 {
-                  :type :Seq( :Uint )
+                  :defs {
+                    :U32 { #unsigned } :Int
+                  }
+                  :type :Seq( :U32 )
                   :body [ 0 4294967295 ]
                 }
                 """),
@@ -334,27 +337,36 @@ public class StvnEndToEndIntegrationTest {
             "Default Number Alias - Uint32 Underflow",
             """
                 {
-                  :type :Seq( :Uint )
+                  :defs {
+                    :U32 { #unsigned } :Int
+                  }
+                  :type :Seq( :U32 )
                   :body [ -1 ]
                 }
                 """,
-            "Value [-1] is out of bounds for :Uint (0 to 4294967295)"),
+            "Integer literal '-1' overflows unsigned 32-bit capacity for :U32"),
 
         TestProfile.createError(
             "Default Number Alias - Uint32 Overflow",
             """
                 {
-                  :type :Seq( :Uint )
+                  :defs {
+                    :U32 { #unsigned } :Int
+                  }
+                  :type :Seq( :U32 )
                   :body [ 4294967296 ]
                 }
                 """,
-            "Value [4294967296] is out of bounds for :Uint (0 to 4294967295)"),
+            "Integer literal '4294967296' overflows unsigned 32-bit capacity for :U32"),
 
         TestProfile.create(
             "Integer 1-Bit Validation - Int1 Boundaries success",
             """
                 {
-                  :type :Seq( :Int1 )
+                  :defs {
+                    :I1 { #size 1 } :Int
+                  }
+                  :type :Seq( :I1 )
                   :body [ -1 0 ]
                 }
                 """),
@@ -363,27 +375,36 @@ public class StvnEndToEndIntegrationTest {
             "Integer 1-Bit Validation - Int1 Underflow",
             """
                 {
-                  :type :Seq( :Int1 )
+                  :defs {
+                    :I1 { #size 1 } :Int
+                  }
+                  :type :Seq( :I1 )
                   :body [ -2 ]
                 }
                 """,
-            "Value [-2] is out of bounds for :Int1 (-1 to 0)"),
+            "Integer literal '-2' overflows signed 1-bit capacity for :I1"),
 
         TestProfile.createError(
             "Integer 1-Bit Validation - Int1 Overflow",
             """
                 {
-                  :type :Seq( :Int1 )
+                  :defs {
+                    :I1 { #size 1 } :Int
+                  }
+                  :type :Seq( :I1 )
                   :body [ 1 ]
                 }
                 """,
-            "Value [1] is out of bounds for :Int1 (-1 to 0)"),
+            "Integer literal '1' overflows signed 1-bit capacity for :I1"),
 
         TestProfile.create(
             "Integer 1-Bit Validation - Uint1 Boundaries Success",
             """
                 {
-                  :type :Seq( :Uint1 )
+                  :defs {
+                    :U1 { #unsigned #size 1 } :Int
+                  }
+                  :type :Seq( :U1 )
                   :body [ 0 1 ]
                 }
                 """),
@@ -392,37 +413,49 @@ public class StvnEndToEndIntegrationTest {
             "Integer 1-Bit Validation - Uint1 Underflow",
             """
                 {
-                  :type :Seq( :Uint1 )
+                  :defs {
+                    :U1 { #unsigned #size 1 } :Int
+                  }
+                  :type :Seq( :U1 )
                   :body [ -1 ]
                 }
                 """,
-            "Value [-1] is out of bounds for :Uint1 (0 to 1)"),
+            "Integer literal '-1' overflows unsigned 1-bit capacity for :U1"),
 
         TestProfile.createError(
             "Integer 1-Bit Validation - Uint1 Overflow",
             """
                 {
-                  :type :Seq( :Uint1 )
+                  :defs {
+                    :U1 { #unsigned #size 1 } :Int
+                  }
+                  :type :Seq( :U1 )
                   :body [ 2 ]
                 }
                 """,
-            "Value [2] is out of bounds for :Uint1 (0 to 1)"),
+            "Integer literal '2' overflows unsigned 1-bit capacity for :U1"),
 
         TestProfile.createError(
             "Integer 7-Bit Validation - Int7 Underflow",
             """
                 {
-                  :type :Seq( :Int7 )
+                  :defs {
+                    :I7 { #size 7 } :Int
+                  }
+                  :type :Seq( :I7 )
                   :body [ -65 ]
                 }
                 """,
-            "Value [-65] is out of bounds for :Int7 (-64 to 63)"),
+            "Integer literal '-65' overflows signed 7-bit capacity for :I7"),
 
         TestProfile.create(
             "Integer 8-Bit Validation - Int8 Success",
             """
                 {
-                  :type :Seq( :Int8 )
+                  :defs {
+                    :I8 { #size 8 } :Int
+                  }
+                  :type :Seq( :I8 )
                   :body [ -128 127 ]
                 }
                 """),
@@ -431,17 +464,23 @@ public class StvnEndToEndIntegrationTest {
             "Integer 256-Bit Validation - Uint256 Underflow",
             """
                 {
-                  :type :Seq( :Uint256 )
+                  :defs {
+                    :U256 { #unsigned #size 256 } :Int
+                  }
+                  :type :Seq( :U256 )
                   :body [ -1 ]
                 }
                 """,
-            "Value [-1] is out of bounds for :Uint256 (0 to 115792089237316195423570985008687907853269984665640564039457584007913129639935)"),
+            "Integer literal '-1' overflows unsigned 256-bit capacity for :U256"),
 
         TestProfile.create(
             "Float Boundaries - Float32 Success",
             """
                 {
-                  :type :Seq( :Float32 )
+                  :defs {
+                    :F32 { #size 32 } :Float
+                  }
+                  :type :Seq( :F32 )
                   :body [ -3.4028235E38 3.4028235E38 ]
                 }
                 """),
@@ -450,17 +489,23 @@ public class StvnEndToEndIntegrationTest {
             "Float Boundaries - Float64 Overflow",
             """
                 {
-                  :type :Seq( :Float64 )
+                  :defs {
+                    :F64 :Float
+                  }
+                  :type :Seq( :F64 )
                   :body [ 1.7976931348623159E308 ]
                 }
                 """,
-            "Value [1.7976931348623159E+308] is out of bounds for :Float64 (-1.7976931348623157E+308 to 1.7976931348623157E+308)"),
+            "Value [1.7976931348623159E+308] is out of bounds for :F64 (-1.7976931348623157E+308 to 1.7976931348623157E+308)"),
 
         TestProfile.create(
             "FloatExact - Micro Arbitrary Precision Capacity Success",
             """
                 {
-                  :type :Seq( :FloatExact )
+                  :defs {
+                    :ExactFloat { #exact } :Float
+                  }
+                  :type :Seq( :ExactFloat )
                   :body [ 0.0000000000000000000000000000000000000000000000000000000000001 ]
                 }
                 """),
@@ -470,19 +515,22 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :precisePercentage { #minIncl 0.0 #maxIncl 100.0 } :FloatExact
+                    :precisePercentage { #exact #minIncl 0.0 #maxExcl 100.0 } :Float
                   }
                   :type :Seq( :precisePercentage )
                   :body [ 100.00000000000000000000000000000000001 ]
                 }
                 """,
-            "Constraint violation (:precisePercentage): Value must be less than or equal to 100.0"),
+            "Constraint violation (:precisePercentage): Value must be strictly less than 100.0"),
 
         TestProfile.create(
             "Alternative Numeric Bases - Hex Octal Binary Integrations Validated",
             """
                 {
-                  :type :Seq( :Int16 )
+                  :defs {
+                    :I16 { #size 16 } :Int
+                  }
+                  :type :Seq( :I16 )
                   :body [ 0x7FFF -0x8000 0b0111111111111111 0o77777 ]
                 }
                 """),
@@ -491,11 +539,14 @@ public class StvnEndToEndIntegrationTest {
             "Alternative Numeric Bases - Hex Out Of Range Upper Limit",
             """
                 {
-                  :type :Seq( :Int16 )
+                  :defs {
+                    :I16 { #size 16 } :Int
+                  }
+                  :type :Seq( :I16 )
                   :body [ 0x8000 ]
                 }
                 """,
-            "Value [32768] is out of bounds for :Int16 (-32768 to 32767)")
+            "Integer literal '0x8000' overflows signed 16-bit capacity for :I16")
     ).map(testProfile -> Arguments.of(testProfile.displayName(), testProfile));
   }
 
@@ -506,7 +557,7 @@ public class StvnEndToEndIntegrationTest {
             "Uuid Validation - Mixed Case Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Uuid )
+                  :type :Seq( :org/stvnadore/prelude/UuidMixedCase )
                   :body [ "A6287828-1b9b-4295-B66D-015de536c4e1" ]
                 }
                 """),
@@ -515,11 +566,11 @@ public class StvnEndToEndIntegrationTest {
             "Uuid Validation - Malformed Length Short",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Uuid )
+                  :type :Seq( :org/stvnadore/prelude/UuidMixedCase )
                   :body [ "not-a-uuid" ]
                 }
                 """,
-            "Constraint violation (:org/stvnadore/prelude/Uuid): Fixed string must be exactly 36 characters long, got 10"),
+            "Constraint violation (:org/stvnadore/prelude/UuidMixedCase): Fixed string must be exactly 36 characters long, got 10"),
 
         TestProfile.create(
             "Uuid Validation - Standard String Bypasses Uuid Checks",
@@ -534,7 +585,7 @@ public class StvnEndToEndIntegrationTest {
             "Sha256 Validation - Lowercase Hex Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256LowerCase )
                   :body [ "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ]
                 }
                 """),
@@ -543,7 +594,7 @@ public class StvnEndToEndIntegrationTest {
             "Sha256 Validation - Uppercase Hex Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256MixedCase )
                   :body [ "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD" ]
                 }
                 """),
@@ -552,7 +603,7 @@ public class StvnEndToEndIntegrationTest {
             "Sha256 Validation - Mixed Case Hex Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256MixedCase )
                   :body [ "bA7816bF8f01CfEa414140De5dAE2223B00361A396177A9cB410Ff61F20015aD" ]
                 }
                 """),
@@ -561,51 +612,51 @@ public class StvnEndToEndIntegrationTest {
             "Sha256 Validation - Error Length Short (40 chars)",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256LowerCase )
                   :body [ "2fd4e1c67a2d28fced849ee1bb76e7391b93eb12" ]
                 }
                 """,
-            "Constraint violation (:org/stvnadore/prelude/Sha256): Fixed string must be exactly 64 characters long, got 40"),
+            "Constraint violation (:org/stvnadore/prelude/Sha256LowerCase): Fixed string must be exactly 64 characters long, got 40"),
 
         TestProfile.createError(
             "Sha256 Validation - Error Length Short (63 chars)",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256LowerCase )
                   :body [ "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015a" ]
                 }
                 """,
-            "Constraint violation (:org/stvnadore/prelude/Sha256): Fixed string must be exactly 64 characters long, got 63"),
+            "Constraint violation (:org/stvnadore/prelude/Sha256LowerCase): Fixed string must be exactly 64 characters long, got 63"),
 
         TestProfile.createError(
             "Sha256 Validation - Error Length Long (65 chars)",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256LowerCase )
                   :body [ "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad0" ]
                 }
                 """,
-            "Constraint violation (:org/stvnadore/prelude/Sha256): Fixed string must be exactly 64 characters long, got 65"),
+            "Constraint violation (:org/stvnadore/prelude/Sha256LowerCase): Fixed string must be exactly 64 characters long, got 65"),
 
         TestProfile.createError(
             "Sha256 Validation - Error Non-Hex Character",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256LowerCase )
                   :body [ "ga7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ]
                 }
                 """,
-            "Constraint violation (:org/stvnadore/prelude/Sha256): String does not match required pattern: ^[0-9a-fA-F]{64}$"),
+            "Constraint violation (:org/stvnadore/prelude/Sha256LowerCase): String does not match required pattern: ^[0-9a-f]{64}$"),
 
         TestProfile.createError(
             "Sha256 Validation - Error Non-Hex Symbol",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/Sha256 )
+                  :type :Seq( :org/stvnadore/prelude/Sha256MixedCase )
                   :body [ "ba7816bf8f01cfea414140de5dae2223-00361a396177a9cb410ff61f20015ad" ]
                 }
                 """,
-            "Constraint violation (:org/stvnadore/prelude/Sha256): String does not match required pattern: ^[0-9a-fA-F]{64}$"),
+            "Constraint violation (:org/stvnadore/prelude/Sha256MixedCase): String does not match required pattern: ^[0-9a-fA-F]{64}$"),
 
         TestProfile.createError(
             "Sha256 Validation - Removed Sha1 Rejection",
@@ -621,8 +672,11 @@ public class StvnEndToEndIntegrationTest {
             "Temporal Validation - DateTimeOffset Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeOffset )
-                  :body [ "2026-03-06T15:53:08Z" "2026-03-06T15:53:08-06:00" ]
+                  :defs {
+                    :DtOffset { #offset } :DateTime
+                  }
+                  :type :Seq( :DtOffset )
+                  :body [ "2026-03-15T08:00:00-05:00" ]
                 }
                 """),
 
@@ -630,28 +684,37 @@ public class StvnEndToEndIntegrationTest {
             "Temporal Validation - DateTimeOffset Invalid Format",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeOffset )
-                  :body [ "2026/03/06 15:53:08" ]
+                  :defs {
+                    :DtOffset { #offset } :DateTime
+                  }
+                  :type :Seq( :DtOffset )
+                  :body [ "2026-03-15 08:00:00" ]
                 }
                 """,
-            "String does not match required pattern"),
+            "Invalid { #offset } :DateTime literal: malformed ISO-8601 date-time syntax; expected \"YYYY-MM-DDTHH:mm:ss[.fraction](Z|±HH:mm)\""),
 
         TestProfile.createError(
             "Temporal Validation - DateTimeOffset Rejects Zone",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeOffset )
-                  :body [ "2026-03-15T08:00:00-05:00[America/Chicago]" ]
+                  :defs {
+                    :DtOffset { #offset } :DateTime
+                  }
+                  :type :Seq( :DtOffset )
+                  :body [ "2026-03-15T08:00:00[America/Chicago]" ]
                 }
                 """,
-            "String does not match required pattern"),
+            "Invalid { #offset } :DateTime literal: IANA time zone brackets '[...]' are prohibited and missing required UTC offset ('Z' or '±HH:mm'); expected \"YYYY-MM-DDTHH:mm:ss[.fraction](Z|±HH:mm)\""),
 
         TestProfile.create(
             "Temporal Validation - DateTimeZoned Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeZoned )
-                  :body [ "2026-03-15T08:00:00[America/Chicago]" "2026-08-18T18:30:00[Europe/London]" ]
+                  :defs {
+                    :DtZoned { #zoned } :DateTime
+                  }
+                  :type :Seq( :DtZoned )
+                  :body [ "2026-03-15T08:00:00[America/Chicago]" ]
                 }
                 """),
 
@@ -659,28 +722,37 @@ public class StvnEndToEndIntegrationTest {
             "Temporal Validation - DateTimeZoned Missing Region ID",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeZoned )
+                  :defs {
+                    :DtZoned { #zoned } :DateTime
+                  }
+                  :type :Seq( :DtZoned )
                   :body [ "2026-03-06T15:53:08-06:00" ]
                 }
                 """,
-            "String does not match required pattern"),
+            "Invalid { #zoned } :DateTime literal: UTC offset ('Z' or '±HH:mm') is prohibited and missing required IANA time zone '[Region/City]'; expected \"YYYY-MM-DDTHH:mm:ss[.fraction][Region/City]\""),
 
         TestProfile.createError(
             "Temporal Validation - DateTimeZoned Rejects Offset",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeZoned )
+                  :defs {
+                    :DtZoned { #zoned } :DateTime
+                  }
+                  :type :Seq( :DtZoned )
                   :body [ "2026-03-15T08:00:00-05:00[America/Chicago]" ]
                 }
                 """,
-            "String does not match required pattern"),
+            "Invalid { #zoned } :DateTime literal: UTC offset ('Z' or '±HH:mm') is prohibited; expected \"YYYY-MM-DDTHH:mm:ss[.fraction][Region/City]\""),
 
         TestProfile.create(
             "Temporal Validation - DateTimeAudited Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeAudited )
-                  :body [ "2026-03-15T08:00:00-05:00[America/Chicago]" "2026-01-15T08:00:00-06:00[America/Chicago]" ]
+                  :defs {
+                    :DtAudited { #audited } :DateTime
+                  }
+                  :type :Seq( :DtAudited )
+                  :body [ "2026-03-15T08:00:00-05:00[America/Chicago]" ]
                 }
                 """),
 
@@ -688,17 +760,23 @@ public class StvnEndToEndIntegrationTest {
             "Temporal Validation - DateTimeAudited Missing Zone",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/DateTimeAudited )
+                  :defs {
+                    :DtAudited { #audited } :DateTime
+                  }
+                  :type :Seq( :DtAudited )
                   :body [ "2026-03-15T08:00:00-05:00" ]
                 }
                 """,
-            "String does not match required pattern"),
+            "Invalid { #audited } :DateTime literal: missing required IANA time zone '[Region/City]'; expected \"YYYY-MM-DDTHH:mm:ss[.fraction](Z|±HH:mm)[Region/City]\""),
 
         TestProfile.create(
             "Temporal Validation - TimeEpochNs BigInteger Storage Success",
             """
                 {
-                  :type :Seq( :org/stvnadore/prelude/TimeEpochNs )
+                  :defs {
+                    :EpochNs { #ns } :TimeEpoch
+                  }
+                  :type :Seq( :EpochNs )
                   :body [ 9223372036854775808 ]
                 }
                 """),
@@ -707,7 +785,10 @@ public class StvnEndToEndIntegrationTest {
             "Bounded String - Fixed Length Match",
             """
                 {
-                  :type :Seq( :StringFixed5 )
+                  :defs {
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :StrFixed5 )
                   :body [ "hello" ]
                 }
                 """),
@@ -716,28 +797,37 @@ public class StvnEndToEndIntegrationTest {
             "String Validation - Rogue Java Concatenation Artifacts",
             """
                 {
-                  :type :Seq( :StringFixed5 )
+                  :defs {
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :StrFixed5 )
                   :body ["  //<-- trailing double-quote
                     "hello"
                   ]" +      //<-- trailing double-quote, space, and plus-sign
                 }
                 """,
-            "STVN Syntax Error: token recognition error"),
+            "STVN Syntax Error: unrecognized lexical character sequence"),
 
         TestProfile.createError(
             "Bounded String - Fixed Length Mismatch",
             """
                 {
-                  :type :Seq( :StringFixed5 )
+                  :defs {
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :StrFixed5 )
                   :body [ "hello!" ]
                 }
                 """,
-            "Constraint violation (:StringFixed5): Fixed string must be exactly 5 characters long, got 6"),
+            "Constraint violation (:StrFixed5): Fixed string must be exactly 5 characters long, got 6"),
 
         TestProfile.createError(
             "Bounded String - NonEmpty Rejects Empty String",
             """
                 {
+                  :defs {
+                    :StringNonEmpty5 { #minSize 1 #maxSize 5 } :String
+                  }
                   :type :Seq( :StringNonEmpty5 )
                   :body [ "" ]
                 }
@@ -753,6 +843,9 @@ public class StvnEndToEndIntegrationTest {
             "Bounded String - Empty String Allowed (:String64)",
             """
                 {
+                  :defs {
+                    :String64 { #maxSize 64 } :String
+                  }
                   :type :Seq( :String64 )
                   :body [ "" ]
                 }
@@ -762,6 +855,9 @@ public class StvnEndToEndIntegrationTest {
             "Bounded String - Sub-Limit Typical String (:String64 with len 37)",
             """
                 {
+                  :defs {
+                    :String64 { #maxSize 64 } :String
+                  }
                   :type :Seq( :String64 )
                   :body [ "This string is exactly 37 chars long." ]
                 }
@@ -771,6 +867,9 @@ public class StvnEndToEndIntegrationTest {
             "Bounded String - Boundary Limit String (:String64 with len 64)",
             """
                 {
+                  :defs {
+                    :String64 { #maxSize 64 } :String
+                  }
                   :type :Seq( :String64 )
                   :body [ "1234567890123456789012345678901234567890123456789012345678901234" ]
                 }
@@ -780,6 +879,9 @@ public class StvnEndToEndIntegrationTest {
             "Bounded String - Overflow String Rejection (:String64 with len 65)",
             """
                 {
+                  :defs {
+                    :String64 { #maxSize 64 } :String
+                  }
                   :type :Seq( :String64 )
                   :body [ "12345678901234567890123456789012345678901234567890123456789012345" ]
                 }
@@ -791,6 +893,9 @@ public class StvnEndToEndIntegrationTest {
             "Bounded Non-Empty - Empty String Rejection (:StringNonEmpty64)",
             """
                 {
+                  :defs {
+                    :StringNonEmpty64 { #minSize 1 #maxSize 64 } :String
+                  }
                   :type :Seq( :StringNonEmpty64 )
                   :body [ "" ]
                 }
@@ -801,6 +906,9 @@ public class StvnEndToEndIntegrationTest {
             "Bounded Non-Empty - Sub-Limit String (:StringNonEmpty64 with len 37)",
             """
                 {
+                  :defs {
+                    :StringNonEmpty64 { #minSize 1 #maxSize 64 } :String
+                  }
                   :type :Seq( :StringNonEmpty64 )
                   :body [ "This string is exactly 37 chars long." ]
                 }
@@ -810,6 +918,9 @@ public class StvnEndToEndIntegrationTest {
             "Bounded Non-Empty - Boundary Limit String (:StringNonEmpty64 with len 64)",
             """
                 {
+                  :defs {
+                    :StringNonEmpty64 { #minSize 1 #maxSize 64 } :String
+                  }
                   :type :Seq( :StringNonEmpty64 )
                   :body [ "1234567890123456789012345678901234567890123456789012345678901234" ]
                 }
@@ -819,48 +930,63 @@ public class StvnEndToEndIntegrationTest {
             "Bounded Non-Empty - Overflow String Rejection (:StringNonEmpty64 with len 65)",
             """
                 {
+                  :defs {
+                    :StringNonEmpty64 { #minSize 1 #maxSize 64 } :String
+                  }
                   :type :Seq( :StringNonEmpty64 )
                   :body [ "12345678901234567890123456789012345678901234567890123456789012345" ]
                 }
                 """,
             "Constraint violation (:StringNonEmpty64): String length exceeds maximum length of 64 characters, got 65"),
 
-        // --- 3. Fixed-Length String Tests (:StringFixed64) ---
+        // --- 3. Fixed-Length String Tests (:StrFixed64) ---
         TestProfile.create(
-            "Fixed String - Exact Length Match (:StringFixed64)",
+            "Fixed String - Exact Length Match (:StrFixed64)",
             """
                 {
-                  :type :Seq( :StringFixed64 )
+                  :defs {
+                    :StrFixed64 { #minSize 64 #maxSize 64 } :String
+                  }
+                  :type :Seq( :StrFixed64 )
                   :body [ "1234567890123456789012345678901234567890123456789012345678901234" ]
                 }
                 """),
 
         TestProfile.createError(
-            "Fixed String - Underflow Rejection (:StringFixed64 with len 37)",
+            "Fixed String - Underflow Rejection (:StrFixed64 with len 37)",
             """
                 {
-                  :type :Seq( :StringFixed64 )
+                  :defs {
+                    :StrFixed64 { #minSize 64 #maxSize 64 } :String
+                  }
+                  :type :Seq( :StrFixed64 )
                   :body [ "This string is exactly 37 chars long." ]
                 }
                 """,
-            "Constraint violation (:StringFixed64): Fixed string must be exactly 64 characters long, got 37"),
+            "Constraint violation (:StrFixed64): Fixed string must be exactly 64 characters long, got 37"),
 
         TestProfile.createError(
-            "Fixed String - Overflow Rejection (:StringFixed64 with len 65)",
+            "Fixed String - Overflow Rejection (:StrFixed64 with len 65)",
             """
                 {
-                  :type :Seq( :StringFixed64 )
+                  :defs {
+                    :StrFixed64 { #minSize 64 #maxSize 64 } :String
+                  }
+                  :type :Seq( :StrFixed64 )
                   :body [ "12345678901234567890123456789012345678901234567890123456789012345" ]
                 }
                 """,
-            "Constraint violation (:StringFixed64): Fixed string must be exactly 64 characters long, got 65"),
+            "Constraint violation (:StrFixed64): Fixed string must be exactly 64 characters long, got 65"),
 
         // --- 4. Nominal Type Alias Bounded Tests ---
         TestProfile.create(
             "Nominal Alias - Bounded Text Sub-Limit (:BoundedText :String64)",
             """
                 {
-                  :defs { :BoundedText :String64 }
+                  :defs {
+                    :String64 { #maxSize 64 } :String
+                    :BoundedText :String64
+                  }
                   :type :BoundedText
                   :body "Short text"
                 }
@@ -870,78 +996,94 @@ public class StvnEndToEndIntegrationTest {
             "Nominal Alias - Bounded Text Overflow (:BoundedText :String64)",
             """
                 {
-                  :defs { :BoundedText :String64 }
+                  :defs {
+                    :String64 { #maxSize 64 } :String
+                    :BoundedText :String64
+                  }
                   :type :BoundedText
                   :body "12345678901234567890123456789012345678901234567890123456789012345"
                 }
                 """,
             "Constraint violation (:BoundedText): String length exceeds maximum length of 64 characters, got 65"),
 
-        TestProfile.create(
-            "String Literal Variations - Block for end on same line (#preserveIndent implicitly #FALSE)",
-            """
-                {
-                  :type :Seq( :StringFixed6 )
-                  :body [
-                    "hello!"
-                    ""\"
-                    hi1234""\"
-                  ]
-                }"""),
-
-        TestProfile.create(
-            "String Literal Variations - Block for end on next line (#preserveIndent implicitly #FALSE)",
-            """
-                {
-                  :type :Seq( :StringFixed7 )
-                  :body [
-                    "hello!!"
-                    ""\"
-                    hi1234
-                    ""\"
-                  ]
-                }"""),
-
-        TestProfile.create(
-            "String Literal Variations - Block for end on same line (#preserveIndent explicitly #TRUE)",
+        TestProfile.createError(
+            "String Literal Variations - Block for end on same line (#preserveIndent implicitly #FALSE) [PROHIBITED]",
             """
                 {
                   :defs {
-                    :strTrue { #preserveIndent #TRUE } :StringFixed10
+                    :StrFixed6 { #minSize 6 #maxSize 6 } :String
+                  }
+                  :type :Seq( :StrFixed6 )
+                  :body [
+                    "hello!"
+                    \"\"\"
+                    hi1234\"\"\"
+                  ]
+                }""",
+            "STVN Syntax Error: Rule STR-04 violation: Unfenced block strings are prohibited; multi-line strings must use fenced syntax \"\"\"[TAG]"),
+
+        TestProfile.createError(
+            "String Literal Variations - Block for end on next line (#preserveIndent implicitly #FALSE) [PROHIBITED]",
+            """
+                {
+                  :defs {
+                    :StrFixed7 { #minSize 7 #maxSize 7 } :String
+                  }
+                  :type :Seq( :StrFixed7 )
+                  :body [
+                    "hello!!"
+                    \"\"\"
+                    hi1234
+                    \"\"\"
+                  ]
+                }""",
+            "STVN Syntax Error: Rule STR-04 violation: Unfenced block strings are prohibited; multi-line strings must use fenced syntax \"\"\"[TAG]"),
+
+        TestProfile.createError(
+            "String Literal Variations - Block for end on same line (#preserveIndent explicitly #TRUE) [PROHIBITED]",
+            """
+                {
+                  :defs {
+                    :strTrue { #minSize 10 #maxSize 10 #preserveIndent #TRUE } :String
                   }
                   :type :Seq( :strTrue )
                   :body [
                     "hello!!!!!"
-                    ""\"
-                    hi1234""\"
+                    \"\"\"
+                    hi1234\"\"\"
                   ]
-                }"""),
+                }""",
+            "STVN Syntax Error: Rule STR-04 violation: Unfenced block strings are prohibited; multi-line strings must use fenced syntax \"\"\"[TAG]"),
 
-        TestProfile.create(
-            "String Literal Variations - Block for end on next line (#preserveIndent explicitly #TRUE)",
+        TestProfile.createError(
+            "String Literal Variations - Block for end on next line (#preserveIndent explicitly #TRUE) [PROHIBITED]",
             """
                 {
                   :defs {
-                    :strTrue { #preserveIndent #TRUE } :StringFixed15
+                    :strTrue { #minSize 15 #maxSize 15 #preserveIndent #TRUE } :String
                   }
                   :type :Seq( :strTrue )
                   :body [
                     "hello!!!!!hello"
-                    ""\"
+                    \"\"\"
                     hi1234
-                    ""\"
+                    \"\"\"
                   ]
-                }"""),
+                }""",
+            "STVN Syntax Error: Rule STR-04 violation: Unfenced block strings are prohibited; multi-line strings must use fenced syntax \"\"\"[TAG]"),
 
         TestProfile.create(
             "String Literal Variations - Fenced for end on same line (#preserveIndent implicitly #FALSE)",
             """
                 {
-                  :type :Seq( :StringFixed6 )
+                  :defs {
+                    :StrFixed6 { #minSize 6 #maxSize 6 } :String
+                  }
+                  :type :Seq( :StrFixed6 )
                   :body [
                     "hello!"
-                    ""\"->[FENCE]
-                    hi1234[FENCE]""\"
+                    \"\"\"[FENCE]
+                    hi1234[FENCE]\"\"\"
                   ]
                 }"""),
 
@@ -949,12 +1091,15 @@ public class StvnEndToEndIntegrationTest {
             "String Literal Variations - Fenced for end on next line (#preserveIndent implicitly #FALSE)",
             """
                 {
-                  :type :Seq( :StringFixed7 )
+                  :defs {
+                    :StrFixed7 { #minSize 7 #maxSize 7 } :String
+                  }
+                  :type :Seq( :StrFixed7 )
                   :body [
                     "hello!!"
-                    ""\"->[FENCE]
+                    \"\"\"[FENCE]
                     hi1234
-                    [FENCE]""\"
+                    [FENCE]\"\"\"
                   ]
                 }"""),
 
@@ -963,13 +1108,13 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :strTrue { #preserveIndent #TRUE } :StringFixed10
+                    :strTrue { #minSize 10 #maxSize 10 #preserveIndent #TRUE } :String
                   }
                   :type :Seq( :strTrue )
                   :body [
                     "hello!!!!!"
-                    ""\"->[FENCE]
-                    hi1234[FENCE]""\"
+                    \"\"\"[FENCE]
+                    hi1234[FENCE]\"\"\"
                   ]
                 }"""),
 
@@ -978,14 +1123,14 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :strTrue { #preserveIndent #TRUE } :StringFixed15
+                    :strTrue { #minSize 15 #maxSize 15 #preserveIndent #TRUE } :String
                   }
                   :type :Seq( :strTrue )
                   :body [
                     "hello!!!!!hello"
-                    ""\"->[FENCE]
+                    \"\"\"[FENCE]
                     hi1234
-                    [FENCE]""\"
+                    [FENCE]\"\"\"
                   ]
                 }"""),
 
@@ -993,20 +1138,23 @@ public class StvnEndToEndIntegrationTest {
             "String Literal Variations - Fenced for STVN containing STVN",
             """
                 {
+                  :defs {
+                    :StrFixed7 { #minSize 7 #maxSize 7 } :String
+                  }
                   :type :Seq( :String )
                   :body [
                     "hello!"
-                    ""\"->[STVN_WITHIN_STVN]
+                    \"\"\"[STVN_WITHIN_STVN]
                     {
-                      :type :Seq( :StringFixed7 )
+                      :type :Seq( :StrFixed7 )
                       :body [
                         "hello!!"
-                        ""\"->[FENCE]
+                        \"\"\"[FENCE]
                         hi1234
-                        [FENCE]""\"
+                        [FENCE]\"\"\"
                       ]
                     }
-                    [STVN_WITHIN_STVN]""\"
+                    [STVN_WITHIN_STVN]\"\"\"
                   ]
                 }"""),
 
@@ -1017,11 +1165,11 @@ public class StvnEndToEndIntegrationTest {
                   :type :Seq( :String )
                   :body [
                     "hello!"
-                    ""\"->[FENCE]
-                    hi1234[FENCE_OOPS]""\"
+                    \"\"\"[FENCE]
+                    hi1234[FENCE_OOPS]\"\"\"
                   ]
                 }""",
-            "STVN Syntax Error: Rule STR-04 violation: Mismatched closing fence tag '[FENCE_OOPS]', expected '[FENCE]'")
+            "STVN Syntax Error: Rule STR-04 violation: Unclosed fenced string: expected closing delimiter '[FENCE]\"\"\"', found mismatched closing tag '[FENCE_OOPS]'")
     ).map(testProfile -> Arguments.of(testProfile.displayName(), testProfile));
   }
 
@@ -1033,8 +1181,8 @@ public class StvnEndToEndIntegrationTest {
                 {
                   :defs {
                     :StatusType :Enum [ #PENDING #ACTIVE #TERMINATED ]
-                    :StatusId :org/stvnadore/prelude/Uuid
-                    :StatusRegistry :MapInvNonEmpty( :StatusType :StatusId )
+                    :StatusId :org/stvnadore/prelude/UuidLowerCase
+                    :StatusRegistry { #invertible #minSize 1 } :Map( :StatusType :StatusId )
                   }
                   :type :StatusRegistry
                   :body {
@@ -1049,7 +1197,10 @@ public class StvnEndToEndIntegrationTest {
             "Tuple - Correct Positional Elements",
             """
                 {
-                  :type :Seq( :Tuple( :Int :StringFixed5 ) )
+                  :defs {
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :Tuple( :Int :StrFixed5 ) )
                   :body [ ( 1 "hello" ) ]
                 }
                 """),
@@ -1058,7 +1209,10 @@ public class StvnEndToEndIntegrationTest {
             "Tuple - Arity Mismatch Excess Elements",
             """
                 {
-                  :type :Seq( :Tuple( :Int :StringFixed5 ) )
+                  :defs {
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :Tuple( :Int :StrFixed5 ) )
                   :body [ ( 1 "hello" #TRUE ) ]
                 }
                 """,
@@ -1068,41 +1222,57 @@ public class StvnEndToEndIntegrationTest {
             "Map Positional Resolution - Flipped Inner Structural Shapes",
             """
                 {
-                  :type :Map( :StringFixed3 :Int8 )
+                  :defs {
+                    :StrFixed3 { #minSize 3 #maxSize 3 } :String
+                    :I8 { #size 8 } :Int
+                  }
+                  :type :Map( :StrFixed3 :I8 )
                   :body {
                     [ 3 "six" ]
                   }
                 }
                 """,
-            "Type mismatch: Expected string, got integer"),
+            "Type mismatch: expected scalar :String, found scalar :Int literal '3'"),
 
         TestProfile.createError(
             "Non-Empty Collections - Void Content Failure Sequence",
             """
                 {
-                  :type :Seq( :SeqNonEmpty( :Int8 ) )
+                  :defs {
+                    :I8 { #size 8 } :Int
+                    :SeqNonEmptyInt8 { #minSize 1 } :Seq( :I8 )
+                  }
+                  :type :Seq( :SeqNonEmptyInt8 )
                   :body [ [ ] ]
                 }
                 """,
-            "Sequence is marked as non-empty but contains no elements"),
+            "Sequence is marked as non-empty (#minSize 1) but contains no elements"),
 
         TestProfile.createError(
             "Deep Composition - Nested Multi-Layer Pathing Tracking Error",
             """
                 {
-                  :type :Seq( :Map( :StringFixed3 :Either( :Int8 :Tuple( :Boolean :Float32 ) ) ) )
+                  :defs {
+                    :StrFixed3 { #minSize 3 #maxSize 3 } :String
+                    :I8 { #size 8 } :Int
+                    :F32 { #size 32 } :Float
+                  }
+                  :type :Seq( :Map( :StrFixed3 :Either( :I8 :Tuple( :Boolean :F32 ) ) ) )
                   :body [
                     { [ "err" ( #FALSE "bad_float" ) ] }
                   ]
                 }
                 """,
-            "Type mismatch: Expected float, got string"),
+            "Type mismatch: expected scalar :Float, found scalar :String literal"),
 
         TestProfile.create(
             "Empty Collections Allowed - Default States Allowed Gracefully",
             """
                 {
-                  :type :Seq( :Tuple( :Seq( :Int ) :Set( :String ) :Map( :Int :Int ) :MapInv( :Int :Int ) ) )
+                  :defs {
+                    :MapInvIntInt { #invertible } :Map( :Int :Int )
+                  }
+                  :type :Seq( :Tuple( :Seq( :Int ) :Set( :String ) :Map( :Int :Int ) :MapInvIntInt ) )
                   :body [ ( [] [] {} {} ) ]
                 }
                 """),
@@ -1114,13 +1284,13 @@ public class StvnEndToEndIntegrationTest {
                   :defs {
                     :JsonNull :Enum [ #Null ]
                     :JsonValue :Union(
-                      :JsonNull
-                      :Boolean
-                      :Int32
-                      :Float64
-                      :String
-                      :Seq( :JsonValue )
-                      :Map( :String :JsonValue )
+                       :JsonNull
+                       :Boolean
+                       :Int
+                       :Float
+                       :String
+                       :Seq( :JsonValue )
+                       :Map( :String :JsonValue )
                     )
                     :JsonObject :Map( :String :JsonValue )
                   }
@@ -1142,7 +1312,11 @@ public class StvnEndToEndIntegrationTest {
             "Uniqueness - Set Array Double Entry Value Rejection",
             """
                 {
-                  :type :SetNonEmpty( :Uint )
+                  :defs {
+                    :U32 { #unsigned } :Int
+                    :SetNonEmptyUint { #minSize 1 } :Set( :U32 )
+                  }
+                  :type :SetNonEmptyUint
                   :body [ 1 2 3 1 ]
                 }
                 """,
@@ -1152,7 +1326,12 @@ public class StvnEndToEndIntegrationTest {
             "Uniqueness - Inverse Map Values Clash",
             """
                 {
-                  :type :MapInvNonEmpty( :StringFixed3 :Int8 )
+                  :defs {
+                    :StrFixed3 { #minSize 3 #maxSize 3 } :String
+                    :I8 { #size 8 } :Int
+                    :MapInvNonEmptyStrInt { #invertible #minSize 1 } :Map( :StrFixed3 :I8 )
+                  }
+                  :type :MapInvNonEmptyStrInt
                   :body {
                     ["ABC" 1]
                     ["EFG" 2]
@@ -1169,7 +1348,7 @@ public class StvnEndToEndIntegrationTest {
         "Nested Implicit Evaluation - Double Option Nesting",
         """
             {
-              :type :Option( :Option( :Int32 ) )
+              :type :Option( :Option( :Int ) )
               :body 42
             }
             """
@@ -1179,7 +1358,7 @@ public class StvnEndToEndIntegrationTest {
         "Nested Implicit Evaluation - Secondary Branch Route",
         """
             {
-              :type :Either( :Int32 :Either( :Boolean :String ) )
+              :type :Either( :Int :Either( :Boolean :String ) )
               :body "hello"
             }
             """
@@ -1189,7 +1368,11 @@ public class StvnEndToEndIntegrationTest {
         "Overlap Rejection - Ambiguous Nested Sum Layout",
         """
             {
-              :type :Either( :Option( :Int32 ) :Option( :Int64 ) )
+              :defs {
+                :I32 :Int
+                :I64 { #size 64 } :Int
+              }
+              :type :Either( :Option( :I32 ) :Option( :I64 ) )
               :body 42
             }
             """,
@@ -1201,7 +1384,7 @@ public class StvnEndToEndIntegrationTest {
         """
         {
           :defs {
-            :EitherValidator :Int32
+            :EitherValidator :Int
           }
           :type :Union( :EitherValidator :String )
           :body "hello"
@@ -1227,7 +1410,11 @@ public class StvnEndToEndIntegrationTest {
             "Explicit Tagged Unions - Either Success Scenarios",
             """
                 {
-                  :type :Seq( :Either( :Int8 :StringFixed5 ) )
+                  :defs {
+                    :I8 { #size 8 } :Int
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :Either( :I8 :StrFixed5 ) )
                   :body [ #Left 1 #Right "hello" ]
                 }
                 """),
@@ -1236,17 +1423,25 @@ public class StvnEndToEndIntegrationTest {
             "Explicit Tagged Unions - Inner Tag Routing Bounds Validation",
             """
                 {
-                  :type :Seq( :Either( :Int8 :StringFixed5 ) )
+                  :defs {
+                    :I8 { #size 8 } :Int
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :Either( :I8 :StrFixed5 ) )
                   :body [ #Right "hi" ]
                 }
                 """,
-            "Constraint violation (:StringFixed5): Fixed string must be exactly 5 characters long, got 2"),
+            "Constraint violation (:StrFixed5): Fixed string must be exactly 5 characters long, got 2"),
 
         TestProfile.createError(
             "Rule E Rejection - Left Variant Non-Inferable in Sequence",
             """
                 {
-                  :type :Seq( :Either( :Int8 :StringFixed5 ) )
+                  :defs {
+                    :I8 { #size 8 } :Int
+                    :StrFixed5 { #minSize 5 #maxSize 5 } :String
+                  }
+                  :type :Seq( :Either( :I8 :StrFixed5 ) )
                   :body [ 1 "hello" ]
                 }
                 """,
@@ -1266,21 +1461,27 @@ public class StvnEndToEndIntegrationTest {
             "Rogue Wrappers - Option Tags Enforced on Primitives",
             """
                 {
-                  :type :Seq( :Int8 )
+                  :defs {
+                    :I8 { #size 8 } :Int
+                  }
+                  :type :Seq( :I8 )
                   :body [ #Some 1 ]
                 }
                 """,
-            "Unexpected Option tag (#Some/#None), schema does not define an :Option"),
+            "Unexpected Option tag '#Some'; target schema is :I8"),
 
         TestProfile.createError(
             "Short Aliases And Downcasting - Nested Target Error Extraction Only",
             """
                 {
-                  :type :Seq( :Tuple( :Option( :Int8 ) :Either( :Int8 :String ) ) )
+                  :defs {
+                    :I8 { #size 8 } :Int
+                  }
+                  :type :Seq( :Tuple( :Option( :I8 ) :Either( :I8 :String ) ) )
                   :body [ ( #S "bad" #L 1 ) ]
                 }
                 """,
-            "Type mismatch: Expected integer, got string"),
+            "Type mismatch: expected scalar :Int, found scalar :String literal"),
 
         identicalNesting,
         secondaryBranch,
@@ -1297,7 +1498,7 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :myInt :Int8
+                    :myInt { #size 8 } :Int
                   }
                   :type :Seq( :myInt )
                   :body [ 127 ]
@@ -1342,46 +1543,46 @@ public class StvnEndToEndIntegrationTest {
                   :body []
                 }
                 """,
-            "STVN Syntax Error: mismatched input '}'"),
+            "Metadata facet '#equatable' requires an explicit boolean value (#TRUE or #FALSE)"),
 
         TestProfile.createError(
             "Numeric Constraints - Min Bounds Checked",
             """
                 {
                   :defs {
-                    :age { #minIncl 0 #maxIncl 120 } :Int8
+                    :age { #minIncl 0 #maxExcl 120 } :Int
                   }
                   :type :Seq( :age )
                   :body [ -1 ]
                 }
                 """,
-            "Constraint violation (:age): Value must be greater than or equal to 0"),
+            "Constraint violation (:age): Value -1 is outside allowable range (must be >= 0)"),
 
         TestProfile.createError(
             "Numeric Constraints - Min Bounds Collision",
             """
                 {
                   :defs {
-                    :age { #minIncl 0 #minExcl -1 } :Int8
+                    :speed { #minIncl 0.0 #minExcl -1.0 } :Float
                   }
-                  :type :Seq( :age )
-                  :body [ -1 ]
+                  :type :Seq( :speed )
+                  :body [ -1.0 ]
                 }
                 """,
-            "Constraint violation (:age): #minIncl and #minExcl are mutually exclusive"),
+            "Constraint violation (:speed): #minIncl and #minExcl are mutually exclusive"),
 
         TestProfile.createError(
             "Numeric Constraints - Max Bounds Collision",
             """
                 {
                   :defs {
-                    :age { #maxIncl 100 #maxExcl 99 } :Int8
+                    :speed { #maxIncl 100.0 #maxExcl 99.0 } :Float
                   }
-                  :type :Seq( :age )
-                  :body [ 100 ]
+                  :type :Seq( :speed )
+                  :body [ 100.0 ]
                 }
                 """,
-            "Constraint violation (:age): #maxIncl and #maxExcl are mutually exclusive"),
+            "Constraint violation (:speed): #maxIncl and #maxExcl are mutually exclusive"),
 
         TestProfile.createError(
             "Regex Constraints - Active Evaluator Discrepancy",
@@ -1401,24 +1602,24 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :naturalNumber { #minIncl 0 } :Int32
-                    :strictlyPositive { #minExcl 0 } :naturalNumber
+                    :naturalNumber { #minIncl 0.0 } :Float
+                    :strictlyPositive { #minExcl 0.0 } :naturalNumber
                   }
                   :type :Seq( :strictlyPositive )
-                  :body [ 0 ]
+                  :body [ 0.0 ]
                 }
                 """,
-            "Constraint violation (:strictlyPositive): Value must be strictly greater than 0"),
+            "Constraint violation (:strictlyPositive): Value must be strictly greater than 0.0"),
 
         TestProfile.create(
             "Typed Constants - Inline Substitution References",
             """
                 {
                   :defs {
-                    #MAX_RETRY :Int8 3
+                    #MAX_RETRY :Int 3
                     #BASE_URL  :String "https://stvn.iore"
                   }
-                  :type :Seq( :Tuple( :Int8 :String ) )
+                  :type :Seq( :Tuple( :Int :String ) )
                   :body [ ( #MAX_RETRY #BASE_URL ) ]
                 }
                 """),
@@ -1428,27 +1629,27 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :ParentInt { #minIncl 10 #maxIncl 20 } :Int32
-                    :ChildInt { #minExcl 0 #maxExcl 5 } :ParentInt
+                    :ParentFloat { #minIncl 0.0 #maxIncl 20.0 } :Float
+                    :ChildFloat { #minExcl 0.0 #maxExcl 5.0 } :ParentFloat
                   }
-                  :type :Seq( :Tuple( :ParentInt :ChildInt ) )
-                  :body [ ( 15 5 ) ]
+                  :type :Seq( :Tuple( :ParentFloat :ChildFloat ) )
+                  :body [ ( 15.0 5.0 ) ]
                 }
                 """,
-            "Constraint violation (:ChildInt): Value must be strictly less than 5"),
+            "Constraint violation (:ChildFloat): Value must be strictly less than 5.0"),
 
         TestProfile.createError(
             "Numeric Constraints - Float literal on Integer type fails",
             """
                 {
                   :defs {
-                    :age { #minIncl 0.0 } :Int8
+                    :age { #minIncl 0.0 } :Int
                   }
                   :type :Seq( :age )
                   :body [ 1 ]
                 }
                 """,
-            "Constraint violation (:age): minIncl for :Int8 requires an integer literal"
+            "Constraint violation (:age): minIncl for :Int requires an integer literal"
         ),
 
         TestProfile.createError(
@@ -1456,17 +1657,17 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :weight { #minIncl 2 } :Float64
+                    :weight { #minIncl 2 } :Float
                   }
                   :type :Seq( :weight )
                   :body [ 55.5 ]
                 }
                 """,
-            "Constraint violation (:weight): minIncl for :Float64 requires a float literal"
+            "Constraint violation (:weight): minIncl for :Float requires a float literal"
         ),
 
         TestProfile.createError(
-            "String Constraints - Numeric bounds forbidden on String",
+            "String Constraints - Numeric bounds on String requires string literal",
             """
                 {
                   :defs {
@@ -1476,7 +1677,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ "admin" ]
                 }
                 """,
-            "facet 'minIncl' is not permitted on :String"
+            "requires a string literal"
         ),
 
         TestProfile.createError(
@@ -1484,13 +1685,13 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :postalCode { #regex "^\\d{5}$" } :Int32
+                    :postalCode { #regex "^\\d{5}$" } :Int
                   }
                   :type :Seq( :postalCode )
                   :body [ 90210 ]
                 }
                 """,
-            "facet 'regex' is not permitted on :Int32"
+            "facet '#regex' is not permitted on :Int"
         ),
 
         TestProfile.createError(
@@ -1498,13 +1699,13 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :matrix { #preserveIndent #TRUE } :Float32
+                    :matrix { #preserveIndent #TRUE } :Float
                   }
                   :type :Seq( :matrix )
                   :body [ 1.1 ]
                 }
                 """,
-            "facet 'preserveIndent' is not permitted on :Float32"
+            "facet '#preserveIndent' is not permitted on :Float"
         ),
 
         TestProfile.createError(
@@ -1518,7 +1719,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ "1.1" ]
                 }
                 """,
-            "STVN Syntax Error: mismatched input 'true'"
+            "Bare boolean literal 'true' is prohibited in STVN syntax; use '#TRUE' (or '#T')"
         ),
 
         TestProfile.createError(
@@ -1532,7 +1733,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ "1.1" ]
                 }
                 """,
-            "STVN Syntax Error: mismatched input 'false'"
+            "Bare boolean literal 'false' is prohibited in STVN syntax; use '#FALSE' (or '#F')"
         ),
 
         TestProfile.createError(
@@ -1540,7 +1741,7 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :age { #minIncl #TRUE } :Int8
+                    :age { #minIncl #TRUE } :Int
                   }
                   :type :Seq( :age )
                   :body [ 1 ]
@@ -1560,7 +1761,7 @@ public class StvnEndToEndIntegrationTest {
                   :body [ "admin" ]
                 }
                 """,
-            "STVN Syntax Error: mismatched input 'pattern_without_quotes'"
+            "STVN Syntax Error: unexpected token 'pattern_without_quotes'; expected <value>"
         ),
 
         TestProfile.createError(
@@ -1582,7 +1783,7 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :InvalidRange { #minIncl 100 #maxIncl 10 } :Int32
+                    :InvalidRange { #minIncl 100 #maxExcl 10 } :Int
                   }
                   :type :String
                   :body "valid string"
@@ -1596,7 +1797,7 @@ public class StvnEndToEndIntegrationTest {
             """
                 {
                   :defs {
-                    :BadType { #minIncl "abc" } :Int32
+                    :BadType { #minIncl "abc" } :Int
                   }
                   :type :String
                   :body "valid string"
@@ -1611,205 +1812,18 @@ public class StvnEndToEndIntegrationTest {
   // ADDITIONAL BLUEPRINT INTEGRATION TESTS
   // =========================================================================
 
-  private static class CustomTypeKeywordContext extends org.stvnadore.core.parser.StvnParser.TypeKeywordContext {
-      private final String text;
-      public CustomTypeKeywordContext(String text) {
-          super(null, 0);
-          this.text = text;
-      }
-      @Override
-      public String getText() {
-          return text;
-      }
-  }
-
-  private static class CustomTypeDefTargetContext extends org.stvnadore.core.parser.StvnParser.TypeDefTargetContext {
-      private final org.stvnadore.core.parser.StvnParser.TypeKeywordContext kw;
-      public CustomTypeDefTargetContext(org.stvnadore.core.parser.StvnParser.TypeKeywordContext kw) {
-          super(null, 0);
-          this.kw = kw;
-      }
-      @Override
-      public org.stvnadore.core.parser.StvnParser.TypeKeywordContext typeKeyword() {
-          return kw;
-      }
-      @Override
-      public String getText() {
-          return kw.getText();
-      }
-  }
-
-  private static class CustomTypeDefinitionContext extends org.stvnadore.core.parser.StvnParser.TypeDefinitionContext {
-      private final org.stvnadore.core.parser.StvnParser.TypeDefTargetContext target;
-      private final org.stvnadore.core.parser.StvnParser.SchemaTypeContext schemaType;
-      public CustomTypeDefinitionContext(org.stvnadore.core.parser.StvnParser.TypeKeywordContext kw, org.stvnadore.core.parser.StvnParser.SchemaTypeContext schemaType) {
-          super(null, 0);
-          this.target = new CustomTypeDefTargetContext(kw);
-          this.schemaType = schemaType;
-      }
-      @Override
-      public org.stvnadore.core.parser.StvnParser.TypeDefTargetContext typeDefTarget() {
-          return target;
-      }
-      @Override
-      public org.stvnadore.core.parser.StvnParser.SchemaTypeContext schemaType() {
-          return schemaType;
-      }
-  }
-
-  private static class CustomDefsEntryContext extends org.stvnadore.core.parser.StvnParser.DefsEntryContext {
-      private final java.util.List<org.stvnadore.core.parser.StvnParser.DefsElementContext> defsList;
-      public CustomDefsEntryContext(java.util.List<org.stvnadore.core.parser.StvnParser.TypeDefinitionContext> typeDefs) {
-          super(null, 0);
-          this.defsList = new java.util.ArrayList<>();
-          for (var td : typeDefs) {
-              var de = new org.stvnadore.core.parser.StvnParser.DefsElementContext(this, 0) {
-                  @Override
-                  public org.stvnadore.core.parser.StvnParser.TypeDefinitionContext typeDefinition() {
-                      return td;
-                  }
-              };
-              this.defsList.add(de);
-          }
-      }
-      @Override
-      public java.util.List<org.stvnadore.core.parser.StvnParser.DefsElementContext> defsElement() {
-          return defsList;
-      }
-  }
-
-  private static class CustomDocumentBodyContext extends org.stvnadore.core.parser.StvnParser.DocumentBodyContext {
-      private final org.stvnadore.core.parser.StvnParser.DefsEntryContext defs;
-      public CustomDocumentBodyContext(org.stvnadore.core.parser.StvnParser.DefsEntryContext defs) {
-          super(null, 0);
-          this.defs = defs;
-      }
-      @Override
-      public org.stvnadore.core.parser.StvnParser.DefsEntryContext defsEntry() {
-          return defs;
-      }
-  }
-
-  private static class CustomDocumentContext extends org.stvnadore.core.parser.StvnParser.StvnDocumentContext {
-      private final org.stvnadore.core.parser.StvnParser.DocumentBodyContext body;
-      public CustomDocumentContext(org.stvnadore.core.parser.StvnParser.DocumentBodyContext body) {
-          super(null, 0);
-          this.body = body;
-      }
-      @Override
-      public org.stvnadore.core.parser.StvnParser.DocumentBodyContext documentBody() {
-          return body;
-      }
-  }
-
-  private static class CustomSchemaTypeContext extends org.stvnadore.core.parser.StvnParser.SchemaTypeContext {
-      private final org.stvnadore.core.parser.StvnParser.SchemaConstructorContext ctor;
-      private final org.stvnadore.core.parser.StvnParser.TypeKeywordContext kw;
-
-      public CustomSchemaTypeContext(org.stvnadore.core.parser.StvnParser.SchemaConstructorContext ctor, org.stvnadore.core.parser.StvnParser.TypeKeywordContext kw) {
-          super(null, 0);
-          this.ctor = ctor;
-          this.kw = kw;
-      }
-
-      @Override
-      public org.stvnadore.core.parser.StvnParser.SchemaConstructorContext schemaConstructor() {
-          return ctor;
-      }
-
-      @Override
-      public org.stvnadore.core.parser.StvnParser.TypeKeywordContext typeKeyword() {
-          return kw;
-      }
-  }
-
-  private static class CustomSchemaConstructorContext extends org.stvnadore.core.parser.StvnParser.SchemaConstructorContext {
-      private final org.stvnadore.core.parser.StvnParser.CollectionTypeContext coll;
-
-      public CustomSchemaConstructorContext(org.stvnadore.core.parser.StvnParser.CollectionTypeContext coll) {
-          super(null, 0);
-          this.coll = coll;
-      }
-
-      @Override
-      public org.stvnadore.core.parser.StvnParser.CollectionTypeContext collectionType() {
-          return coll;
-      }
-  }
-
-  private static class CustomCollectionTypeContext extends org.stvnadore.core.parser.StvnParser.CollectionTypeContext {
-      private final org.stvnadore.core.parser.StvnParser.SchemaTypeContext child;
-
-      public CustomCollectionTypeContext(org.stvnadore.core.parser.StvnParser.SchemaTypeContext child) {
-          super(null, 0);
-          this.child = child;
-      }
-
-      @Override
-      public java.util.List<org.stvnadore.core.parser.StvnParser.SchemaTypeContext> schemaType() {
-          return java.util.List.of(child);
-      }
-
-      @Override
-      public org.stvnadore.core.parser.StvnParser.SchemaTypeContext schemaType(int i) {
-          return i == 0 ? child : null;
-      }
-
-      @Override
-      public org.antlr.v4.runtime.tree.TerminalNode COLL_SEQ() {
-          return new org.antlr.v4.runtime.tree.TerminalNodeImpl(new org.antlr.v4.runtime.CommonToken(0, ":Seq"));
-      }
-  }
-
-  private static class AnonymousCyclicSchemaTypeContext extends org.stvnadore.core.parser.StvnParser.SchemaTypeContext {
-      private org.stvnadore.core.parser.StvnParser.SchemaConstructorContext ctor;
-      public boolean resolving = false;
-
-      public AnonymousCyclicSchemaTypeContext() {
-          super(null, 0);
-      }
-
-      public void setCtor(org.stvnadore.core.parser.StvnParser.SchemaConstructorContext ctor) {
-          this.ctor = ctor;
-      }
-
-      @Override
-      public org.stvnadore.core.parser.StvnParser.SchemaConstructorContext schemaConstructor() {
-          if (resolving) {
-              return null;
-          }
-          return ctor;
-      }
-
-      @Override
-      public org.stvnadore.core.parser.StvnParser.TypeKeywordContext typeKeyword() {
-          return null;
-      }
-  }
-
   @org.junit.jupiter.api.Test
   public void testProgrammaticCyclicAstHashing() {
-      var kw = new CustomTypeKeywordContext(":MyCircularType");
-      var childCtx = new CustomSchemaTypeContext(null, kw);
-      var parentColl = new CustomCollectionTypeContext(childCtx);
-      var parentCtor = new CustomSchemaConstructorContext(parentColl);
-      var parentCtx = new CustomSchemaTypeContext(parentCtor, null);
-
-      var def = new CustomTypeDefinitionContext(kw, parentCtx);
-      var defsEntry = new CustomDefsEntryContext(java.util.List.of(def));
-      var body = new CustomDocumentBodyContext(defsEntry);
-      var doc = new CustomDocumentContext(body);
-
-      // Set parent links for ANTLR hierarchy traversal
-      childCtx.parent = parentColl;
-      parentColl.parent = parentCtor;
-      parentCtor.parent = parentCtx;
-      parentCtx.parent = def;
-      def.parent = defsEntry;
-      defsEntry.parent = body;
-      body.parent = doc;
-
-      var resolved = org.stvnadore.core.validation.StvnTypeResolver.resolvePrimitiveSchema(doc, parentCtx, java.util.Set.of()).get();
+      var doc = org.stvnadore.core.StvnCompiler.compile("""
+          {
+            :defs {
+              :MyCircularType :Seq(:MyCircularType)
+            }
+            :type :MyCircularType
+            :body []
+          }
+          """).document().orElseThrow();
+      var resolved = doc.defs().findType(":MyCircularType").orElseThrow();
 
       var hash1 = org.stvnadore.core.binary.StvnSchemaHasher.hashSchema(resolved);
       var hash2 = org.stvnadore.core.binary.StvnSchemaHasher.hashSchema(resolved);
@@ -1818,44 +1832,31 @@ public class StvnEndToEndIntegrationTest {
 
   @org.junit.jupiter.api.Test
   public void testAnonymousCyclicAstThrowsException() {
-      var parentCtx = new AnonymousCyclicSchemaTypeContext();
-      var childCtx = new AnonymousCyclicSchemaTypeContext() {
-          @Override
-          public org.stvnadore.core.parser.StvnParser.SchemaConstructorContext schemaConstructor() {
-              parentCtx.resolving = true; // break parent's recursion when resolving child
-              return super.schemaConstructor();
-          }
-      };
-
-      var parentColl = new CustomCollectionTypeContext(childCtx);
-      var parentCtor = new CustomSchemaConstructorContext(parentColl);
-      parentCtx.setCtor(parentCtor);
-
-      var childColl = new CustomCollectionTypeContext(parentCtx);
-      var childCtor = new CustomSchemaConstructorContext(childColl);
-      childCtx.setCtor(childCtor);
-
-      org.stvnadore.core.validation.StvnTypeResolver.ResolvedSchema resolved;
-      try {
-          parentCtx.resolving = false;
-          childCtx.resolving = false;
-          resolved = org.stvnadore.core.validation.StvnTypeResolver.resolvePrimitiveSchema(null, parentCtx, java.util.Set.of()).get();
-      } finally {
-          parentCtx.resolving = false;
-          childCtx.resolving = false;
-      }
+      var anonBackEdge = new org.stvnadore.core.ir.StvnSchema.PoisonedSchema(
+          Optional.empty(),
+          org.stvnadore.core.lowering.StvnPayloadLowerer.RECURSIVE_BACK_EDGE_SENTINEL,
+          Optional.empty(),
+          org.stvnadore.core.ir.StvnSchema.TraitProfile.ofDefault(true, true)
+      );
+      var cyclicAnonymousSeq = new org.stvnadore.core.ir.StvnSchema.SeqSchema(
+          Optional.empty(),
+          java.math.BigInteger.ZERO,
+          org.stvnadore.core.StvnVocabulary.DEFAULT_MAX_SIZE,
+          anonBackEdge,
+          org.stvnadore.core.ir.StvnSchema.TraitProfile.ofDefault(true, true)
+      );
 
       org.junit.jupiter.api.Assertions.assertThrows(
           org.stvnadore.core.validation.MalformedSchemaException.class,
-          () -> org.stvnadore.core.binary.StvnSchemaHasher.hashSchema(resolved)
+          () -> org.stvnadore.core.binary.StvnSchemaHasher.hashSchema(cyclicAnonymousSeq)
       );
   }
 
   @org.junit.jupiter.api.Test
   public void testSha256TamperValidation() {
-      var ir = org.stvnadore.core.StvnCompiler.compile("""
+      var ir = org.stvnadore.core.StvnCompiler.compilePayload("""
           {
-            :type :Int32
+            :type :Int
             :body 42
           }
           """).orElseThrow();
@@ -1877,8 +1878,14 @@ public class StvnEndToEndIntegrationTest {
       var encoded = encoder.encode(ir);
 
       // Tamper with the hash in the encoded buffer
-      var tampered = encoded.duplicate();
-      tampered.put(5, (byte) (tampered.get(5) ^ 0xFF));
+      var tampered = encoded.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN);
+      tampered.put(6, (byte) (tampered.get(6) ^ 0xFF));
+      java.util.zip.CRC32C crc = new java.util.zip.CRC32C();
+      java.nio.ByteBuffer view = tampered.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN);
+      view.position(0);
+      view.limit(tampered.limit() - 4);
+      crc.update(view);
+      tampered.putInt(tampered.limit() - 4, (int) crc.getValue());
 
       // Attempting to decode the tampered buffer should throw StvnSerializationException
       org.junit.jupiter.api.Assertions.assertThrows(
@@ -1894,13 +1901,13 @@ public class StvnEndToEndIntegrationTest {
   public void testSelfDescribingSandboxEtl() {
       String schemaText = """
           {
-            :type :Tuple( :Int32 :String )
+            :type :Tuple( :Int :String )
             :body ( 0 "" )
           }
           """;
-      var ir = org.stvnadore.core.StvnCompiler.compile("""
+      var ir = org.stvnadore.core.StvnCompiler.compilePayload("""
           {
-            :type :Tuple( :Int32 :String )
+            :type :Tuple( :Int :String )
             :body ( 42 "ETL data" )
           }
           """).orElseThrow();
@@ -1911,7 +1918,7 @@ public class StvnEndToEndIntegrationTest {
 
       // Decode passing null registry/fallback/universalFallback
       var root = org.stvnadore.core.binary.StvnBinaryDecoder.open(encoded, null, null, null);
-      var decodedIr = org.stvnadore.core.binary.StvnBinaryDecoder.unpack(root, Optional.empty());
+      var decodedIr = org.stvnadore.core.binary.StvnBinaryDecoder.unpackIr(root, Optional.empty());
 
       org.junit.jupiter.api.Assertions.assertEquals(ir, decodedIr);
   }
@@ -1920,13 +1927,21 @@ public class StvnEndToEndIntegrationTest {
   public void testSelfDescribingSandboxUnionDistinctnessViolation() {
       String invalidSchemaText = """
           {
-            :type :Union( :Int32 :Int16 :String )
+            :defs {
+              :I32 :Int
+              :I16 { #size 16 } :Int
+            }
+            :type :Union( :I32 :I16 :String )
             :body "hello"
           }
           """;
-      var ir = org.stvnadore.core.StvnCompiler.compile("""
+      var ir = org.stvnadore.core.StvnCompiler.compilePayload("""
           {
-            :type :Union( :Int32 :Int16 :String )
+            :defs {
+              :I32 :Int
+              :I16 { #size 16 } :Int
+            }
+            :type :Union( :I32 :I16 :String )
             :body "hello"
           }
           """).orElseThrow();
@@ -1951,8 +1966,8 @@ public class StvnEndToEndIntegrationTest {
           }
           """;
       var input2 = "{:type :Seq(:Int) :body [1 2 3]}";
-      var ir1 = org.stvnadore.core.StvnCompiler.compile(input1).orElseThrow();
-      var ir2 = org.stvnadore.core.StvnCompiler.compile(input2).orElseThrow();
+      var ir1 = org.stvnadore.core.StvnCompiler.compilePayload(input1).orElseThrow();
+      var ir2 = org.stvnadore.core.StvnCompiler.compilePayload(input2).orElseThrow();
       org.junit.jupiter.api.Assertions.assertNotNull(ir1);
       org.junit.jupiter.api.Assertions.assertNotNull(ir2);
 
@@ -1967,8 +1982,8 @@ public class StvnEndToEndIntegrationTest {
 
   @org.junit.jupiter.api.Test
   public void testPositionalIdentityDifferentiation() {
-      var ir1 = org.stvnadore.core.StvnCompiler.compile("{:type :Seq(:Int) :body [1 2 3]}").orElseThrow();
-      var ir2 = org.stvnadore.core.StvnCompiler.compile("{:type :Seq(:Int) :body [3 2 1]}").orElseThrow();
+      var ir1 = org.stvnadore.core.StvnCompiler.compilePayload("{:type :Seq(:Int) :body [1 2 3]}").orElseThrow();
+      var ir2 = org.stvnadore.core.StvnCompiler.compilePayload("{:type :Seq(:Int) :body [3 2 1]}").orElseThrow();
       org.junit.jupiter.api.Assertions.assertNotNull(ir1);
       org.junit.jupiter.api.Assertions.assertNotNull(ir2);
 
@@ -1983,30 +1998,26 @@ public class StvnEndToEndIntegrationTest {
 
   @org.junit.jupiter.api.Test
   public void testSequencingRejection() {
-      var dummySchema = org.stvnadore.core.test.StvnTestFactory.createDummySchema();
-      var nonSequencedSet = new java.util.HashSet<org.stvnadore.core.ir.StvnValue>();
-      nonSequencedSet.add(new org.stvnadore.core.ir.StvnValue.StvnBoolean(dummySchema, true));
+      var nonSequencedSet = new java.util.HashSet<Boolean>();
+      nonSequencedSet.add(true);
 
       org.junit.jupiter.api.Assertions.assertThrows(
           org.stvnadore.core.validation.MalformedPayloadException.class,
-          () -> new org.stvnadore.core.ir.StvnValue.StvnSet(dummySchema, nonSequencedSet, false)
+          () -> org.stvnadore.core.mapper.StvnMapper.toValue(nonSequencedSet, Optional.empty())
       );
 
-      var nonSequencedMap = new java.util.HashMap<org.stvnadore.core.ir.StvnValue, org.stvnadore.core.ir.StvnValue>();
-      nonSequencedMap.put(
-          new org.stvnadore.core.ir.StvnValue.StvnBoolean(dummySchema, true),
-          new org.stvnadore.core.ir.StvnValue.StvnBoolean(dummySchema, false)
-      );
+      var nonSequencedMap = new java.util.HashMap<Boolean, Boolean>();
+      nonSequencedMap.put(true, false);
 
       org.junit.jupiter.api.Assertions.assertThrows(
           org.stvnadore.core.validation.MalformedPayloadException.class,
-          () -> new org.stvnadore.core.ir.StvnValue.StvnMap(dummySchema, nonSequencedMap, false, false)
+          () -> org.stvnadore.core.mapper.StvnMapper.toValue(nonSequencedMap, Optional.empty())
       );
   }
 
   @org.junit.jupiter.api.Test
   public void testBlockStringCollapsingAndRetention() {
-      var ir1 = org.stvnadore.core.StvnCompiler.compile("""
+      var res1 = org.stvnadore.core.StvnCompiler.compile("""
           {
             :type :String
             :body \"\"\"
@@ -2014,26 +2025,32 @@ public class StvnEndToEndIntegrationTest {
               world
             \"\"\"
           }
-          """).orElseThrow();
-      var canon1 = org.stvnadore.core.StvnCompiler.toCanonicalString(ir1);
-      org.junit.jupiter.api.Assertions.assertTrue(canon1.contains("\"hello\\nworld\\n\""));
+          """, "test.stvn", org.stvnadore.core.StvnParserConfig.DEFAULT);
+      org.junit.jupiter.api.Assertions.assertTrue(
+          res1.diagnostics().stream().anyMatch(d -> d.message().contains("Rule STR-04 violation")),
+          "Expected Rule STR-04 violation for unfenced block string"
+      );
 
-      var ir2 = org.stvnadore.core.StvnCompiler.compile("""
+      var ir2 = org.stvnadore.core.StvnCompiler.compilePayload("""
           {
             :defs {
               :preserved { #preserveIndent #TRUE } :String
             }
             :type :preserved
-            :body \"\"\"
+            :body \"\"\"[TAG]
               helloPreserved
               worldPreserved
-            \"\"\"
+            [TAG]\"\"\"
           }
           """).orElseThrow();
       org.junit.jupiter.api.Assertions.assertNotNull(ir2);
       var canon2 = org.stvnadore.core.StvnCompiler.toCanonicalString(ir2);
-      org.junit.jupiter.api.Assertions.assertTrue(canon2.contains("\"\"\"\n"));
+      org.junit.jupiter.api.Assertions.assertTrue(canon2.contains("\"\"\"[RAW]\n"));
       org.junit.jupiter.api.Assertions.assertTrue(canon2.contains("helloPreserved"));
       org.junit.jupiter.api.Assertions.assertTrue(canon2.contains("worldPreserved"));
+      org.junit.jupiter.api.Assertions.assertEquals(
+          ir2,
+          org.stvnadore.core.StvnCompiler.compilePayload(canon2).orElseThrow()
+      );
   }
 }

@@ -1,0 +1,32 @@
+{
+  :meta {
+    #name "epigraphy_astral_usv_lexical_bounds_and_malformed_fences"
+    #domain "epigraphy"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "epigraphy_defs_helper.epigraphy.stvn_di" ]
+  }
+  :type :Tuple(
+    :AstralGlyphWindow
+    :AstralGlyphWindow
+    :EpigraphLexicalCode
+    :EpigraphLexicalCode
+    :EpigraphTranscript
+    :EpigraphTranscript
+    :EpigraphTranscript
+    :AstralGlyphWindow
+  )
+  :body (
+    "🔬"
+    "🔬🧪🌋"
+    "B0"
+    "ZZ99"
+    """[ALPHA]
+      mismatched epigraph body[BETA]"""
+    """->[LEGACY]
+      prohibited arrow multiline[LEGACY]"""
+    """->[INLINE] prohibited arrow inline [INLINE]"""
+    "🔭"
+  )
+}

@@ -1,0 +1,10 @@
+// @spec: SPEC-06-STRING-CARD
+// @case: Negative - Reject invalid string capacity zero
+// @error: ERR_CAPACITY_OVERFLOW
+{
+  :defs {
+    :ZeroCapacityString { #maxSize 0 } :String
+  }
+  :type :ZeroCapacityString
+  :body ""
+}

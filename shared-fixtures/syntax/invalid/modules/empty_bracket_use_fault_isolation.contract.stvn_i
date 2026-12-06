@@ -1,0 +1,16 @@
+{
+  :meta {
+    #name "empty_bracket_use_fault_isolation"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E004 #ERR_EMPTY_DIRECTIVE_BLOCK #ERROR 8 10 129 131 "Empty directive ':use []' is prohibited; specify at least one package target or remove ':use []'" )
+    ( #E004 #ERR_EMPTY_DIRECTIVE_BLOCK #ERROR 9 10 141 146 "Empty directive ':use []' is prohibited; specify at least one package target or remove ':use []'" )
+    ( #E004 #ERR_EMPTY_DIRECTIVE_BLOCK #ERROR 10 10 156 163 "Empty directive ':use []' is prohibited; specify at least one package target or remove ':use []'" )
+  ]
+}

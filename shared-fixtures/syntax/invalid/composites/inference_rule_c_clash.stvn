@@ -1,0 +1,11 @@
+// @spec: SPEC-10-SUM-TYPES
+// @case: Negative - Reject inference rule c clash
+// @error: TYPE_MISMATCH
+{
+  :defs {
+    :Action :Enum [ #Some #None #Custom ]
+    :Choice :Option( :Action )
+  }
+  :type :Choice
+  :body #Some
+}

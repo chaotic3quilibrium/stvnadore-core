@@ -1,0 +1,11 @@
+{
+  :meta {
+    #name "module_dual_b"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :package :org/example/dual_b {
+      :ConflictType :String
+    }
+  }
+}

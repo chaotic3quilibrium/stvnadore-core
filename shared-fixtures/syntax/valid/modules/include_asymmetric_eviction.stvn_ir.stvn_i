@@ -1,0 +1,23 @@
+{
+  :meta {
+    #name "include_asymmetric_eviction"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":org/example/asym_a/ConflictType" ( ":Int" ":org/example/asym_a/ConflictType" ( #TRUE #TRUE ) ) ]
+      [ ":ConflictType" ( ":String" ":ConflictType" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:org/example/asym_a/ConflictType :ConflictType)" "" ( #TRUE #TRUE ) ) ]
+    }
+    #14 [
+      #2 ( 42 32 #FALSE )
+      #5 "hello"
+    ]
+  )
+}

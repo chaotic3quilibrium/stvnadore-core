@@ -1,0 +1,10 @@
+// @spec: SPEC-06-STRING-CARD
+// @case: Negative - Reject over-length nominal string inside set payload
+// @error: ERR_CONSTRAINT_VIOLATION
+{
+  :defs {
+    :String2 { #maxSize 2 } :String
+  }
+  :type :Set( :String2 )
+  :body [ "ok" "illegal" ]
+}

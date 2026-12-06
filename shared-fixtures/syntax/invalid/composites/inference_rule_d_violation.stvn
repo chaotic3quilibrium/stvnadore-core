@@ -1,0 +1,11 @@
+// @spec: SPEC-10-SUM-TYPES
+// @case: Negative - Reject inference rule d violation
+// @error: MALFORMED_PAYLOAD
+{
+  :defs {
+    :UintVal { #unsigned } :Int
+    :Result :Either( :Int :UintVal )
+  }
+  :type :Result
+  :body 42
+}

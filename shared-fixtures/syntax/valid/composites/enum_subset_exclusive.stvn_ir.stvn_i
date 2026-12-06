@@ -1,0 +1,20 @@
+{
+  :meta {
+    #name "enum_subset_exclusive"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":Environment" ( ":Enum[#LOCAL #DEV #STAGING #CANARY #PROD]" ":Environment" ( #TRUE #TRUE ) ) ]
+      [ ":TestableEnv" ( "{#filterExcl[#PROD]}:Environment" ":TestableEnv" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#filterExcl[#PROD]}:Environment" ":TestableEnv" ( #TRUE #TRUE ) ) ]
+    }
+    #8 ( "#LOCAL" 0 )
+  )
+}

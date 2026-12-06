@@ -1,0 +1,18 @@
+// @spec: SPEC-09-MODULES-INCLUDES
+// @case: Negative - Reject include duplicate path
+// @error: DUPLICATE_IMPORT
+{
+  :meta {
+    #name "include_duplicate_path"
+    #kind #BODY_INCLUDE
+  }
+
+  :defs {
+    :include [
+      "./module_raw_a.stvn_di"
+      "./module_raw_a.stvn_di"
+    ]
+  }
+  :type :Boolean
+  :body #TRUE
+}

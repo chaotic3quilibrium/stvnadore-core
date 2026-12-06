@@ -1,0 +1,12 @@
+// @spec: SPEC-10-SUM-TYPES
+// @case: Negative - Reject union overlap ambiguous
+// @error: ERR_AMBIGUOUS_SUM_INFERENCE
+{
+  :defs {
+    :LowRange { #minIncl 0 #maxExcl 100 } :Int
+    :MidRange { #minIncl 50 #maxExcl 150 } :Int
+    :OverlapUnion :Union( :LowRange :MidRange )
+  }
+  :type :OverlapUnion
+  :body 75
+}

@@ -1,10 +1,10 @@
 package org.stvnadore.core.utils;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import org.junit.jupiter.api.Test;
 import org.stvnadore.core.validation.MalformedPayloadException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StvnBinaryUtilsTest {
 
@@ -67,53 +67,7 @@ class StvnBinaryUtilsTest {
     };
     String expected =
         "00000000: 53 54 56 4e 01 02 03 04  05 06 07 08 09 0a 0b 0c  |STVN............|\n" +
-        "00000010: 0d 0e 0f 10 11 12                                 |......          |\n";
+            "00000010: 0d 0e 0f 10 11 12                                 |......          |\n";
     assertEquals(expected, StvnBinaryUtils.toHexDumpString(payload));
-  }
-
-  @Test
-  void generateFixtures() throws Exception {
-    String stvnStr = "{\n  :type :Seq( :Boolean )\n  :body [ #TRUE #FALSE #T #F ]\n}\n";
-    var ir = org.stvnadore.core.StvnCompiler.compile(stvnStr).orElseThrow();
-    var encoder = new org.stvnadore.core.binary.StvnBinaryEncoder(true, new org.stvnadore.core.binary.SchemaIdentityStrategy.UniversalDefault());
-    java.nio.ByteBuffer buf = encoder.encode(ir);
-    byte[] encoded = new byte[buf.remaining()];
-    buf.get(encoded);
-
-    // Create directories
-    java.nio.file.Files.createDirectories(java.nio.file.Paths.get("shared-fixtures/valid-syntax"));
-    java.nio.file.Files.createDirectories(java.nio.file.Paths.get("shared-fixtures/invalid-syntax"));
-
-    // Write valid files
-    java.nio.file.Files.writeString(java.nio.file.Paths.get("shared-fixtures/valid-syntax/basic_boolean.stvn"), stvnStr);
-    java.nio.file.Files.write(java.nio.file.Paths.get("shared-fixtures/valid-syntax/basic_boolean.stvn_bin"), encoded);
-
-    // Write invalid files
-    String invalidStvn = "{\n  :type :Seq( :Boolean )\n  :body [ 1 ]\n}\n";
-    java.nio.file.Files.writeString(java.nio.file.Paths.get("shared-fixtures/invalid-syntax/boolean_truthiness_int.stvn"), invalidStvn);
-
-    String jsonManifest = "{\n" +
-        "  \"expectedException\": \"org.stvnadore.core.validation.MalformedPayloadException\",\n" +
-        "  \"errorMessageSubstring\": \"Type mismatch: Expected boolean, got integer\"\n" +
-        "}\n";
-    java.nio.file.Files.writeString(java.nio.file.Paths.get("shared-fixtures/invalid-syntax/boolean_truthiness_int.json"), jsonManifest);
-
-    // Write negative binary fixtures
-    byte[] validCrcBytes = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared-fixtures/valid-syntax/crc32c_trailer_valid.stvn_bin"));
-    byte[] tamperedBytes = validCrcBytes.clone();
-    tamperedBytes[20] = (byte) (tamperedBytes[20] ^ 0x01);
-    java.nio.file.Files.write(java.nio.file.Paths.get("shared-fixtures/invalid-syntax/binary_crc32c_payload_tampered.stvn_bin"), tamperedBytes);
-
-    byte[] truncatedBytes = java.nio.ByteBuffer.allocate(6)
-        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        .putInt(org.stvnadore.core.utils.StvnBinaryUtils.MAGIC_BYTES)
-        .put((byte) 0x80)
-        .put((byte) 0x00)
-        .array();
-    java.nio.file.Files.write(java.nio.file.Paths.get("shared-fixtures/invalid-syntax/binary_crc32c_truncated.stvn_bin"), truncatedBytes);
-
-    byte[] sentinelBytes = encoded.clone();
-    sentinelBytes[4] = 0x70;
-    java.nio.file.Files.write(java.nio.file.Paths.get("shared-fixtures/invalid-syntax/binary_strategy_sentinel_0x7.stvn_bin"), sentinelBytes);
   }
 }

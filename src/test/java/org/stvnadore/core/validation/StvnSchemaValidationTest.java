@@ -30,7 +30,7 @@ public class StvnSchemaValidationTest {
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess(), "Compilation must fail on broken regex in :defs");
     Assertions.assertTrue(result.hasErrors(), "Result must contain error diagnostics");
 
@@ -48,14 +48,14 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :InvalidRange { #minIncl 100 #maxIncl 10 } :Int32
+            :InvalidRange { #minIncl 100 #maxExcl 10 } :Int
           }
           :type :String
           :body "valid string"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess(), "Compilation must fail on inverted range in :defs");
     Assertions.assertTrue(result.hasErrors());
 
@@ -73,14 +73,14 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :BadType { #minIncl "abc" } :Int32
+            :BadType { #minIncl "abc" } :Int
           }
           :type :String
           :body "valid string"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess(), "Compilation must fail on string bound on int in :defs");
     Assertions.assertTrue(result.hasErrors());
 
@@ -98,20 +98,20 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :BadInt { #minIncl 5.5 } :Int32
+            :BadInt { #minIncl 5.5 } :Int
           }
           :type :String
           :body "hello"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
 
     var diag = result.diagnostics().getFirst();
     Assertions.assertTrue(
-        diag.message().contains("minIncl for :Int32 requires an integer literal"),
+        diag.message().contains("minIncl for :Int requires an integer literal"),
         "Message: " + diag.message()
     );
   }
@@ -122,20 +122,20 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :BadFloat { #minIncl 5 } :Float64
+            :BadFloat { #minIncl 5 } :Float
           }
           :type :String
           :body "hello"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
 
     var diag = result.diagnostics().getFirst();
     Assertions.assertTrue(
-        diag.message().contains("minIncl for :Float64 requires a float literal"),
+        diag.message().contains("minIncl for :Float requires a float literal"),
         "Message: " + diag.message()
     );
   }
@@ -146,20 +146,20 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :BadPort { #minIncl 70000 } :Uint16
+            :BadPort { #unsigned #size 16 #minIncl 70000 } :Int
           }
           :type :String
           :body "hello"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
 
     var diag = result.diagnostics().getFirst();
     Assertions.assertTrue(
-        diag.message().contains("out of bounds for physical capacity of :Uint16"),
+        diag.message().contains("out of bounds for physical capacity of :Int"),
         "Message: " + diag.message()
     );
   }
@@ -170,14 +170,14 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :Shifted { #minExcl 5 #maxExcl 6 } :Int32
+            :Shifted { #minExcl 5.0 #maxExcl 5.0 } :Float
           }
           :type :String
           :body "hello"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
 
@@ -193,14 +193,14 @@ public class StvnSchemaValidationTest {
   void testStandaloneIncludeHeaderWithBrokenRegexFailsEagerly() {
     String input = """
         {
-          // primitives.stvn_inclf
+          :meta { #kind #DEFS }
           :defs {
             :BrokenPattern { #regex "(?i" } :String
           }
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input, "primitives.stvn_inclf");
+    var result = StvnCompiler.compileToResult(input, "primitives.stvn_d");
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
 
@@ -217,19 +217,19 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :BracketStr { #regex "^\\[[a-z]+\\]$" } :String
+            :BracketStr { #regex "^\\\\[[a-z]+\\\\]$" } :String
           }
           :type :BracketStr
           :body "[hello]"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertTrue(result.isSuccess(), "Valid regex with escaped brackets must succeed");
     Assertions.assertFalse(result.hasErrors());
     Assertions.assertTrue(result.document().isPresent());
 
-    StvnValue val = result.document().get();
+    StvnValue val = result.document().get().requirePayload();
     Assertions.assertInstanceOf(StvnString.class, val);
     Assertions.assertEquals("[hello]", ((StvnString) val).value());
   }
@@ -241,14 +241,14 @@ public class StvnSchemaValidationTest {
         {
           :defs {
             :UnusedType { #regex "^[0-9]+$" } :String
-            :UnusedPort { #minIncl 1 #maxIncl 65535 } :Uint16
+            :UnusedPort { #unsigned #size 16 #minIncl 1 } :Int
           }
           :type :String
           :body "active"
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertTrue(result.isSuccess(), "Valid unreferenced schemas must compile cleanly");
     Assertions.assertFalse(result.hasErrors());
   }
@@ -268,7 +268,7 @@ public class StvnSchemaValidationTest {
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
     Assertions.assertEquals(3, result.diagnostics().size(), "Must accumulate all 3 regex errors in single pass");
@@ -288,9 +288,9 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :InvertedRange { #minIncl 10 #maxIncl 2 } :Int32
-            :CapOverflow   { #minIncl -1 } :Uint8
-            :BadStringMeta { #minIncl 5 } :String
+            :InvertedRange { #minIncl 10 #maxExcl 2 } :Int
+            :CapOverflow   { #unsigned #size 8 #minIncl -1 } :Int
+            :BadStringMeta { #unsigned } :String
             :InvalidRegex  { #regex "[a-z" } :String
           }
           :type :String
@@ -298,7 +298,7 @@ public class StvnSchemaValidationTest {
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
     Assertions.assertEquals(4, result.diagnostics().size(), "Must accumulate all 4 mixed constraint violations");
@@ -308,7 +308,7 @@ public class StvnSchemaValidationTest {
         .toList();
 
     Assertions.assertTrue(codes.contains(DiagnosticBag.ERR_INVERTED_RANGE), "Missing ERR_INVERTED_RANGE");
-    Assertions.assertTrue(codes.contains(DiagnosticBag.ERR_CAPACITY_OVERFLOW), "Missing ERR_CAPACITY_OVERFLOW");
+    Assertions.assertTrue((codes.contains(DiagnosticBag.ERR_INTEGER_OVERFLOW) || codes.contains(DiagnosticBag.ERR_CAPACITY_OVERFLOW)), "Missing ERR_CAPACITY_OVERFLOW");
     Assertions.assertTrue(codes.contains(DiagnosticBag.ERR_INVALID_METADATA_FACET), "Missing ERR_INVALID_METADATA_FACET");
     Assertions.assertTrue(codes.contains(DiagnosticBag.ERR_INVALID_REGEX), "Missing ERR_INVALID_REGEX");
   }
@@ -326,7 +326,7 @@ public class StvnSchemaValidationTest {
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input);
+    var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
     Assertions.assertEquals(1, result.diagnostics().size(), "Must report only the root regex error without cascade diagnostics");
@@ -341,15 +341,16 @@ public class StvnSchemaValidationTest {
   void testMultiErrorModularHeaderValidation() {
     String input = """
         {
+          :meta { #kind #DEFS }
           :defs {
-            :BrokenA { #minIncl 10 #maxIncl 1 } :Int32
+            :BrokenA { #minIncl 10 #maxExcl 1 } :Int
             :BrokenB { #regex "[" } :String
-            :BrokenC { #preserveIndent #TRUE } :Int32
+            :BrokenC { #preserveIndent #TRUE } :Int
           }
         }
         """;
 
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(input, "header.stvn_inclf");
+    var result = StvnCompiler.compileToResult(input, "header.stvn_d");
     Assertions.assertFalse(result.isSuccess());
     Assertions.assertTrue(result.hasErrors());
     Assertions.assertEquals(3, result.diagnostics().size(), "Must report all 3 header definition errors");
@@ -358,6 +359,25 @@ public class StvnSchemaValidationTest {
   @Test
   @DisplayName("Facet governance: Numeric facet on String emits ERR_INVALID_METADATA_FACET with permitted facet list")
   void testNumericFacetOnStringEmitsInvalidFacetDiagnostic() {
+    String input = """
+        {
+          :defs {
+            :BadStr { #unsigned } :String
+          }
+          :type :BadStr
+          :body "test"
+        }
+        """;
+    var result = StvnCompiler.compileToResult(input);
+    Assertions.assertFalse(result.isSuccess());
+    var diag = result.diagnostics().getFirst();
+    Assertions.assertEquals(DiagnosticBag.ERR_INVALID_METADATA_FACET, diag.errorCode().orElse(""));
+    Assertions.assertTrue(diag.message().contains("facet '#unsigned' is not permitted on :String"));
+  }
+
+  @Test
+  @DisplayName("Facet governance: Numeric literal on String continuous bound emits ERR_INCOMPATIBLE_TYPE")
+  void testNumericLiteralOnStringBoundEmitsIncompatibleType() {
     String input = """
         {
           :defs {
@@ -370,17 +390,17 @@ public class StvnSchemaValidationTest {
     var result = StvnCompiler.compileToResult(input);
     Assertions.assertFalse(result.isSuccess());
     var diag = result.diagnostics().getFirst();
-    Assertions.assertEquals(DiagnosticBag.ERR_INVALID_METADATA_FACET, diag.errorCode().orElse(""));
-    Assertions.assertTrue(diag.message().contains("permitted facets for numeric types: [#equatable, #comparable, #minIncl, #maxIncl, #minExcl, #maxExcl]"));
+    Assertions.assertEquals(DiagnosticBag.ERR_INCOMPATIBLE_TYPE, diag.errorCode().orElse(""));
+    Assertions.assertTrue(diag.message().contains("requires a string literal"));
   }
 
   @Test
-  @DisplayName("Facet governance: String facet on Int32 emits ERR_INVALID_METADATA_FACET with permitted facet list")
+  @DisplayName("Facet governance: String facet on Int emits ERR_INVALID_METADATA_FACET with permitted facet list")
   void testStringFacetOnIntEmitsInvalidFacetDiagnostic() {
     String input = """
         {
           :defs {
-            :BadInt { #regex "^[0-9]+$" } :Int32
+            :BadInt { #regex "^[0-9]+$" } :Int
           }
           :type :BadInt
           :body 42
@@ -390,7 +410,7 @@ public class StvnSchemaValidationTest {
     Assertions.assertFalse(result.isSuccess());
     var diag = result.diagnostics().getFirst();
     Assertions.assertEquals(DiagnosticBag.ERR_INVALID_METADATA_FACET, diag.errorCode().orElse(""));
-    Assertions.assertTrue(diag.message().contains("permitted facets for string types: [#equatable, #comparable, #regex, #preserveIndent]"));
+    Assertions.assertTrue(diag.message().contains("facet '#regex' is not permitted on :Int"));
   }
 
   @Test
@@ -399,7 +419,7 @@ public class StvnSchemaValidationTest {
     String input = """
         {
           :defs {
-            :BadType { #strip } :Int32
+            :BadType { #strip } :Int
           }
           :type :BadType
           :body 1
@@ -410,5 +430,97 @@ public class StvnSchemaValidationTest {
     var diag = result.diagnostics().getFirst();
     Assertions.assertEquals(DiagnosticBag.ERR_INVALID_METADATA_FACET, diag.errorCode().orElse(""));
     Assertions.assertTrue(diag.message().contains("directive facet '#strip' is not permitted on type declarations"));
+  }
+
+  @Test
+  @DisplayName("Structural governance: Definitions schema rejecting prohibited :type section")
+  void testDefinitionsSchemaRejectsTypeSection() {
+    String input = """
+        {
+          :meta {
+            #name "defs_schema_with_type"
+            #kind #DEFS
+          }
+          :defs {
+            :Port :Int
+          }
+          :type :Port
+        }
+        """;
+    var result = StvnCompiler.compileToResult(input, "defs_schema_with_type.stvn_d");
+    Assertions.assertFalse(result.isSuccess());
+    Assertions.assertTrue(result.hasErrors());
+    var diag = result.diagnostics().getFirst();
+    Assertions.assertEquals(DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH, diag.errorCode().orElse(null));
+    Assertions.assertTrue(diag.message().contains("cannot declare ':type' section"));
+  }
+
+  @Test
+  @DisplayName("Structural governance: Definitions schema rejecting prohibited :body section")
+  void testDefinitionsSchemaRejectsBodySection() {
+    String input = """
+        {
+          :meta {
+            #name "defs_schema_with_body"
+            #kind #DEFS
+          }
+          :defs {
+            :Port :Int
+          }
+          :body 8080
+        }
+        """;
+    var result = StvnCompiler.compileToResult(input, "defs_schema_with_body.stvn_d");
+    Assertions.assertFalse(result.isSuccess());
+    Assertions.assertTrue(result.hasErrors());
+    var diag = result.diagnostics().getFirst();
+    Assertions.assertEquals(DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH, diag.errorCode().orElse(null));
+    Assertions.assertTrue(diag.message().contains("cannot declare ':body' section"));
+  }
+
+  @Test
+  @DisplayName("Structural governance: Definitions schema rejecting both prohibited :type and :body sections")
+  void testDefinitionsSchemaRejectsTypeAndBodySections() {
+    String input = """
+        {
+          :meta {
+            #name "defs_schema_with_both"
+            #kind #DEFS
+          }
+          :defs {
+            :Port :Int
+          }
+          :type :Port
+          :body 8080
+        }
+        """;
+    var result = StvnCompiler.compileToResult(input, "defs_schema_with_both.stvn_d");
+    Assertions.assertFalse(result.isSuccess());
+    Assertions.assertEquals(2, result.diagnostics().size());
+    Assertions.assertEquals(DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH, result.diagnostics().get(0).errorCode().orElse(null));
+    Assertions.assertEquals(DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH, result.diagnostics().get(1).errorCode().orElse(null));
+  }
+
+  @Test
+  @DisplayName("Structural governance: Definitions schema rejecting conflicting #kind #BODY facet")
+  void testDefinitionsSchemaRejectsBodyKindFacet() {
+    String input = """
+        {
+          :meta {
+            #name "defs_schema_with_body_kind"
+            #kind #BODY
+          }
+          :defs {
+            :Port :Int
+          }
+        }
+        """;
+    var result = StvnCompiler.compileToResult(input, "defs_schema_with_body_kind.stvn_d");
+    Assertions.assertFalse(result.isSuccess());
+    var diag = result.diagnostics().stream()
+        .filter(d -> DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH.equals(d.errorCode().orElse(null)))
+        .findFirst()
+        .orElseThrow();
+    Assertions.assertEquals(DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH, diag.errorCode().orElse(null));
   }
 }

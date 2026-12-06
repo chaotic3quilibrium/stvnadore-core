@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "fenced_string_tsv_table"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":TsvReport" ( "{#preserveIndent #T}:String" ":TsvReport" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#preserveIndent #T}:String" ":TsvReport" ( #TRUE #TRUE ) ) ]
+    }
+    #5 "id\tname\tstatus\n101\talpha\tACTIVE\n102\tbeta\tPENDING\n"
+  )
+}

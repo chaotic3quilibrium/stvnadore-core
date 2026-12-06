@@ -1,0 +1,21 @@
+{
+  :meta {
+    #name "union_implicit_disjoint"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":DisjointUnion" ( ":Union(:Int :String)" ":DisjointUnion" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Union(:Int :String)" ":DisjointUnion" ( #TRUE #TRUE ) ) ]
+    }
+    #13 ( 1
+      #2 ( 42 32 #FALSE )
+    )
+  )
+}

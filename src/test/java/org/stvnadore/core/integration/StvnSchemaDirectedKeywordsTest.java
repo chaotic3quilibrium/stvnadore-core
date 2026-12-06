@@ -8,9 +8,10 @@ import org.stvnadore.core.StvnCompiler;
 import org.stvnadore.core.binary.SchemaIdentityStrategy;
 import org.stvnadore.core.binary.StvnBinaryDecoder;
 import org.stvnadore.core.binary.StvnBinaryEncoder;
+import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.ir.StvnValue.*;
-import org.stvnadore.core.validation.MalformedPayloadException;
 
+import java.math.BigInteger;
 import java.util.Optional;
 
 /**
@@ -36,7 +37,7 @@ public class StvnSchemaDirectedKeywordsTest {
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnTuple.class, ir);
@@ -48,8 +49,8 @@ public class StvnSchemaDirectedKeywordsTest {
       var elem = tuple.elements().get(i);
       Assertions.assertInstanceOf(StvnEnum.class, elem);
       var enumVal = (StvnEnum) elem;
-      Assertions.assertEquals(expectedKeywords[i], enumVal.keyword());
-      Assertions.assertEquals(i, enumVal.sequentialIndex());
+      Assertions.assertEquals(expectedKeywords[i], enumVal.variantTag());
+      Assertions.assertEquals(BigInteger.valueOf(i), enumVal.rootOrdinal());
     }
 
     assertBinaryRoundTrip(ir);
@@ -61,26 +62,26 @@ public class StvnSchemaDirectedKeywordsTest {
     String payload = """
         {
           :defs {
-            #Some :Uint7 10
-            #Left :Uint7 20
+            #Some :Int 10
+            #Left :Int 20
           }
-          :type :Tuple( :Uint7 :Uint7 )
+          :type :Tuple( :Int :Int )
           :body ( #Some #Left )
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnTuple.class, ir);
     var tuple = (StvnTuple) ir;
 
     Assertions.assertEquals(2, tuple.elements().size());
-    Assertions.assertInstanceOf(StvnInteger.class, tuple.elements().get(0));
-    Assertions.assertInstanceOf(StvnInteger.class, tuple.elements().get(1));
+    Assertions.assertInstanceOf(StvnInt.class, tuple.elements().get(0));
+    Assertions.assertInstanceOf(StvnInt.class, tuple.elements().get(1));
 
-    Assertions.assertEquals(10L, ((StvnInteger) tuple.elements().get(0)).value().longValue());
-    Assertions.assertEquals(20L, ((StvnInteger) tuple.elements().get(1)).value().longValue());
+    Assertions.assertEquals(10L, ((StvnInt) tuple.elements().get(0)).value().longValue());
+    Assertions.assertEquals(20L, ((StvnInt) tuple.elements().get(1)).value().longValue());
 
     assertBinaryRoundTrip(ir);
   }
@@ -92,14 +93,14 @@ public class StvnSchemaDirectedKeywordsTest {
         {
           :defs {
             :Mode :Enum [ #Left #Right ]
-            #Left :Uint7 99
+            #Left :Int 99
           }
-          :type :Tuple( :Mode :Uint7 )
+          :type :Tuple( :Mode :Int )
           :body ( #Left #Left )
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnTuple.class, ir);
@@ -110,12 +111,12 @@ public class StvnSchemaDirectedKeywordsTest {
     // Element 0: Dimension 1 (Target :Mode -> StvnEnum)
     Assertions.assertInstanceOf(StvnEnum.class, tuple.elements().get(0));
     var enumVal = (StvnEnum) tuple.elements().get(0);
-    Assertions.assertEquals("#Left", enumVal.keyword());
-    Assertions.assertEquals(0, enumVal.sequentialIndex());
+    Assertions.assertEquals("#Left", enumVal.variantTag());
+    Assertions.assertEquals(BigInteger.ZERO, enumVal.rootOrdinal());
 
-    // Element 1: Dimension 2 (Target :Uint7 -> StvnInteger constant substitution)
-    Assertions.assertInstanceOf(StvnInteger.class, tuple.elements().get(1));
-    var intVal = (StvnInteger) tuple.elements().get(1);
+    // Element 1: Dimension 2 (Target :Int -> StvnInt constant substitution)
+    Assertions.assertInstanceOf(StvnInt.class, tuple.elements().get(1));
+    var intVal = (StvnInt) tuple.elements().get(1);
     Assertions.assertEquals(99L, intVal.value().longValue());
 
     assertBinaryRoundTrip(ir);
@@ -127,14 +128,14 @@ public class StvnSchemaDirectedKeywordsTest {
     String payload = """
         {
           :defs {
-            #None :Uint7 0
+            #None :Int 0
           }
-          :type :Option( :Uint7 )
+          :type :Option( :Int )
           :body #None
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnOption.class, ir);
@@ -150,21 +151,21 @@ public class StvnSchemaDirectedKeywordsTest {
     String payload = """
         {
           :defs {
-            #None :Uint7 0
+            #None :Int 0
           }
-          :type :Option( :Uint7 )
+          :type :Option( :Int )
           :body #Some #None
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnOption.class, ir);
     var opt = (StvnOption) ir;
     Assertions.assertTrue(opt.value().isPresent(), "Expected Some variant of Option");
-    Assertions.assertInstanceOf(StvnInteger.class, opt.value().get());
-    Assertions.assertEquals(0L, ((StvnInteger) opt.value().get()).value().longValue());
+    Assertions.assertInstanceOf(StvnInt.class, opt.value().get());
+    Assertions.assertEquals(0L, ((StvnInt) opt.value().get()).value().longValue());
 
     assertBinaryRoundTrip(ir);
   }
@@ -175,21 +176,21 @@ public class StvnSchemaDirectedKeywordsTest {
     String payload = """
         {
           :defs {
-            #VAL :Uint7 5
+            #VAL :Int 5
           }
-          :type :Option( :Uint7 )
+          :type :Option( :Int )
           :body #VAL
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnOption.class, ir);
     var opt = (StvnOption) ir;
     Assertions.assertTrue(opt.value().isPresent(), "Expected Implied Some on Constant");
-    Assertions.assertInstanceOf(StvnInteger.class, opt.value().get());
-    Assertions.assertEquals(5L, ((StvnInteger) opt.value().get()).value().longValue());
+    Assertions.assertInstanceOf(StvnInt.class, opt.value().get());
+    Assertions.assertEquals(5L, ((StvnInt) opt.value().get()).value().longValue());
 
     assertBinaryRoundTrip(ir);
   }
@@ -200,21 +201,21 @@ public class StvnSchemaDirectedKeywordsTest {
     String payload = """
         {
           :defs {
-            #ERR :Uint16 404
+            #ERR :Int 404
           }
-          :type :Either( :Uint16 :String )
+          :type :Either( :Int :String )
           :body #Left #ERR
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnEither.class, ir);
     var either = (StvnEither) ir;
-    Assertions.assertFalse(either.isRight(), "Expected Left branch of Either");
-    Assertions.assertInstanceOf(StvnInteger.class, either.value());
-    Assertions.assertEquals(404L, ((StvnInteger) either.value()).value().longValue());
+    Assertions.assertEquals(EitherBranch.LEFT, either.branch(), "Expected Left branch of Either");
+    Assertions.assertInstanceOf(StvnInt.class, either.value());
+    Assertions.assertEquals(404L, ((StvnInt) either.value()).value().longValue());
 
     assertBinaryRoundTrip(ir);
   }
@@ -226,9 +227,9 @@ public class StvnSchemaDirectedKeywordsTest {
     String payloadUntagged = """
         {
           :defs {
-            #ERR :Uint16 404
+            #ERR :Int 404
           }
-          :type :Either( :Uint16 :String )
+          :type :Either( :Int :String )
           :body #ERR
         }
         """;
@@ -245,21 +246,21 @@ public class StvnSchemaDirectedKeywordsTest {
     String payloadExplicit = """
         {
           :defs {
-            #ERR :Uint16 404
+            #ERR :Int 404
           }
-          :type :Either( :Uint16 :String )
+          :type :Either( :Int :String )
           :body #Left #ERR
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payloadExplicit);
+    var irOpt = StvnCompiler.compilePayload(payloadExplicit);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnEither.class, ir);
     var either = (StvnEither) ir;
-    Assertions.assertFalse(either.isRight(), "Expected Left branch of Either for #Left #ERR");
-    Assertions.assertInstanceOf(StvnInteger.class, either.value());
-    Assertions.assertEquals(404L, ((StvnInteger) either.value()).value().longValue());
+    Assertions.assertEquals(EitherBranch.LEFT, either.branch(), "Expected Left branch of Either for #Left #ERR");
+    Assertions.assertInstanceOf(StvnInt.class, either.value());
+    Assertions.assertEquals(404L, ((StvnInt) either.value()).value().longValue());
 
     assertBinaryRoundTrip(ir);
   }
@@ -272,17 +273,17 @@ public class StvnSchemaDirectedKeywordsTest {
           :defs {
             #MSG :String "OK"
           }
-          :type :Either( :Uint7 :String )
+          :type :Either( :Int :String )
           :body #MSG
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnEither.class, ir);
     var either = (StvnEither) ir;
-    Assertions.assertTrue(either.isRight(), "Expected Right branch of Either");
+    Assertions.assertEquals(EitherBranch.RIGHT, either.branch(), "Expected Right branch of Either");
     Assertions.assertInstanceOf(StvnString.class, either.value());
     Assertions.assertEquals("OK", ((StvnString) either.value()).value());
 
@@ -297,17 +298,17 @@ public class StvnSchemaDirectedKeywordsTest {
           :defs {
             #FLAG :Boolean #TRUE
           }
-          :type :Union( :Int32 :String :Boolean )
+          :type :Union( :Int :String :Boolean )
           :body #FLAG
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnUnion.class, ir);
     var union = (StvnUnion) ir;
-    Assertions.assertEquals(2, union.tagIndex(), "Expected branch index 2 (:Boolean)");
+    Assertions.assertEquals(BigInteger.valueOf(3), union.oneBasedBranchIndex(), "Expected 1-based branch index 3 (:Boolean)");
     Assertions.assertInstanceOf(StvnBoolean.class, union.value());
     Assertions.assertTrue(((StvnBoolean) union.value()).value());
 
@@ -320,21 +321,21 @@ public class StvnSchemaDirectedKeywordsTest {
     String payload = """
         {
           :defs {
-            #Some  :Uint5 1
-            #None  :Uint5 2
-            #Left  :Uint5 3
-            #Right :Uint5 4
-            #TRUE  :Uint5 5
-            #FALSE :Uint5 6
-            #True  :Uint5 7
-            #False :Uint5 8
+            #Some  :Int 1
+            #None  :Int 2
+            #Left  :Int 3
+            #Right :Int 4
+            #TRUE  :Int 5
+            #FALSE :Int 6
+            #True  :Int 7
+            #False :Int 8
           }
-          :type :Tuple( :Uint5 :Uint5 :Uint5 :Uint5 :Uint5 :Uint5 :Uint5 :Uint5 )
+          :type :Tuple( :Int :Int :Int :Int :Int :Int :Int :Int )
           :body ( #Some #None #Left #Right #TRUE #FALSE #True #False )
         }
         """;
 
-    var irOpt = StvnCompiler.compile(payload);
+    var irOpt = StvnCompiler.compilePayload(payload);
     Assertions.assertTrue(irOpt.isPresent());
     var ir = irOpt.get();
     Assertions.assertInstanceOf(StvnTuple.class, ir);
@@ -343,18 +344,18 @@ public class StvnSchemaDirectedKeywordsTest {
     Assertions.assertEquals(8, tuple.elements().size());
     for (int i = 0; i < 8; i++) {
       var elem = tuple.elements().get(i);
-      Assertions.assertInstanceOf(StvnInteger.class, elem);
-      Assertions.assertEquals((long) (i + 1), ((StvnInteger) elem).value().longValue());
+      Assertions.assertInstanceOf(StvnInt.class, elem);
+      Assertions.assertEquals((long) (i + 1), ((StvnInt) elem).value().longValue());
     }
 
     assertBinaryRoundTrip(ir);
   }
 
-  private void assertBinaryRoundTrip(org.stvnadore.core.ir.StvnValue ir) {
+  private void assertBinaryRoundTrip(StvnValue ir) {
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
     var encoded = encoder.encode(ir);
     var rootPointer = StvnBinaryDecoder.openStrict(encoded, new SchemaIdentityStrategy.UniversalDefault());
-    var decodedIr = StvnBinaryDecoder.unpack(rootPointer, Optional.of(ir.schema()));
+    var decodedIr = StvnBinaryDecoder.unpackIr(rootPointer, Optional.of(ir.schema()));
     Assertions.assertEquals(ir, decodedIr);
   }
 }

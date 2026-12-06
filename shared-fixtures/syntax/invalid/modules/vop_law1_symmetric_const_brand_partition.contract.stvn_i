@@ -1,0 +1,30 @@
+{
+  :meta {
+    #name "vop_law1_symmetric_const_brand_partition"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 26 32 827 838 "Incompatible nominal type (:BadSafeTimeout): constant '#PORT_CONST' of nominal type ':Port' is not in the nominal lineage of ancestor ':TimeoutMs' for facet '#minIncl'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 22 50 636 643 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 23 36 679 690 "Incompatible nominal type: constant '#STARTUP_KA' of nominal type ':StartupSolenoidKa' cannot be assigned to target nominal type ':Int'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 24 47 737 747 "Incompatible nominal type: constant '#PARENT_KA' of nominal type ':CoilKa' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 25 36 783 795 "Incompatible nominal type: constant '#FLAT_TOP_KA' of nominal type ':FlatTopSolenoidKa' cannot be assigned to target nominal type ':CoilKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 44 5 1308 1315 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 45 7 1322 1329 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 46 7 1338 1345 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 47 7 1354 1361 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 48 9 1372 1379 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 48 17 1380 1387 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 49 11 1402 1409 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 50 12 1421 1428 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 51 8 1436 1443 "Incompatible nominal type: unbranded constant '#RAW_KA' of type ':Int' cannot be assigned to target nominal type ':FlatTopSolenoidKa'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 52 5 1448 1459 "Incompatible nominal type: constant '#STARTUP_KA' of nominal type ':StartupSolenoidKa' cannot be assigned to target nominal type ':Int'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 53 5 1464 1472 "Incompatible nominal type: unbranded constant '#RAW_INT' of type ':Int' cannot be assigned to target nominal type ':Port'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 54 5 1477 1485 "Incompatible nominal type: unbranded constant '#RAW_INT' of type ':Int' cannot be assigned to target nominal type ':Port'" )
+  ]
+}

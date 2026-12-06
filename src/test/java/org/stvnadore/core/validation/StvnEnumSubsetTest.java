@@ -2,14 +2,15 @@ package org.stvnadore.core.validation;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.stvnadore.core.StvnCompilationResult;
 import org.stvnadore.core.StvnCompiler;
 import org.stvnadore.core.binary.SchemaIdentityStrategy;
 import org.stvnadore.core.binary.StvnBinaryDecoder;
 import org.stvnadore.core.binary.StvnBinaryEncoder;
 import org.stvnadore.core.binary.StvnSchemaHasher;
+import org.stvnadore.core.ir.StvnSchema.EnumSubsetSchema;
 import org.stvnadore.core.ir.StvnValue;
 
+import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Optional;
@@ -31,22 +32,21 @@ public class StvnEnumSubsetTest {
           :body #Active
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertTrue(result.isSuccess(), "Compilation failed: " + result.diagnostics());
-    var ir = result.orElseThrow();
+    var ir = result.orElseThrow().requirePayload();
     assertInstanceOf(StvnValue.StvnEnum.class, ir);
     var e = (StvnValue.StvnEnum) ir;
-    assertEquals("#Active", e.keyword());
-    assertEquals(1, e.sequentialIndex()); // Root ordinal index preserved!
-    assertEquals(4, e.variantCount());    // Root variant count preserved!
-    assertTrue(ir.schema().enumSubset().isPresent());
-    var subset = ir.schema().enumSubset().get();
-    assertEquals(":ActiveStatus", subset.name());
-    assertEquals(":Status", subset.parentType());
-    assertEquals(":Status", subset.rootEnum());
-    assertEquals(List.of("#Active", "#Suspended"), subset.allowedVariants());
-    assertEquals(List.of("#Pending", "#Active", "#Suspended", "#Deleted"), subset.rootVariants());
-    assertTrue(subset.isInclusive());
+    assertEquals("#Active", e.variantTag());
+    assertEquals(BigInteger.ONE, e.rootOrdinal()); // Root ordinal index preserved!
+    var subset = assertInstanceOf(EnumSubsetSchema.class, ir.schema());
+    assertEquals(4, subset.rootEnum().rootVariants().size()); // Root variant count preserved!
+    assertEquals(":ActiveStatus", subset.aliasName().orElseThrow());
+    assertEquals(":Status", subset.parentEnum().aliasName().orElseThrow());
+    assertEquals(":Status", subset.rootEnum().aliasName().orElseThrow());
+    assertEquals(List.of("#Active", "#Suspended"), subset.activeVariants());
+    assertEquals(List.of("#Pending", "#Active", "#Suspended", "#Deleted"), subset.rootEnum().rootVariants());
+    assertTrue(subset.inclusiveFilter());
   }
 
   @Test
@@ -62,13 +62,13 @@ public class StvnEnumSubsetTest {
           :body #Pending
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertTrue(result.isSuccess(), "Compilation failed: " + result.diagnostics());
-    var ir = result.orElseThrow();
-    var subset = ir.schema().enumSubset().orElseThrow();
-    assertEquals(List.of("#Pending", "#Active", "#Suspended"), subset.allowedVariants());
-    assertEquals(List.of("#Pending", "#Active", "#Suspended", "#Deleted"), subset.rootVariants());
-    assertFalse(subset.isInclusive());
+    var ir = result.orElseThrow().requirePayload();
+    var subset = assertInstanceOf(EnumSubsetSchema.class, ir.schema());
+    assertEquals(List.of("#Pending", "#Active", "#Suspended"), subset.activeVariants());
+    assertEquals(List.of("#Pending", "#Active", "#Suspended", "#Deleted"), subset.rootEnum().rootVariants());
+    assertFalse(subset.inclusiveFilter());
   }
 
   @Test
@@ -85,15 +85,15 @@ public class StvnEnumSubsetTest {
           :body #Active
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertTrue(result.isSuccess(), "Compilation failed: " + result.diagnostics());
-    var ir = result.orElseThrow();
-    var subset = ir.schema().enumSubset().orElseThrow();
-    assertEquals(":ImmediateStatus", subset.name());
-    assertEquals(":WorkingStatus", subset.parentType());
-    assertEquals(":Status", subset.rootEnum());
-    assertEquals(List.of("#Pending", "#Active"), subset.allowedVariants());
-    assertEquals(List.of("#Pending", "#Active", "#Suspended", "#Deleted"), subset.rootVariants());
+    var ir = result.orElseThrow().requirePayload();
+    var subset = assertInstanceOf(EnumSubsetSchema.class, ir.schema());
+    assertEquals(":ImmediateStatus", subset.aliasName().orElseThrow());
+    assertEquals(":WorkingStatus", subset.parentEnum().aliasName().orElseThrow());
+    assertEquals(":Status", subset.rootEnum().aliasName().orElseThrow());
+    assertEquals(List.of("#Pending", "#Active"), subset.activeVariants());
+    assertEquals(List.of("#Pending", "#Active", "#Suspended", "#Deleted"), subset.rootEnum().rootVariants());
   }
 
   @Test
@@ -109,7 +109,7 @@ public class StvnEnumSubsetTest {
           :body #Deleted
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
     assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("not permitted in enum subset")));
   }
@@ -127,7 +127,7 @@ public class StvnEnumSubsetTest {
           :body #Active
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
     assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("mutually exclusive")));
   }
@@ -145,7 +145,7 @@ public class StvnEnumSubsetTest {
           :body #Active
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
     assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("cannot be empty")));
   }
@@ -163,7 +163,7 @@ public class StvnEnumSubsetTest {
           :body #Active
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
     assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("Complete exclusion violation")));
   }
@@ -182,7 +182,7 @@ public class StvnEnumSubsetTest {
           :body #Deleted
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
     assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("Monotonic narrowing violation")));
   }
@@ -200,9 +200,19 @@ public class StvnEnumSubsetTest {
           :body #Active
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
-    assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("Root ordering violation")));
+    var diagOpt = result.diagnostics().stream()
+        .filter(d -> DiagnosticBag.ERR_ENUM_SUBSET_ORDER_VIOLATION.equals(d.errorCode().orElse(null)))
+        .findFirst();
+    assertTrue(diagOpt.isPresent(), "Expected ERR_ENUM_SUBSET_ORDER_VIOLATION diagnostic");
+    var diag = diagOpt.get();
+    assertTrue(diag.message().contains("Root ordering violation"));
+    int filterIndex = stvn.indexOf("#filterIncl");
+    int pendingStart = stvn.indexOf("#Pending", filterIndex);
+    int pendingEnd = pendingStart + "#Pending".length();
+    assertEquals(pendingStart, diag.startOffset(), "startOffset must pin strictly to #Pending");
+    assertEquals(pendingEnd, diag.endOffset(), "endOffset must pin strictly to #Pending");
   }
 
   @Test
@@ -217,7 +227,7 @@ public class StvnEnumSubsetTest {
           :body #A
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
     assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("cannot be applied to inline enum constructors")));
   }
@@ -228,21 +238,21 @@ public class StvnEnumSubsetTest {
     String stvn = """
         {
           :defs {
-            :Illegal { #filterIncl [ #A ] } :Int32
+            :Illegal { #filterIncl [ #A ] } :Int
           }
           :type :Illegal
           :body 42
         }
         """;
-    StvnCompilationResult<StvnValue> result = StvnCompiler.compileToResult(stvn);
+    var result = StvnCompiler.compileToResult(stvn);
     assertFalse(result.isSuccess());
-    assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("filter facets are not allowed on :Int32")));
+    assertTrue(result.diagnostics().stream().anyMatch(d -> d.message().contains("filter facets are not allowed on :Int")));
   }
 
   @Test
   @DisplayName("TC-SUBSET-12: Zero-trust binary decoding rejects ordinal outside subset boundary")
   void testBinaryDecodeRejectsInvalidOrdinal() {
-    var validIr = StvnCompiler.compile("""
+    var validIr = StvnCompiler.compilePayload("""
         {
           :defs {
             :Status :Enum [ #Pending #Active #Suspended #Deleted ]
@@ -256,7 +266,7 @@ public class StvnEnumSubsetTest {
     var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
     ByteBuffer buf = encoder.encode(validIr); // Contains byte 0x03 for #Deleted
 
-    var workingSchema = StvnCompiler.compile("""
+    var workingSchema = StvnCompiler.compilePayload("""
         {
           :defs {
             :Status :Enum [ #Pending #Active #Suspended #Deleted ]
@@ -276,7 +286,7 @@ public class StvnEnumSubsetTest {
   @Test
   @DisplayName("TC-SUBSET-13: Schema Hasher distinguishes subsets and prevents CAS collisions")
   void testSchemaHasherDifferentiatesSubsets() {
-    var schemaA = StvnCompiler.compile("""
+    var schemaA = StvnCompiler.compilePayload("""
         {
           :defs {
             :Status :Enum [ #Pending #Active #Suspended ]
@@ -286,7 +296,7 @@ public class StvnEnumSubsetTest {
         }
         """).orElseThrow().schema();
 
-    var schemaB = StvnCompiler.compile("""
+    var schemaB = StvnCompiler.compilePayload("""
         {
           :defs {
             :Status :Enum [ #Pending #Active #Suspended ]
@@ -300,5 +310,40 @@ public class StvnEnumSubsetTest {
     byte[] hashB = StvnSchemaHasher.computeSha256(schemaB);
 
     assertNotEquals(ByteBuffer.wrap(hashA), ByteBuffer.wrap(hashB));
+  }
+
+  @Test
+  @DisplayName("TC-ENUM-04: Out-of-order variant in enum subset pins coordinates strictly to offending variant token")
+  void testOutOfOrderVariantTokenCoordinatePinning() {
+    String stvn = """
+        {
+          :defs {
+            :TerminalStatus :Enum [ #REJECTED #FILLED #CANCELLED ]
+            :FilterSubset { #filterIncl [ #FILLED #REJECTED ] } :TerminalStatus
+          }
+          :type :FilterSubset
+          :body #FILLED
+        }
+        """;
+    var result = StvnCompiler.compileToResult(stvn);
+    assertFalse(result.isSuccess());
+    var diagOpt = result.diagnostics().stream()
+        .filter(d -> DiagnosticBag.ERR_ENUM_SUBSET_ORDER_VIOLATION.equals(d.errorCode().orElse(null)))
+        .findFirst();
+    assertTrue(diagOpt.isPresent(), "Expected ERR_ENUM_SUBSET_ORDER_VIOLATION diagnostic");
+    var diag = diagOpt.get();
+    assertTrue(diag.message().contains("Root ordering violation"));
+    assertTrue(diag.message().contains("#REJECTED"));
+
+    int filterInclIndex = stvn.indexOf("#filterIncl");
+    int rejectedStart = stvn.indexOf("#REJECTED", filterInclIndex);
+    int rejectedEnd = rejectedStart + "#REJECTED".length();
+
+    assertEquals(rejectedStart, diag.startOffset(), "startOffset must pin strictly to #REJECTED");
+    assertEquals(rejectedEnd, diag.endOffset(), "endOffset must pin strictly to #REJECTED");
+    assertEquals(4, diag.line(), "Line must pin strictly to line 4 of offending variant token");
+    int lineStart = stvn.lastIndexOf('\n', rejectedStart) + 1;
+    int expectedCol = rejectedStart - lineStart;
+    assertEquals(expectedCol, diag.column(), "column must pin strictly to column of #REJECTED");
   }
 }

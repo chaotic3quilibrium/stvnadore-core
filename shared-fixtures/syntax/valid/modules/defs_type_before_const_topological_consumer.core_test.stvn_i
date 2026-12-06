@@ -1,0 +1,13 @@
+{
+  :meta {
+    #name "defs_type_before_const_topological_consumer"
+    #domain "core_test"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "defs_type_before_const_topological_provider.core_test.stvn_d" ]
+    :use [ :interferometry/delay { #strip } ]
+  }
+  :type :Tuple( :CorrelatorNote :RelayWindowTuple )
+  :body ( #CALIB_NOTE #DEFAULT_WINDOW )
+}

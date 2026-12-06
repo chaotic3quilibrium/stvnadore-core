@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "redundant_primitive_sizing_int"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":BadInt" ( ":Int" ":BadInt" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Int" ":BadInt" ( #TRUE #TRUE ) ) ]
+    }
+    #2 ( 42 32 #FALSE )
+  )
+}

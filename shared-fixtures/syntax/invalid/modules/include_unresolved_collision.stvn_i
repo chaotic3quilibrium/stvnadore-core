@@ -1,0 +1,18 @@
+// @spec: SPEC-09-MODULES-INCLUDES
+// @case: Negative - Reject include unresolved collision
+// @error: NAMESPACE_COLLISION
+{
+  :meta {
+    #name "include_unresolved_collision"
+    #kind #BODY_INCLUDE
+  }
+
+  :defs {
+    :include [
+      "./module_raw_a.stvn_di"
+      "./module_raw_b.stvn_di"
+    ]
+  }
+  :type :Boolean
+  :body #TRUE
+}

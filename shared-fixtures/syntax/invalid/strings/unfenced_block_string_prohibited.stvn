@@ -1,0 +1,9 @@
+// @spec: SPEC-06-STRING-CARD
+// @case: Negative - Reject unfenced block string under pure 2-tier string architecture
+// @error: FENCE_DELIMITER_MISMATCH
+{
+  :type :String
+  :body """
+    This unfenced block string is prohibited under Rule STR-04.
+  """
+}

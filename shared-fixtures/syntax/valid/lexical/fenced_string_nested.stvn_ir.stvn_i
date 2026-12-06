@@ -1,0 +1,23 @@
+{
+  :meta {
+    #name "fenced_string_nested"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":SchemaName" ( ":String" ":SchemaName" ( #TRUE #TRUE ) ) ]
+      [ ":StvnInclf" ( "{#preserveIndent #T}:String" ":StvnInclf" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:SchemaName :StvnInclf)" "" ( #TRUE #TRUE ) ) ]
+    }
+    #14 [
+      #5 "schemaName"
+      #5 "{\n  :defs {\n    :CustomAlias :String\n  }\n}\n    "
+    ]
+  )
+}

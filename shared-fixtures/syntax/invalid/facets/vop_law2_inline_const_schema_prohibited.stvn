@@ -1,0 +1,33 @@
+{
+  :meta {
+    #name "vop_law2_inline_const_schema_prohibited"
+    #kind #BODY
+  }
+  :defs {
+    :CoilKa { #unsigned #size 16 } :Int
+
+    // Law 2 prohibited inline metadata & non-nominal constructors on #CONST (13 x E008)
+    #BASE_COIL_KA { #unsigned #size 16 } :Int 0x01F4
+    #DERIVED_COIL_KA { #minIncl 1 } :CoilKa 100
+    #FACETED_EPOCH { #ms } :TimeEpoch 1000
+    #BARE_EPOCH :TimeEpoch 0
+    #BARE_DATETIME :DateTime "2026-01-01T00:00:00Z"
+    #INLINE_ENUM :Enum [ #OFF #ON ] #ON
+    #INLINE_TUPLE :Tuple( :Int :String ) ( 1 "ok" )
+    #INLINE_SEQ :Seq( :Int ) [ 1 2 ]
+    #INLINE_SET :Set( :Int ) [ 1 2 ]
+    #INLINE_MAP :Map( :String :Int ) { [ "k" 1 ] }
+    #INLINE_OPT :Option( :Int ) #Some 1
+    #INLINE_EITHER :Either( :String :Int ) #Right 1
+    #INLINE_UNION :Union( :Int :String ) #1 1
+
+    // Downstream poison isolation: 0 secondary cascades on #CONST RHS or metadata bound
+    #CHAINED_FROM_POISON :CoilKa #BASE_COIL_KA
+    :DerivedFromPoisonBound { #minIncl #BASE_COIL_KA } :CoilKa
+  }
+  :type :Tuple( :CoilKa :CoilKa )
+  :body (
+    #BASE_COIL_KA
+    70000
+  )
+}

@@ -1,0 +1,41 @@
+{
+  :meta {
+    #name "crc32c_trailer_valid"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":Environment" ( ":Enum[#LOCAL #DEV #STAGING #CANARY #PROD]" ":Environment" ( #TRUE #TRUE ) ) ]
+      [ ":DeployEnv" ( "{#filterIncl[#DEV #STAGING #CANARY]}:Environment" ":DeployEnv" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:Int :Float :String :Boolean :Seq(:String):Map(:String :Int):DeployEnv)" "" ( #FALSE #FALSE ) ) ]
+    }
+    #14 [
+      #2 ( 42 32 #FALSE )
+      #3 3.141592653589793
+      #5 "STVN Protocol Engine"
+      #1 #TRUE
+      #15 [
+        #5 "Alpha"
+        #5 "Beta"
+        #5 "Gamma"
+      ]
+      #17 ( #FALSE [
+        (
+          #5 "timeout_ms"
+          #2 ( 5000 32 #FALSE )
+        )
+        (
+          #5 "retry_limit"
+          #2 ( 3 32 #FALSE )
+        )
+      ] )
+      #8 ( "#STAGING" 2 )
+    ]
+  )
+}

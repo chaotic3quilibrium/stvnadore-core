@@ -1,0 +1,22 @@
+// @spec: SPEC-09-MODULES-INCLUDES
+// @case: Positive - Flat leaf module definition
+{
+  :meta {
+    #name "flat_leaf_module"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "network_primitives.stvn_d" ]
+
+    :NetworkConfig :Tuple( :HostName :Port :Protocol :BitFlag )
+  }
+
+  :type :NetworkConfig
+
+  :body (
+    "gateway.internal"
+    8443
+    #HTTPS
+    1
+  )
+}

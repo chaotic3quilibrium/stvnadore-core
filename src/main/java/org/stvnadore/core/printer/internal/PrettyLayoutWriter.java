@@ -1,7 +1,9 @@
 package org.stvnadore.core.printer.internal;
 
 import org.jspecify.annotations.NullMarked;
-import org.stvnadore.core.ir.StvnValue.FloatPrecision;
+import org.stvnadore.core.StvnStringCharacterPolicy;
+import org.stvnadore.core.StvnVocabulary;
+import org.stvnadore.core.ir.StvnSchema.FloatRepresentation;
 import org.stvnadore.core.printer.PrinterOptions;
 
 import java.io.IOException;
@@ -55,12 +57,12 @@ public final class PrettyLayoutWriter implements LayoutWriter {
     writeIndentIfNeeded();
     if (style == PrinterOptions.SymbolStyle.LONG_FORM) {
       writer.write(val
-          ? "#TRUE"
-          : "#FALSE");
+          ? StvnVocabulary.VAL_TRUE
+          : StvnVocabulary.VAL_FALSE);
     } else {
       writer.write(val
-          ? "#T"
-          : "#F");
+          ? StvnVocabulary.VAL_TRUE_SHORT
+          : StvnVocabulary.VAL_FALSE_SHORT);
     }
   }
 
@@ -71,9 +73,9 @@ public final class PrettyLayoutWriter implements LayoutWriter {
   }
 
   @Override
-  public void writeFloat(BigDecimal val, FloatPrecision precision) throws IOException {
+  public void writeFloat(BigDecimal val, FloatRepresentation representation) throws IOException {
     writeIndentIfNeeded();
-    writer.write(formatFloat(val, precision));
+    writer.write(formatFloat(val, representation));
   }
 
   @Override
@@ -90,12 +92,47 @@ public final class PrettyLayoutWriter implements LayoutWriter {
     writer.write("\"");
   }
 
-  @Override
-  public void writeBlockString(String s) throws IOException {
+  /**
+   * Writes a Rule STR-04 fenced verbatim string literal ({@code """[TAG]\n...[TAG]"""}) using
+   * either verbatim column-0 preservation ({@code preserveIndent == true}) or canonical structural
+   * body indentation ({@code preserveIndent == false}).
+   *
+   * @param text           the decoded string value to serialize
+   * @param tag            the collision-safe fence tag
+   * @param preserveIndent {@code true} to emit {@code text} verbatim at column 0; {@code false} to
+   *                       indent non-empty lines by {@code (indentLevel + 1) * indentStep} spaces
+   * @throws IOException if an I/O error occurs
+   */
+  public void writeFencedString(String text, String tag, boolean preserveIndent) throws IOException {
     writeIndentIfNeeded();
-    writer.write("\"\"\"\n");
-    writer.write(s);
-    writer.write("\"\"\"");
+    writer.write("\"\"\"[");
+    writer.write(tag);
+    writer.write("]\n");
+    if (preserveIndent) {
+      writer.write(text);
+    } else {
+      String bodyIndent = " ".repeat((indentLevel + 1) * indentStep);
+      String closingIndent = " ".repeat(indentLevel * indentStep);
+      String[] lines = text.split("\n", -1);
+      boolean trailingNewline = text.endsWith("\n");
+      int contentLineLimit = trailingNewline ? lines.length - 1 : lines.length;
+      for (int i = 0; i < contentLineLimit; i++) {
+        String line = lines[i];
+        if (!line.isEmpty()) {
+          writer.write(bodyIndent);
+          writer.write(line);
+        }
+        if (i < contentLineLimit - 1 || trailingNewline) {
+          writer.write('\n');
+        }
+      }
+      if (trailingNewline) {
+        writer.write(closingIndent);
+      }
+    }
+    writer.write("[");
+    writer.write(tag);
+    writer.write("]\"\"\"");
   }
 
   @Override
@@ -113,27 +150,27 @@ public final class PrettyLayoutWriter implements LayoutWriter {
   @Override
   public void openOptionSomeTag(PrinterOptions.SymbolStyle style) throws IOException {
     openTag(style == PrinterOptions.SymbolStyle.LONG_FORM
-        ? "#Some"
-        : "#S");
+        ? StvnVocabulary.VAL_SOME
+        : StvnVocabulary.VAL_SOME_SHORT);
   }
 
   @Override
   public void writeOptionNone(PrinterOptions.SymbolStyle style) throws IOException {
     writeEnumKeyword(style == PrinterOptions.SymbolStyle.LONG_FORM
-        ? "#None"
-        : "#N");
+        ? StvnVocabulary.VAL_NONE
+        : StvnVocabulary.VAL_NONE_SHORT);
   }
 
   @Override
   public void openEitherTag(boolean isRight, PrinterOptions.SymbolStyle style) throws IOException {
     if (isRight) {
       openTag(style == PrinterOptions.SymbolStyle.LONG_FORM
-          ? "#Right"
-          : "#R");
+          ? StvnVocabulary.VAL_RIGHT
+          : StvnVocabulary.VAL_RIGHT_SHORT);
     } else {
       openTag(style == PrinterOptions.SymbolStyle.LONG_FORM
-          ? "#Left"
-          : "#L");
+          ? StvnVocabulary.VAL_LEFT
+          : StvnVocabulary.VAL_LEFT_SHORT);
     }
   }
 
@@ -178,11 +215,11 @@ public final class PrettyLayoutWriter implements LayoutWriter {
     writer.flush();
   }
 
+  static String escapeSimpleStringBody(String s) {
+    return StvnStringCharacterPolicy.escapeSimpleStringBody(s);
+  }
+
   private String escapeString(String s) {
-    return s.replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t");
+    return escapeSimpleStringBody(s);
   }
 }

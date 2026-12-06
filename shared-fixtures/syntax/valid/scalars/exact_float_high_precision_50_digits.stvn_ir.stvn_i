@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "exact_float_high_precision_50_digits"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":ExactCurrency" ( "{#exact}:Float" ":ExactCurrency" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#exact}:Float" ":ExactCurrency" ( #TRUE #TRUE ) ) ]
+    }
+    #4 ( 3.14159265358979323846264338327950288419716939937510 16777216 )
+  )
+}

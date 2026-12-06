@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "string_bounded_interval"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":BoundedText" ( "{#minSize 1 #maxSize 64}:String" ":BoundedText" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#minSize 1 #maxSize 64}:String" ":BoundedText" ( #TRUE #TRUE ) ) ]
+    }
+    #5 "A compliant payload within interval"
+  )
+}

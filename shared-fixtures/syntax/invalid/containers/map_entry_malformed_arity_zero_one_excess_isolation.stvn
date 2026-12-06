@@ -1,0 +1,18 @@
+{
+  :meta {
+    #name "map_entry_malformed_arity_zero_one_excess_isolation"
+    #kind #BODY
+  }
+  :defs {
+    :AxisCode { #minSize 2 #maxSize 8 #regex "^[A-Z][A-Z0-9_]+$" } :String
+    :CellNote { #minSize 1 #maxSize 32 } :String
+  }
+  :type { #invertible #minSize 1 #maxSize 6 } :Map(:AxisCode :CellNote)
+  :body {
+    []
+    ["AX1"]
+    ["x"]
+    ["AX2" "note2" "extra1" "extra2"]
+    ["AX3" "note3"]
+  }
+}
