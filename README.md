@@ -2,7 +2,7 @@
 
 [![STVN Core SDK](https://img.shields.io/badge/STVN-2.0.0-blue.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md)
 [![Java Version Compatibility](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/projects/jdk/21/)
-[![Build Verification Status](https://img.shields.io/badge/Tests-884%20Passed-green.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/test/java/org/stvnadore/core/)
+[![Build Verification Status](https://img.shields.io/badge/Tests-2,637%20Passed-green.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/test/java/org/stvnadore/core/)
 [![Null Safety](https://img.shields.io/badge/NullMarked-Tier%201%20Soundness-brightgreen.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/SOUNDNESS_BOUNDARIES.md)
 
 `stvnadore-core` is the high-performance, strongly typed value notation (STVN) engine and SDK for Java 21. Tailored for safety-critical environments demanding zero-copy binary serialization, orthogonal scalar foundations, algebraic type safety, deterministic content-addressable storage (CAS) fingerprinting, and value-oriented programming (VOP) models, `stvnadore-core` eliminates reference nulls and uninitialized states at compile-time and serialization boundaries.
@@ -11,7 +11,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
 
 ---
 
-- Version: 2.0.0-SNAPSHOT
+- Version: 2.0.0 - 2026.12.06
 
 ---
 
@@ -40,6 +40,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
     * [Tripartite Temporal Binary Memory Layouts](#tripartite-temporal-binary-memory-layouts)
   * [Build & Verification](#build--verification)
     * [Execute Test Suite](#execute-test-suite)
+    * [Synchronize Shared Fixtures & IR Snapshots](#synchronize-shared-fixtures--ir-snapshots)
     * [Compiler Quality Invariants](#compiler-quality-invariants)
 * [Support](#support)
   * [License](#license)
@@ -413,6 +414,7 @@ Please email: <jim.oflaherty.jr+scrml@gmail.com>, letting us know what license y
 
 ## v2.0.0
 
+- 2026.12.06
 - Clean-sheet STVN 2.0.0 architecture with orthogonal prefix metadata facets and CPU-bias-free `BigInteger` / `BigDecimal` Canonical IR (`org.stvnadore.core.ir`)
 - Elevated `:TimeEpoch` (with mandatory standalone scale flags `#s`, `#ms`, `#us`, `#ns`) and `:DateTime` (with mandatory standalone mode facets `#offset`, `#zoned`, `#audited`) as base primitives
 - Universal Allowlist Gating across the 95-row 5-tier metadata matrix (`§ 6.1`) with `W003` tautological facet normalization and Tier-1 `E040` immutability enforcement
