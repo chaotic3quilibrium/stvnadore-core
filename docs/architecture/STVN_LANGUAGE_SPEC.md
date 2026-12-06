@@ -1,6 +1,6 @@
 # STVN Language Specification
 
-- **Version:** 2.0.0-PROPOSAL
+- **Version:** 2.0.0
 - **Document ID:** `STVN-SPEC-LANG-02`
 - **Status:** Formal Technical Specification (RFC Proposal)
 - **Governing Standard:** Simplified Technical English (STE-01 through STE-07)
@@ -2949,7 +2949,7 @@ This appendix documents invalid syntax constructs from other data formats and hi
 {
   // INVALID: Bounds (Tier 3) declared before Definition facets (Tier 1)
   :defs {
-    :Port { #unsigned #size 16 #minIncl 1 } :Int
+    :Port { #minIncl 1 #unsigned #size 16 } :Int
   }
   :type :Port
   :body 443
