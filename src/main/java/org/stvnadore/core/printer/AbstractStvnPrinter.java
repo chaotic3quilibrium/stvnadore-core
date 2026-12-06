@@ -294,6 +294,23 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
       layout.openGroup(StvnVocabulary.DELIM_OPEN_BRACE);
 
       boolean firstDef = true;
+      for (var typeEntry : defs.nominalTypes().entrySet()) {
+        if (!firstDef) {
+          if (pretty) {
+            layout.newline();
+          } else {
+            layout.appendSeparator();
+          }
+        } else if (pretty) {
+          layout.newline();
+          layout.indent();
+        }
+        firstDef = false;
+
+        layout.writeLiteral(typeEntry.getKey());
+        writeSchemaDefinitionWithOptionalFacets(typeEntry.getValue(), layout);
+      }
+
       for (var constEntry : defs.constants().entrySet()) {
         if (!firstDef) {
           if (pretty) {
@@ -312,23 +329,6 @@ public abstract sealed class AbstractStvnPrinter implements StvnTextPrinter perm
         writeSchemaReferenceOrInline(constEntry.getValue().schema(), layout);
         layout.appendSeparator();
         PatternPrinterDispatcher.dispatch(constEntry.getValue().value(), layout, options, StvnVocabulary.FENCE_TAG_RAW, defs);
-      }
-
-      for (var typeEntry : defs.nominalTypes().entrySet()) {
-        if (!firstDef) {
-          if (pretty) {
-            layout.newline();
-          } else {
-            layout.appendSeparator();
-          }
-        } else if (pretty) {
-          layout.newline();
-          layout.indent();
-        }
-        firstDef = false;
-
-        layout.writeLiteral(typeEntry.getKey());
-        writeSchemaDefinitionWithOptionalFacets(typeEntry.getValue(), layout);
       }
 
       if (pretty && !firstDef) {

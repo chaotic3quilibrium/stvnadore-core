@@ -1028,7 +1028,12 @@ public class StvnDocumentIdentityValidationTest {
     assertTrue(result.hasErrors(), "Filename with 5 stems must fail closed");
     var diag = result.diagnostics().getFirst();
     assertEquals(DiagnosticBag.ERR_INVALID_FILENAME_STEM, diag.errorCode().orElse(null));
-    assertEquals("Invalid filename stem 'this.is.a.file.domain.stvn'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)", diag.message());
+    assertFalse(result.hasWarnings(), "Multi-stem E032 must suppress secondary W001/W002 warnings: " + result.diagnostics());
+    assertTrue(result.document().flatMap(d -> d.payload()).isPresent(), "Pass 3 :body lowering must continue on E032");
+    int metaKwStart = source.indexOf(":meta");
+    assertEquals(metaKwStart, diag.startOffset());
+    assertEquals(metaKwStart + StvnVocabulary.KEYWORD_META.length(), diag.endOffset());
+    assertEquals("Invalid filename stem 'this.is.a.file.domain.stvn': found 5 dot-separated stem segments before '.stvn'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)", diag.message());
   }
 
   @Test

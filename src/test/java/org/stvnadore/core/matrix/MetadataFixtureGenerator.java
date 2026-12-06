@@ -194,7 +194,9 @@ public final class MetadataFixtureGenerator {
     StringBuilder sb = new StringBuilder();
     sb.append("{\n");
     sb.append("  :meta {\n");
-    sb.append("    #name \"").append(escapeStvnString(stemName)).append("\"\n");
+    if (stemName.length() <= 64) {
+      sb.append("    #name \"").append(escapeStvnString(stemName)).append("\"\n");
+    }
     sb.append("    #domain \"contract\"\n");
     sb.append("    #kind #BODY_INCLUDE\n");
     sb.append("  }\n");

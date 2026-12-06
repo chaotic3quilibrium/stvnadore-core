@@ -1,0 +1,16 @@
+{
+  :meta {
+    #name "multi_stem_meta_kw_pinning_and_body_continuation"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E032 #ERR_INVALID_FILENAME_STEM #ERROR 3 3 97 102 "Invalid filename stem 'multi_stem_meta_kw_pinning_and_body_continuation.a.b.c.stvn': found 4 dot-separated stem segments before '.stvn'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)" )
+    ( #W003 #WARN_REDUNDANT_METADATA_FACET #WARNING 8 23 186 194 "Constraint violation (:RedundantWidth): facet '#size 32' is redundant; signed integer ':Int' intrinsically defaults to 32-bit storage" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 11 9 263 264 "Constraint violation (:RedundantWidth): Value 5 is outside allowable range (must be >= 10)" )
+  ]
+}

@@ -500,6 +500,7 @@ public final class StvnCompiler {
               || DiagnosticBag.ERR_UNPAIRED_SURROGATE.equals(sym)
               || DiagnosticBag.ERR_SECTION_ORDER_VIOLATION.equals(sym)
               || DiagnosticBag.ERR_META_POSITION_INVALID.equals(sym)
+              || DiagnosticBag.ERR_INVALID_FILENAME_STEM.equals(sym)
               || (DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH.equals(sym)
                   && diag.message().contains("requires " + StvnVocabulary.FACET_KW_META_KIND))) {
             continue;
@@ -509,7 +510,6 @@ public final class StvnCompiler {
               || sym.equals(DiagnosticBag.ERR_ROOT_ENCLOSURE_MISSING)
               || sym.equals(DiagnosticBag.ERR_DUPLICATE_ROOT_SECTION)
               || sym.equals(DiagnosticBag.ERR_MALFORMED_SECTION_STRUCTURE)
-              || sym.equals(DiagnosticBag.ERR_INVALID_FILENAME_STEM)
               || sym.equals(DiagnosticBag.ERR_LEGACY_FILE_EXTENSION_PURGED)) {
             canValidateBody = false;
             break;
@@ -543,6 +543,10 @@ public final class StvnCompiler {
             && !docBody.bodyEntry().isEmpty()
             && docBody.bodyEntry(0).value() != null) {
           StvnPayloadLowerer.scanLexicalSimpleStringEscapesInSubtree(
+              docBody.bodyEntry(0).value(),
+              diagnosticBag
+          );
+          StvnPayloadLowerer.scanMalformedMapEntriesInSubtree(
               docBody.bodyEntry(0).value(),
               diagnosticBag
           );

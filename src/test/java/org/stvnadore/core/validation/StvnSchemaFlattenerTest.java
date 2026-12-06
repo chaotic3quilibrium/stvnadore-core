@@ -67,12 +67,9 @@ class StvnSchemaFlattenerTest {
     );
 
     String result = StvnSchemaFlattener.flatten(workspace, "main.stvn_i");
-    // Sorted alphabetically by nominal name:
-    // :Age
-    // :Status
-    // :User
-    // :Username
-    String expected = "{:meta{#kind #DEFS}:defs{:Age :Int :Status :Enum[#ACTIVE #INACTIVE] :User :Tuple(:Username :Age) :Username{#regex \"^[A-Za-z0-9_]+$\"}:String}}";
+    // Ordered topologically (dependencies before dependents) with lexicographical tie-breaking:
+    // :Age, :Status, :Username precede dependent :User :Tuple(:Username :Age)
+    String expected = "{:meta{#kind #DEFS}:defs{:Age :Int :Status :Enum[#ACTIVE #INACTIVE]:Username{#regex \"^[A-Za-z0-9_]+$\"}:String :User :Tuple(:Username :Age)}}";
     Assertions.assertEquals(expected, result);
   }
 
@@ -227,8 +224,9 @@ class StvnSchemaFlattenerTest {
     );
 
     String result = StvnSchemaFlattener.flatten(workspace, "main.stvn_i");
-    // Pure :include + :use preserves canonical FQNI :pkg/a/ConflictType alongside unpackaged :ConflictType
-    String expected = "{:meta{#kind #DEFS}:defs{:Combined :Tuple(:pkg/a/ConflictType :ConflictType) :ConflictType :String :pkg/a/ConflictType :Int}}";
+    // Pure :include + :use preserves canonical FQNI :pkg/a/ConflictType alongside unpackaged :ConflictType,
+    // emitting dependencies before dependent :Combined
+    String expected = "{:meta{#kind #DEFS}:defs{:ConflictType :String :pkg/a/ConflictType :Int :Combined :Tuple(:pkg/a/ConflictType :ConflictType)}}";
     Assertions.assertEquals(expected, result);
   }
 
@@ -273,7 +271,7 @@ class StvnSchemaFlattenerTest {
     );
 
     String result = StvnSchemaFlattener.flatten(workspace, "main.stvn_i");
-    String expected = "{:meta{#kind #DEFS}:defs{:Combined :Tuple(:pkg/a/ConflictType :pkg/b/ConflictType) :pkg/a/ConflictType :Int :pkg/b/ConflictType :String}}";
+    String expected = "{:meta{#kind #DEFS}:defs{:pkg/a/ConflictType :Int :pkg/b/ConflictType :String :Combined :Tuple(:pkg/a/ConflictType :pkg/b/ConflictType)}}";
     Assertions.assertEquals(expected, result);
   }
 
@@ -343,7 +341,7 @@ class StvnSchemaFlattenerTest {
     );
 
     String result = StvnSchemaFlattener.flatten(workspace, "main.stvn_i");
-    String expected = "{:meta{#kind #DEFS}:defs{:ConflictType :Int :RootPair :Tuple(:ConflictType :pkg/a/TypeA) :pkg/a/ConflictType :String :pkg/a/TypeA :Tuple(:pkg/a/ConflictType :Int)}}";
+    String expected = "{:meta{#kind #DEFS}:defs{:ConflictType :Int :pkg/a/ConflictType :String :pkg/a/TypeA :Tuple(:pkg/a/ConflictType :Int):RootPair :Tuple(:ConflictType :pkg/a/TypeA)}}";
     Assertions.assertEquals(expected, result);
   }
 
@@ -418,9 +416,48 @@ class StvnSchemaFlattenerTest {
     String result1 = StvnSchemaFlattener.flatten(workspace1, "main.stvn_i");
     String result2 = StvnSchemaFlattener.flatten(workspace2, "main.stvn_i");
 
-    // Both must yield identical byte-for-byte outputs
+    // Both must yield identical byte-for-byte topological outputs
     Assertions.assertEquals(result1, result2);
-    String expected = "{:meta{#kind #DEFS}:defs{:Age :Int :Status :Enum[#ACTIVE #INACTIVE] :User :Tuple(:Username :Age) :Username :String}}";
+    String expected = "{:meta{#kind #DEFS}:defs{:Age :Int :Status :Enum[#ACTIVE #INACTIVE]:Username :String :User :Tuple(:Username :Age)}}";
     Assertions.assertEquals(expected, result1);
+  }
+
+  @Test
+  void testTypesPrecedeDependentConstantsInTopologicalOrder() {
+    Map<String, String> workspace = Map.of(
+        "correlator.interferometry.stvn_d", """
+            {
+              :meta {
+                #name "correlator"
+                #domain "interferometry"
+                #kind #DEFS
+              }
+              :defs {
+                #CALIB_NOTE :CorrelatorNote "LOCKED"
+                :package :interferometry/delay {
+                  #DEFAULT_WINDOW :RelayWindowTuple ( 5 250 )
+                  :RelayWindowTuple :Tuple( :WindowStart :WindowSpan )
+                  :WindowSpan { #ns #minIncl 1 #maxExcl 1000 } :TimeEpoch
+                  :WindowStart { #ns #minIncl 0 #maxExcl 1000 } :TimeEpoch
+                }
+                :CorrelatorNote { #minSize 2 #maxSize 32 } :String
+              }
+            }
+            """
+    );
+
+    String flattened = StvnSchemaFlattener.flatten(workspace, "correlator.interferometry.stvn_d");
+    int idxNoteType = flattened.indexOf(":CorrelatorNote{");
+    int idxStartType = flattened.indexOf(":interferometry/delay/WindowStart{");
+    int idxSpanType = flattened.indexOf(":interferometry/delay/WindowSpan{");
+    int idxTupleType = flattened.indexOf(":interferometry/delay/RelayWindowTuple :Tuple");
+    int idxCalibConst = flattened.indexOf("#CALIB_NOTE :CorrelatorNote");
+    int idxWindowConst = flattened.indexOf("#interferometry/delay/DEFAULT_WINDOW :interferometry/delay/RelayWindowTuple");
+
+    Assertions.assertTrue(idxNoteType > 0);
+    Assertions.assertTrue(idxStartType < idxTupleType, "Leaf :WindowStart must precede :RelayWindowTuple");
+    Assertions.assertTrue(idxSpanType < idxTupleType, "Leaf :WindowSpan must precede :RelayWindowTuple");
+    Assertions.assertTrue(idxNoteType < idxCalibConst, ":CorrelatorNote must precede #CALIB_NOTE");
+    Assertions.assertTrue(idxTupleType < idxWindowConst, ":RelayWindowTuple must precede #DEFAULT_WINDOW");
   }
 }

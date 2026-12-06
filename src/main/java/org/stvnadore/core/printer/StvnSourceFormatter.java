@@ -1822,9 +1822,14 @@ public final class StvnSourceFormatter {
         return;
       }
 
+      List<ResolvedMapEntryPair> resolvedPairs = new ArrayList<>(entries.size());
+      for (StvnParser.MapEntryContext entry : entries) {
+        resolvedPairs.add(resolveMapEntryPair(entry));
+      }
+
       boolean multiLine = hasInteriorComments
           || openBrace.getLine() < closeBrace.getLine()
-          || containsFencedMapString(entries)
+          || containsFencedMapPairs(resolvedPairs)
           || options.payloadNestedWrapPolicy() == NestedContainerWrapPolicy.EXPAND_NESTED;
 
       sb.append(StvnVocabulary.DELIM_OPEN_BRACE);
@@ -1833,15 +1838,21 @@ public final class StvnSourceFormatter {
       if (!multiLine) {
         for (int i = 0; i < entries.size(); i++) {
           StvnParser.MapEntryContext entry = entries.get(i);
+          ResolvedMapEntryPair pair = resolvedPairs.get(i);
           if (i > 0) {
             appendAlignableSpace(entries.get(i - 1).getStop(), entry.getStart());
           }
-          StvnParser.ValueContext keyVal = entry.value(0);
-          StvnParser.ValueContext valVal = entry.value(1);
           sb.append(StvnVocabulary.DELIM_OPEN_BRACKET);
-          formatValue(keyVal, indent);
-          appendAlignableSpace(keyVal.getStop(), valVal.getStart());
-          formatValue(valVal, indent);
+          if (pair.prefixKeyToken() != null) {
+            sb.append(pair.prefixKeyToken().getText());
+            lastEmittedLine = pair.prefixKeyToken().getLine();
+            appendAlignableSpace(pair.prefixKeyToken(), pair.valCtx().getStart());
+          } else {
+            StvnParser.ValueContext keyVal = Objects.requireNonNull(pair.keyCtx());
+            formatValue(keyVal, indent);
+            appendAlignableSpace(keyVal.getStop(), pair.valCtx().getStart());
+          }
+          formatValue(pair.valCtx(), indent);
           sb.append(StvnVocabulary.DELIM_CLOSE_BRACKET);
         }
         sb.append(StvnVocabulary.DELIM_CLOSE_BRACE);
@@ -1857,6 +1868,7 @@ public final class StvnSourceFormatter {
       boolean emittedEntry = false;
       for (int i = 0; i < entries.size(); i++) {
         StvnParser.MapEntryContext entry = entries.get(i);
+        ResolvedMapEntryPair pair = resolvedPairs.get(i);
         int entryLimit = (i + 1 < entries.size())
             ? entries.get(i + 1).getStart().getTokenIndex()
             : closeBrace.getTokenIndex();
@@ -1869,19 +1881,24 @@ public final class StvnSourceFormatter {
         emittedEntry = true;
 
         Token entryOpen = entry.LBRACK().getSymbol();
-        StvnParser.ValueContext keyVal = entry.value(0);
-        StvnParser.ValueContext valVal = entry.value(1);
+        Token keyStartTok = pair.keyStartToken();
+        Token keyStopTok = pair.keyStopToken();
+        StvnParser.ValueContext valVal = pair.valCtx();
         Token entryClose = entry.RBRACK().getSymbol();
 
         sb.append(StvnVocabulary.DELIM_OPEN_BRACKET);
-        if (isMultiLineMapEntry(entry)) {
+        if (isMultiLineMapEntry(entry, pair)) {
           lastEmittedLine = entryOpen.getLine();
-          appendTrailingCommentIfOnLine(entryOpen.getLine(), keyVal.getStart().getTokenIndex());
-          boolean emittedKey = flushStandaloneCommentsBefore(keyVal.getStart().getTokenIndex(), indent + 2, false);
-          startNewBlockChildLine(indent + 2, keyVal.getStart(), emittedKey);
-          formatValue(keyVal, indent + 2);
-          lastEmittedLine = keyVal.getStop().getLine();
-          appendTrailingCommentIfOnLine(keyVal.getStop().getLine(), valVal.getStart().getTokenIndex());
+          appendTrailingCommentIfOnLine(entryOpen.getLine(), keyStartTok.getTokenIndex());
+          boolean emittedKey = flushStandaloneCommentsBefore(keyStartTok.getTokenIndex(), indent + 2, false);
+          startNewBlockChildLine(indent + 2, keyStartTok, emittedKey);
+          if (pair.prefixKeyToken() != null) {
+            sb.append(pair.prefixKeyToken().getText());
+          } else {
+            formatValue(Objects.requireNonNull(pair.keyCtx()), indent + 2);
+          }
+          lastEmittedLine = keyStopTok.getLine();
+          appendTrailingCommentIfOnLine(keyStopTok.getLine(), valVal.getStart().getTokenIndex());
           flushStandaloneCommentsBefore(valVal.getStart().getTokenIndex(), indent + 2, true);
           startNewBlockChildLine(indent + 2, valVal.getStart(), true);
           formatValue(valVal, indent + 2);
@@ -1892,8 +1909,12 @@ public final class StvnSourceFormatter {
           markLineAnchor(entryClose);
           sb.append(StvnVocabulary.DELIM_CLOSE_BRACKET);
         } else {
-          formatValue(keyVal, indent + 1);
-          appendAlignableSpace(keyVal.getStop(), valVal.getStart());
+          if (pair.prefixKeyToken() != null) {
+            sb.append(pair.prefixKeyToken().getText());
+          } else {
+            formatValue(Objects.requireNonNull(pair.keyCtx()), indent + 1);
+          }
+          appendAlignableSpace(keyStopTok, valVal.getStart());
           formatValue(valVal, indent + 1);
           sb.append(StvnVocabulary.DELIM_CLOSE_BRACKET);
         }
@@ -1908,13 +1929,101 @@ public final class StvnSourceFormatter {
       lastEmittedLine = closeBrace.getLine();
     }
 
-    private boolean isMultiLineMapEntry(StvnParser.MapEntryContext entry) {
+    private record ResolvedMapEntryPair(
+        StvnParser.@Nullable ValueContext keyCtx,
+        @Nullable Token prefixKeyToken,
+        StvnParser.ValueContext valCtx
+    ) {
+      Token keyStartToken() {
+        return prefixKeyToken != null ? prefixKeyToken : Objects.requireNonNull(keyCtx).getStart();
+      }
+
+      Token keyStopToken() {
+        return prefixKeyToken != null ? prefixKeyToken : Objects.requireNonNull(keyCtx).getStop();
+      }
+    }
+
+    private static ResolvedMapEntryPair resolveMapEntryPair(StvnParser.MapEntryContext entry) {
+      List<StvnParser.ValueContext> vals = entry.value();
+      if (vals.size() == 2) {
+        return new ResolvedMapEntryPair(vals.get(0), null, vals.get(1));
+      }
+      if (vals.isEmpty()) {
+        Token openTok = entry.LBRACK().getSymbol();
+        Token closeTok = entry.RBRACK().getSymbol();
+        int start = Math.max(0, openTok.getStartIndex());
+        int stop = Math.max(start + 1, closeTok.getStopIndex() + 1);
+        throw new StvnSyntaxCancellationException(
+            org.stvnadore.core.lowering.StvnPayloadLowerer.formatEmptyMapEntryMessage(),
+            openTok.getLine(),
+            openTok.getCharPositionInLine(),
+            start,
+            stop,
+            null,
+            "E002",
+            "STVN_SYNTAX_ERROR"
+        );
+      }
+      if (vals.size() == 1) {
+        StvnParser.ValueContext only = vals.getFirst();
+        if (only.explicitOptionValue() != null && only.explicitOptionValue().value() != null) {
+          return new ResolvedMapEntryPair(
+              null,
+              only.explicitOptionValue().getStart(),
+              only.explicitOptionValue().value()
+          );
+        }
+        if (only.explicitEitherValue() != null) {
+          return new ResolvedMapEntryPair(
+              null,
+              only.explicitEitherValue().getStart(),
+              only.explicitEitherValue().value()
+          );
+        }
+        if (only.explicitUnionValue() != null) {
+          return new ResolvedMapEntryPair(
+              null,
+              only.explicitUnionValue().UNION_TAG_PREFIX().getSymbol(),
+              only.explicitUnionValue().value()
+          );
+        }
+        Token closeTok = entry.RBRACK().getSymbol();
+        int start = Math.max(0, closeTok.getStartIndex());
+        int stop = Math.max(start + 1, closeTok.getStopIndex() + 1);
+        throw new StvnSyntaxCancellationException(
+            org.stvnadore.core.lowering.StvnPayloadLowerer.formatIncompleteMapEntryMessage(),
+            closeTok.getLine(),
+            closeTok.getCharPositionInLine(),
+            start,
+            stop,
+            null,
+            "E002",
+            "STVN_SYNTAX_ERROR"
+        );
+      }
+      Token firstEx = vals.get(2).getStart();
+      Token lastEx = vals.getLast().getStop();
+      int start = Math.max(0, firstEx.getStartIndex());
+      int stop = Math.max(start + 1, lastEx.getStopIndex() + 1);
+      throw new StvnSyntaxCancellationException(
+          org.stvnadore.core.lowering.StvnPayloadLowerer.formatExcessMapEntryMessage(vals.size()),
+          firstEx.getLine(),
+          firstEx.getCharPositionInLine(),
+          start,
+          stop,
+          null,
+          "E002",
+          "STVN_SYNTAX_ERROR"
+      );
+    }
+
+    private boolean isMultiLineMapEntry(StvnParser.MapEntryContext entry, ResolvedMapEntryPair pair) {
       Token entryOpen = entry.LBRACK().getSymbol();
       Token entryClose = entry.RBRACK().getSymbol();
       return entryOpen.getLine() < entryClose.getLine()
           || hasCommentsBetween(entryOpen.getTokenIndex(), entryClose.getTokenIndex())
-          || willFormatValueMultiLine(entry.value(0))
-          || willFormatValueMultiLine(entry.value(1));
+          || (pair.keyCtx() != null && willFormatValueMultiLine(pair.keyCtx()))
+          || willFormatValueMultiLine(pair.valCtx());
     }
 
     private boolean willFormatValueMultiLine(StvnParser.@Nullable ValueContext ctx) {
@@ -1960,9 +2069,21 @@ public final class StvnSourceFormatter {
       return false;
     }
 
+    private boolean containsFencedMapPairs(List<ResolvedMapEntryPair> pairs) {
+      for (ResolvedMapEntryPair pair : pairs) {
+        if ((pair.keyCtx() != null && containsFencedValue(pair.keyCtx()))
+            || containsFencedValue(pair.valCtx())) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     private boolean containsFencedMapString(List<StvnParser.MapEntryContext> entries) {
       for (StvnParser.MapEntryContext entry : entries) {
-        if (containsFencedValue(entry.value(0)) || containsFencedValue(entry.value(1))) {
+        ResolvedMapEntryPair pair = resolveMapEntryPair(entry);
+        if ((pair.keyCtx() != null && containsFencedValue(pair.keyCtx()))
+            || containsFencedValue(pair.valCtx())) {
           return true;
         }
       }

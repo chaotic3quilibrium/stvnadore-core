@@ -1,0 +1,28 @@
+{
+  :meta {
+    #name "defs_type_before_const_topological_consumer__core_test"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":CorrelatorNote" ( "{#minSize 2 #maxSize 64}:String" ":CorrelatorNote" ( #TRUE #TRUE ) ) ]
+      [ ":interferometry/delay/WindowStartNs" ( "{#ns #minIncl 0 #maxExcl 1000000}:TimeEpoch" ":interferometry/delay/WindowStartNs" ( #TRUE #TRUE ) ) ]
+      [ ":interferometry/delay/WindowSpanNs" ( "{#ns #minIncl 1 #maxExcl 1000000}:TimeEpoch" ":interferometry/delay/WindowSpanNs" ( #TRUE #TRUE ) ) ]
+      [ ":interferometry/delay/RelayWindowTuple" ( ":Tuple(:interferometry/delay/WindowStartNs :interferometry/delay/WindowSpanNs)" ":interferometry/delay/RelayWindowTuple" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( ":Tuple(:CorrelatorNote :interferometry/delay/RelayWindowTuple)" "" ( #TRUE #TRUE ) ) ]
+    }
+    #14 [
+      #5 "PHASE-LOCKED"
+      #14 [
+        #6 #1 10
+        #6 #1 500
+      ]
+    ]
+  )
+}

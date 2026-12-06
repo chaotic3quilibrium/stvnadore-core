@@ -177,7 +177,7 @@ value : explicitOptionValue
 collectionValue : listLiteral | mapLiteral | tupleLiteral ;
 listLiteral     : LBRACK value* RBRACK ;
 mapLiteral      : LBRACE mapEntry* RBRACE ;
-mapEntry        : LBRACK value value RBRACK ;
+mapEntry        : LBRACK value* RBRACK ;
 tupleLiteral    : LPAREN value* RPAREN ;
 
 booleanLiteral : KW_TRUE | KW_FALSE | KW_TRUE_SHORT | KW_FALSE_SHORT ;

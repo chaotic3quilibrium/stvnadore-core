@@ -1,0 +1,12 @@
+{
+  :meta {
+    #name "epigraphy_defs_helper"
+    #domain "epigraphy"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :AstralGlyphWindow { #minSize 2 #maxSize 2 } :String
+    :EpigraphLexicalCode { #minExcl "B0" #maxExcl "ZZ99" } :String
+    :EpigraphTranscript :String
+  }
+}

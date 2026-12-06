@@ -1,0 +1,8 @@
+{
+  :meta {
+    #name "empty_stem_segment"
+    #kind #BODY
+  }
+  :type { #minIncl 1 #maxExcl 10 } :Int
+  :body 99
+}

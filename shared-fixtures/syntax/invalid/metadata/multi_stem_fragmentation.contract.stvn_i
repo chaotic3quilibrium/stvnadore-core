@@ -9,6 +9,6 @@
   }
   :type :ErrorContract
   :body [
-    ( #E032 #ERR_INVALID_FILENAME_STEM #ERROR 1 1 0 1 "Invalid filename stem 'multi_stem_fragmentation.a.b.stvn'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)" )
+    ( #E032 #ERR_INVALID_FILENAME_STEM #ERROR 1 1 0 1 "Invalid filename stem 'multi_stem_fragmentation.a.b.stvn': found 3 dot-separated stem segments before '.stvn'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)" )
   ]
 }

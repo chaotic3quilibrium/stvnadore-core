@@ -1428,6 +1428,13 @@ public final class StvnSyntaxErrorSanitizer {
       String offendingText = tokenType == Token.EOF ? "<EOF>" : tokenText;
       String displayToken = escapeWsAndQuote(offendingText);
 
+      if (ctx instanceof StvnParser.MapEntryContext
+          && (StvnVocabulary.DELIM_CLOSE_BRACE.equals(tokenText)
+              || StvnVocabulary.DELIM_OPEN_BRACKET.equals(tokenText)
+              || tokenType == Token.EOF)) {
+        return "missing required token '" + StvnVocabulary.DELIM_CLOSE_BRACKET + "' before " + displayToken;
+      }
+
       IntervalSet expectedTokens = e != null ? e.getExpectedTokens() : parser.getExpectedTokens();
       if (expectedTokens != null && !expectedTokens.isNil() && offendingToken != null) {
         String simplifiedExpected = simplifyExpectedTokenSet(expectedTokens, parser, ctx);
@@ -1752,7 +1759,6 @@ public final class StvnSyntaxErrorSanitizer {
     while (cur != null) {
       String name = cur.getClass().getSimpleName();
       if ("EnumDefContext".equals(name)
-          || cur.getText().startsWith("[")
           || StvnVocabulary.isConstructorMatch(cur.getText(), StvnVocabulary.TYPE_ENUM)) {
         return true;
       }

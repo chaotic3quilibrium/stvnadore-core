@@ -240,8 +240,47 @@ public final class StvnDefsLowerer {
     if (config.strict()) {
       StvnSyntaxErrorSanitizer.scanMalformedFenceTokens(tokens, parser, null, true);
       validateDocumentBodyStructure(docCtx, null, true);
+      validateStrictMapEntries(docCtx);
     }
     return docCtx;
+  }
+
+  private static void validateStrictMapEntries(org.antlr.v4.runtime.tree.ParseTree node) {
+    if (node instanceof StvnParser.MapEntryContext entry) {
+      List<StvnParser.ValueContext> vals = entry.value();
+      if (vals.isEmpty()) {
+        Token openTok = entry.LBRACK().getSymbol();
+        Token closeTok = entry.RBRACK().getSymbol();
+        int start = Math.max(0, openTok.getStartIndex());
+        int stop = Math.max(start + 1, closeTok.getStopIndex() + 1);
+        throw new org.stvnadore.core.validation.StvnSyntaxCancellationException(
+            StvnPayloadLowerer.formatEmptyMapEntryMessage(),
+            openTok.getLine(), openTok.getCharPositionInLine(), start, stop, null, "E002", "STVN_SYNTAX_ERROR"
+        );
+      }
+      if (vals.size() == 1 && !StvnPayloadLowerer.isBinaryPrefixTaggedMapEntryCandidate(vals.getFirst())) {
+        Token closeTok = entry.RBRACK().getSymbol();
+        int start = Math.max(0, closeTok.getStartIndex());
+        int stop = Math.max(start + 1, closeTok.getStopIndex() + 1);
+        throw new org.stvnadore.core.validation.StvnSyntaxCancellationException(
+            StvnPayloadLowerer.formatIncompleteMapEntryMessage(),
+            closeTok.getLine(), closeTok.getCharPositionInLine(), start, stop, null, "E002", "STVN_SYNTAX_ERROR"
+        );
+      }
+      if (vals.size() > 2) {
+        Token firstEx = vals.get(2).getStart();
+        Token lastEx = vals.getLast().getStop();
+        int start = Math.max(0, firstEx.getStartIndex());
+        int stop = Math.max(start + 1, lastEx.getStopIndex() + 1);
+        throw new org.stvnadore.core.validation.StvnSyntaxCancellationException(
+            StvnPayloadLowerer.formatExcessMapEntryMessage(vals.size()),
+            firstEx.getLine(), firstEx.getCharPositionInLine(), start, stop, null, "E002", "STVN_SYNTAX_ERROR"
+        );
+      }
+    }
+    for (int i = 0; i < node.getChildCount(); i++) {
+      validateStrictMapEntries(node.getChild(i));
+    }
   }
 
   /**
@@ -632,8 +671,14 @@ public final class StvnDefsLowerer {
           dotParts = stemPart.split("\\.", -1);
           if (dotParts.length >= 3) {
             diagnosticBag.addError(
-                "Invalid filename stem '" + fileName
-                    + "'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)",
+                formatMultiStemFilenameError(fileName, ext, dotParts.length),
+                ctrlSpan.startOffset(), ctrlSpan.endOffset(), ctrlSpan.line(), ctrlSpan.column(), null,
+                DiagnosticBag.ERR_INVALID_FILENAME_STEM
+            );
+            fatalPathRejection = true;
+          } else if (hasEmptyStemSegment(dotParts)) {
+            diagnosticBag.addError(
+                formatEmptyStemSegmentError(fileName, ext),
                 ctrlSpan.startOffset(), ctrlSpan.endOffset(), ctrlSpan.line(), ctrlSpan.column(), null,
                 DiagnosticBag.ERR_INVALID_FILENAME_STEM
             );
@@ -1535,6 +1580,7 @@ public final class StvnDefsLowerer {
         lastFacetName = facetName;
       } finally {
         StvnPayloadLowerer.scanLexicalSimpleStringEscapesInSubtree(entry, diagnosticBag);
+        StvnPayloadLowerer.scanMalformedMapEntriesInSubtree(entry, diagnosticBag);
       }
     }
   }
@@ -1742,13 +1788,13 @@ public final class StvnDefsLowerer {
     String fileName = null;
     String[] dotParts = null;
 
-    Token docStart = doc.getStart();
-    int docStartIdx = docStart != null ? Math.max(0, docStart.getStartIndex()) : 0;
-    int docStopIdx = docStart != null ? Math.max(docStartIdx + 1, docStart.getStopIndex() + 1) : 1;
-    int docLine = docStart != null ? docStart.getLine() : 1;
-    int docCol = docStart != null ? docStart.getCharPositionInLine() : 0;
+    var body = doc.documentBody();
+    var metaEntry = body != null ? body.metaEntry(0) : null;
+    Span rootAnchorSpan = resolveRootOpeningBraceOrStartSpan(doc);
+    Span stemDiagSpan = metaEntry != null ? kwMetaSpan(metaEntry) : rootAnchorSpan;
 
-    boolean fatalPathRejection = false;
+    boolean legacyExtensionRejected = false;
+    boolean invalidFilenameStem = false;
     if (!moduleCtx.bootstrapPreludeMode && docPath != null && !docPath.isEmpty()) {
       String normalized = docPath.replace('\\', '/');
       int lastSlash = normalized.lastIndexOf('/');
@@ -1759,15 +1805,24 @@ public final class StvnDefsLowerer {
         if (lastDot >= 0) {
           ext = fileName.substring(lastDot);
         }
-      } else if (rejectLegacyExtension(fileName, diagnosticBag, docStartIdx, docStopIdx, docLine, docCol)) {
-        fatalPathRejection = true;
+      } else if (rejectLegacyExtension(
+          fileName,
+          diagnosticBag,
+          rootAnchorSpan.start(),
+          rootAnchorSpan.end(),
+          rootAnchorSpan.line(),
+          rootAnchorSpan.column()
+      )) {
+        legacyExtensionRejected = true;
       } else if (fileName.startsWith(".")) {
         diagnosticBag.addError(
             "Filename '" + fileName + "' lacks a visible non-empty stem segment before extension; bare dotfiles are prohibited",
-            docStartIdx, docStopIdx, docLine, docCol, null,
+            stemDiagSpan.start(), stemDiagSpan.end(), stemDiagSpan.line(), stemDiagSpan.column(), null,
             DiagnosticBag.ERR_INVALID_FILENAME_STEM
         );
-        fatalPathRejection = true;
+        invalidFilenameStem = true;
+        int dotAfterLeading = fileName.lastIndexOf('.');
+        ext = dotAfterLeading > 0 ? fileName.substring(dotAfterLeading) : fileName;
       } else {
         int lastDot = fileName.lastIndexOf('.');
         if (lastDot >= 0) {
@@ -1776,32 +1831,37 @@ public final class StvnDefsLowerer {
           dotParts = stemPart.split("\\.", -1);
           if (dotParts.length >= 3) {
             diagnosticBag.addError(
-                "Invalid filename stem '" + fileName
-                    + "'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)",
-                docStartIdx, docStopIdx, docLine, docCol, null,
+                formatMultiStemFilenameError(fileName, ext, dotParts.length),
+                stemDiagSpan.start(), stemDiagSpan.end(), stemDiagSpan.line(), stemDiagSpan.column(), null,
                 DiagnosticBag.ERR_INVALID_FILENAME_STEM
             );
-            fatalPathRejection = true;
+            invalidFilenameStem = true;
+          } else if (hasEmptyStemSegment(dotParts)) {
+            diagnosticBag.addError(
+                formatEmptyStemSegmentError(fileName, ext),
+                stemDiagSpan.start(), stemDiagSpan.end(), stemDiagSpan.line(), stemDiagSpan.column(), null,
+                DiagnosticBag.ERR_INVALID_FILENAME_STEM
+            );
+            invalidFilenameStem = true;
           }
         }
       }
     }
 
-    var body = doc.documentBody();
-    var metaEntry = body != null ? body.metaEntry(0) : null;
     Optional<StvnDocumentKind> expectedKindOpt =
         ext != null ? StvnDocumentKind.fromExtension(ext) : Optional.empty();
 
     if (metaEntry == null) {
       if (!skipPathIdentityChecks
-          && !fatalPathRejection
+          && !legacyExtensionRejected
+          && !invalidFilenameStem
           && !moduleCtx.bootstrapPreludeMode
           && !moduleCtx.flattenerMode
           && isMetaMandatoryForExtension(ext, expectedKindOpt)) {
         diagnosticBag.addError(
             "Mandatory :meta block missing; document kind '" + expectedKindOpt.get().keyword()
                 + "' is required for extension '" + ext + "'",
-            docStartIdx, docStopIdx, docLine, docCol, null,
+            rootAnchorSpan.start(), rootAnchorSpan.end(), rootAnchorSpan.line(), rootAnchorSpan.column(), null,
             DiagnosticBag.ERR_DOCUMENT_KIND_MISMATCH
         );
       }
@@ -1821,7 +1881,8 @@ public final class StvnDefsLowerer {
                   || expectedKindOpt.get() == StvnDocumentKind.BODY_INCLUDE))
           || ".stvn_b".equals(ext)
           || ".stvn_bd".equals(ext)
-          || (dotParts != null && dotParts.length == 2 && !dotParts[1].isEmpty() && !isReservedDomain(dotParts[1]));
+          || (!invalidFilenameStem && dotParts != null && dotParts.length == 2
+              && !dotParts[1].isEmpty() && !isReservedDomain(dotParts[1]));
       String emptyMetaMsg = metaMandatory
           ? "Empty '" + StvnVocabulary.KEYWORD_META + " {}' section is prohibited; declare document identity facets ("
               + StvnVocabulary.FACET_KW_META_NAME + ", " + StvnVocabulary.FACET_KW_META_DOMAIN + ", "
@@ -2020,7 +2081,7 @@ public final class StvnDefsLowerer {
       }
     }
 
-    if (!skipPathIdentityChecks && !fatalPathRejection && !moduleCtx.bootstrapPreludeMode) {
+    if (!skipPathIdentityChecks && !legacyExtensionRejected && !moduleCtx.bootstrapPreludeMode) {
       if (declaredKind != null && expectedKindOpt.isPresent() && declaredKind != expectedKindOpt.get()) {
         Span sp = kindNode != null ? Span.ofContext(kindNode) : kwMetaSpan(metaEntry);
         diagnosticBag.addError(
@@ -2042,7 +2103,7 @@ public final class StvnDefsLowerer {
         );
       }
 
-      if (dotParts != null && dotParts.length >= 1) {
+      if (!invalidFilenameStem && dotParts != null && dotParts.length >= 1) {
         String stemName = dotParts[0];
         if (nameValidForStem && declaredName != null && !declaredName.equals(stemName)) {
           Span sp = nameNode != null ? Span.ofContext(nameNode) : kwMetaSpan(metaEntry);
@@ -2119,6 +2180,47 @@ public final class StvnDefsLowerer {
       return Span.ofToken(metaEntry.KW_META().getSymbol());
     }
     return Span.ofContext(metaEntry);
+  }
+
+  private static String formatMultiStemFilenameError(String fileName, String ext, int stemCount) {
+    return "Invalid filename stem '" + fileName + "': found " + stemCount
+        + " dot-separated stem segments before '" + ext
+        + "'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)";
+  }
+
+  private static String formatEmptyStemSegmentError(String fileName, String ext) {
+    return "Invalid filename stem '" + fileName + "': empty stem segment before '" + ext
+        + "' is prohibited; filename must contain exactly one or two non-empty dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)";
+  }
+
+  private static boolean hasEmptyStemSegment(String[] dotParts) {
+    for (String part : dotParts) {
+      if (part.isEmpty()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static Span resolveRootOpeningBraceOrStartSpan(StvnParser.StvnDocumentContext doc) {
+    if (doc.LBRACE() != null && doc.LBRACE().getSymbol() != null) {
+      Token lb = doc.LBRACE().getSymbol();
+      if (lb.getTokenIndex() >= 0
+          && lb.getStartIndex() >= 0
+          && lb.getStopIndex() >= lb.getStartIndex()
+          && lb.getText() != null
+          && !lb.getText().startsWith("<missing")) {
+        return Span.ofToken(lb);
+      }
+    }
+    Token docStart = doc.getStart();
+    if (docStart != null && docStart.getInputStream() != null) {
+      int streamSize = docStart.getInputStream().size();
+      int start = Math.max(0, Math.min(docStart.getStartIndex(), streamSize));
+      int stop = streamSize == 0 ? 0 : Math.min(streamSize, Math.max(start + 1, docStart.getStopIndex() + 1));
+      return new Span(start, stop, Math.max(1, docStart.getLine()), Math.max(0, docStart.getCharPositionInLine()));
+    }
+    return new Span(0, 0, 1, 0);
   }
 
   private static boolean validateDocumentSectionEligibility(

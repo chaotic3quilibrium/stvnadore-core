@@ -225,7 +225,7 @@ FENCE_START : '"""[' FENCE_TAG_CHAR+ ']' ' '* FENCE_NEWLINE {
     }
 } ;
 
-PROHIBITED_FENCE_START : '"""->[' ~[\r\n]* FENCE_NEWLINE {
+PROHIBITED_FENCE_START : '"""->[' ( ~[\r\n"] | '"' ~[\r\n"] | '""' ~[\r\n"] )* FENCE_NEWLINE {
     setType(MALFORMED_FENCE_OPEN);
     pushMode(MALFORMED_FENCED_STRING);
 } ;

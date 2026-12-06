@@ -1,0 +1,18 @@
+{
+  :meta {
+    #name "map_entry_malformed_arity_zero_one_excess_isolation"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 12 5 320 322 "STVN Syntax Error: empty map entry '[]': expected '[key value]'" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 13 11 333 334 "STVN Syntax Error: incomplete map entry: expected value before ']' in '[key value]'" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 14 6 340 343 "Constraint violation (:AxisCode): String length 1 violates #minSize constraint (2) (Size 1 outside allowable range [2, 8])" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 14 9 343 344 "STVN Syntax Error: incomplete map entry: expected value before ']' in '[key value]'" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 15 20 364 381 "STVN Syntax Error: excess elements in map entry: expected '[key value]', found 4 elements" )
+  ]
+}

@@ -14,6 +14,7 @@ import org.stvnadore.core.ir.StvnDefsCatalog;
 import org.stvnadore.core.ir.StvnDocumentMeta;
 import org.stvnadore.core.ir.StvnSchema;
 import org.stvnadore.core.lowering.StvnDefsLowerer;
+import org.stvnadore.core.lowering.StvnReachabilityAndCasVerifier;
 import org.stvnadore.core.parser.StvnLexer;
 import org.stvnadore.core.parser.StvnParser;
 import org.stvnadore.core.parser.StvnSyntaxErrorSanitizer;
@@ -217,22 +218,23 @@ public final class StvnSchemaFlattener {
     }
 
     StvnDefsCatalog prelude = StvnPrelude.preludeCatalog();
-    TreeMap<String, String> sortedDefinitions = new TreeMap<>();
+    Map<String, StvnSchema> userNominalTypes = new LinkedHashMap<>();
+    for (var typeEntry : lowered.defs().nominalTypes().entrySet()) {
+      String typeName = typeEntry.getKey();
+      if (!prelude.nominalTypes().containsKey(typeName)) {
+        userNominalTypes.put(typeName, typeEntry.getValue());
+      }
+    }
+    Map<String, StvnSchema> orderedNominalTypes =
+        StvnReachabilityAndCasVerifier.topologicalSortLexicographical(userNominalTypes);
 
+    TreeMap<String, StvnDefsCatalog.StvnConstant> sortedConstants = new TreeMap<>();
     for (var constEntry : lowered.defs().constants().entrySet()) {
       String constName = constEntry.getKey();
       if (prelude.constants().containsKey(constName)) {
         continue;
       }
-      sortedDefinitions.put(constName, formatCanonicalConstant(constName, constEntry.getValue()));
-    }
-
-    for (var typeEntry : lowered.defs().nominalTypes().entrySet()) {
-      String typeName = typeEntry.getKey();
-      if (prelude.nominalTypes().containsKey(typeName)) {
-        continue;
-      }
-      sortedDefinitions.put(typeName, formatCanonicalType(typeName, typeEntry.getValue()));
+      sortedConstants.put(constName, constEntry.getValue());
     }
 
     try {
@@ -259,37 +261,16 @@ public final class StvnSchemaFlattener {
 
       layout.writeLiteral(StvnVocabulary.KEYWORD_DEFS);
       layout.openGroup(StvnVocabulary.DELIM_OPEN_BRACE);
-      for (String renderedDef : sortedDefinitions.values()) {
-        layout.writeLiteral(renderedDef);
+      for (var typeEntry : orderedNominalTypes.entrySet()) {
+        layout.writeLiteral(typeEntry.getKey());
+        CanonicalStvnWriter.writeSchemaDefinitionBody(typeEntry.getValue(), layout);
+      }
+      for (var constEntry : sortedConstants.entrySet()) {
+        CanonicalStvnWriter.writeConstantDefinition(constEntry.getKey(), constEntry.getValue(), layout);
       }
       layout.closeGroup(StvnVocabulary.DELIM_CLOSE_BRACE);
 
       layout.closeGroup(StvnVocabulary.DELIM_CLOSE_BRACE);
-      layout.flush();
-      return sw.toString();
-    } catch (IOException e) {
-      throw new RuntimeException("Unreachable IOException in StringWriter", e);
-    }
-  }
-
-  private static String formatCanonicalConstant(String constName, StvnDefsCatalog.StvnConstant constant) {
-    try {
-      StringWriter sw = new StringWriter();
-      CanonicalLayoutWriter layout = new CanonicalLayoutWriter(sw);
-      CanonicalStvnWriter.writeConstantDefinition(constName, constant, layout);
-      layout.flush();
-      return sw.toString();
-    } catch (IOException e) {
-      throw new RuntimeException("Unreachable IOException in StringWriter", e);
-    }
-  }
-
-  private static String formatCanonicalType(String typeName, StvnSchema schema) {
-    try {
-      StringWriter sw = new StringWriter();
-      CanonicalLayoutWriter layout = new CanonicalLayoutWriter(sw);
-      layout.writeLiteral(typeName);
-      CanonicalStvnWriter.writeSchemaDefinitionBody(schema, layout);
       layout.flush();
       return sw.toString();
     } catch (IOException e) {

@@ -1,0 +1,17 @@
+{
+  :meta {
+    #name "defs_type_before_const_topological_provider"
+    #domain "core_test"
+    #kind #DEFS
+  }
+  :defs {
+    #CALIB_NOTE :CorrelatorNote "PHASE-LOCKED"
+    :package :interferometry/delay {
+      #DEFAULT_WINDOW :RelayWindowTuple ( 10 500 )
+      :RelayWindowTuple :Tuple( :WindowStartNs :WindowSpanNs )
+      :WindowSpanNs { #ns #minIncl 1 #maxExcl 1000000 } :TimeEpoch
+      :WindowStartNs { #ns #minIncl 0 #maxExcl 1000000 } :TimeEpoch
+    }
+    :CorrelatorNote { #minSize 2 #maxSize 64 } :String
+  }
+}

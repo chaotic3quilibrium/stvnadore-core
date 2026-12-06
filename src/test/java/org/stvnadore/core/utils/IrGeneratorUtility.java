@@ -45,6 +45,10 @@ public final class IrGeneratorUtility {
       Path.of("shared-fixtures", "syntax", "valid", "modules", "network_primitives.stvn_d");
   private static final Path NETWORK_PRIMITIVES_BIN_SUBPATH =
       Path.of("shared-fixtures", "syntax", "valid", "modules", "network_primitives.stvn_bd");
+  private static final Path TOPO_CONST_PROVIDER_DEFS_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "valid", "modules", "defs_type_before_const_topological_provider.core_test.stvn_d");
+  private static final Path TOPO_CONST_PROVIDER_BIN_SUBPATH =
+      Path.of("shared-fixtures", "syntax", "valid", "modules", "defs_type_before_const_topological_provider.core_test.stvn_bd");
   private static final Path INVALID_METADATA_SUBPATH =
       Path.of("shared-fixtures", "syntax", "invalid", "metadata");
   private static final String PRELUDE_TYPE_PREFIX = StvnVocabulary.SIGIL_TYPIC + "org/stvnadore/prelude/";
@@ -60,6 +64,8 @@ public final class IrGeneratorUtility {
     Path substrateSchemaPath = baseDir.resolve(SUBSTRATE_SCHEMA_SUBPATH).normalize();
     Path networkPrimitivesDefsPath = baseDir.resolve(NETWORK_PRIMITIVES_DEFS_SUBPATH).normalize();
     Path networkPrimitivesBinPath = baseDir.resolve(NETWORK_PRIMITIVES_BIN_SUBPATH).normalize();
+    Path topoConstProviderDefsPath = baseDir.resolve(TOPO_CONST_PROVIDER_DEFS_SUBPATH).normalize();
+    Path topoConstProviderBinPath = baseDir.resolve(TOPO_CONST_PROVIDER_BIN_SUBPATH).normalize();
     boolean updateMode = Boolean.getBoolean("updateSnapshots");
 
     System.out.println("Starting Option B2 pure-IR snapshot generation pipeline...");
@@ -67,9 +73,12 @@ public final class IrGeneratorUtility {
     if (updateMode) {
       MetadataFixtureGenerator.main(new String[0]);
       normalizeTextualFixturesToLf(sharedFixturesRoot);
-      generateBinaryDefsFixture(networkPrimitivesDefsPath, networkPrimitivesBinPath);
+      syncBinaryDefsFixture(networkPrimitivesDefsPath, networkPrimitivesBinPath, true);
+      syncBinaryDefsFixture(topoConstProviderDefsPath, topoConstProviderBinPath, true);
       syncNegativeBinaryDefsFixtures(true);
     } else {
+      syncBinaryDefsFixture(networkPrimitivesDefsPath, networkPrimitivesBinPath, false);
+      syncBinaryDefsFixture(topoConstProviderDefsPath, topoConstProviderBinPath, false);
       syncNegativeBinaryDefsFixtures(false);
     }
 
@@ -116,7 +125,11 @@ public final class IrGeneratorUtility {
         || name.endsWith(".stvn_di");
   }
 
-  private static void generateBinaryDefsFixture(Path sourceDefsPath, Path targetBinDefsPath) throws IOException {
+  private static void syncBinaryDefsFixture(
+      Path sourceDefsPath,
+      Path targetBinDefsPath,
+      boolean writeToDisk
+  ) throws IOException {
     String source = Files.readString(sourceDefsPath, StandardCharsets.UTF_8).replace("\r\n", "\n");
     var compilation = StvnCompiler.compile(source, sourceDefsPath.toString(), StvnParserConfig.DEFAULT);
     if (compilation.hasErrors()) {
@@ -128,8 +141,18 @@ public final class IrGeneratorUtility {
     ByteBuffer buf = encoder.encode(doc);
     byte[] encoded = new byte[buf.remaining()];
     buf.get(encoded);
-    Files.write(targetBinDefsPath, encoded);
-    System.out.printf("  [UPDATED] %s (%d bytes)%n", targetBinDefsPath.getFileName(), encoded.length);
+    if (writeToDisk) {
+      Files.write(targetBinDefsPath, encoded);
+      System.out.printf("  [UPDATED] %s (%d bytes)%n", targetBinDefsPath.getFileName(), encoded.length);
+    } else {
+      if (!Files.exists(targetBinDefsPath)) {
+        throw new IllegalStateException("Missing positive .stvn_bd fixture: " + targetBinDefsPath);
+      }
+      byte[] actual = Files.readAllBytes(targetBinDefsPath);
+      if (!Arrays.equals(encoded, actual)) {
+        throw new IllegalStateException("Binary drift detected in positive .stvn_bd fixture: " + targetBinDefsPath);
+      }
+    }
   }
 
   private record NegativeBinaryDefsSpec(

@@ -205,15 +205,15 @@ public final class CanonicalStvnWriter implements StvnTextPrinter {
       layout.writeLiteral(StvnVocabulary.KEYWORD_DEFS);
       layout.openGroup(StvnVocabulary.DELIM_OPEN_BRACE);
 
+      for (var typeEntry : defs.nominalTypes().entrySet()) {
+        layout.writeLiteral(typeEntry.getKey());
+        writeSchemaDefinitionBody(typeEntry.getValue(), layout);
+      }
+
       for (var constEntry : defs.constants().entrySet()) {
         layout.writeLiteral(constEntry.getKey());
         writeSchemaReferenceOrInline(constEntry.getValue().schema(), layout);
         writeCanonicalValue(constEntry.getValue().value(), layout);
-      }
-
-      for (var typeEntry : defs.nominalTypes().entrySet()) {
-        layout.writeLiteral(typeEntry.getKey());
-        writeSchemaDefinitionBody(typeEntry.getValue(), layout);
       }
 
       layout.closeGroup(StvnVocabulary.DELIM_CLOSE_BRACE);

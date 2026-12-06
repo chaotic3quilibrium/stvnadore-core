@@ -382,6 +382,7 @@ public final class StvnPayloadLowerer {
     }
     if (isMalformedSyntaxContext(ctx)) {
       scanLexicalSimpleStringEscapesInSubtree(ctx, diagnosticBag);
+      scanMalformedMapEntriesInSubtree(ctx, diagnosticBag);
       Span span = Span.ofContext(ctx);
       RuntimeException cause = new MalformedPayloadException(
           "STVN Syntax Error: malformed value expression", span.start(), span.end());
@@ -399,6 +400,7 @@ public final class StvnPayloadLowerer {
       if (!queue.isEmpty()) {
         StreamItem leftover = queue.removeFirst();
         scanLexicalSimpleStringEscapesInSubtree(leftover.sourceCtx(), diagnosticBag);
+        scanMalformedMapEntriesInSubtree(leftover.sourceCtx(), diagnosticBag);
         Span span = leftover.itemSpan();
         String msg = "STVN Syntax Error: unexpected trailing value token '" + leftover.displayText() + "'";
         RuntimeException cause = new MalformedPayloadException(msg, span.start(), span.end());
@@ -622,6 +624,122 @@ public final class StvnPayloadLowerer {
     for (int i = 0; i < root.getChildCount(); i++) {
       scanLexicalSimpleStringEscapesInSubtree(root.getChild(i), diagnosticBag);
     }
+  }
+
+  /**
+   * Scans an ANTLR parse subtree for balanced wrong-arity {@link StvnParser.MapEntryContext} nodes
+   * and records {@code E002} ({@code STVN_SYNTAX_ERROR}) diagnostics idempotently in left-to-right source order.
+   *
+   * @param root          parse tree root to inspect, or {@code null}
+   * @param diagnosticBag target diagnostic accumulator
+   */
+  public static void scanMalformedMapEntriesInSubtree(
+      @Nullable ParseTree root,
+      DiagnosticBag diagnosticBag
+  ) {
+    scanMalformedMapEntriesInSubtree(root, diagnosticBag, false);
+  }
+
+  private static void scanMalformedMapEntriesInSubtree(
+      @Nullable ParseTree root,
+      DiagnosticBag diagnosticBag,
+      boolean skipRoot
+  ) {
+    if (root == null) {
+      return;
+    }
+    if (!skipRoot && root instanceof StvnParser.MapEntryContext entryCtx && entryCtx.exception == null) {
+      Token openTok = entryCtx.LBRACK() != null ? entryCtx.LBRACK().getSymbol() : null;
+      Token closeTok = entryCtx.RBRACK() != null ? entryCtx.RBRACK().getSymbol() : null;
+      if (isRealDelimiterToken(openTok) && isRealDelimiterToken(closeTok)) {
+        List<StvnParser.ValueContext> vals = entryCtx.value();
+        if (vals.isEmpty()) {
+          Span emptySpan = resolveContainerUnderflowSpan(entryCtx, entryCtx.LBRACK(), entryCtx.RBRACK(), true);
+          String msg = formatEmptyMapEntryMessage();
+          recordLiteralDiagnosticIdempotent(
+              diagnosticBag, msg, emptySpan,
+              new MalformedPayloadException(msg, emptySpan.start(), emptySpan.end()),
+              "E002", "STVN_SYNTAX_ERROR"
+          );
+        } else if (vals.size() == 1 && !isBinaryPrefixTaggedMapEntryCandidate(vals.getFirst())) {
+          Span incompleteSpan = resolveContainerUnderflowSpan(entryCtx, entryCtx.LBRACK(), entryCtx.RBRACK(), false);
+          String msg = formatIncompleteMapEntryMessage();
+          recordLiteralDiagnosticIdempotent(
+              diagnosticBag, msg, incompleteSpan,
+              new MalformedPayloadException(msg, incompleteSpan.start(), incompleteSpan.end()),
+              "E002", "STVN_SYNTAX_ERROR"
+          );
+        } else if (vals.size() > 2) {
+          Span firstExcess = Span.ofContext(vals.get(2));
+          Span lastExcess = Span.ofContext(vals.getLast());
+          Span excessSlice = new Span(
+              firstExcess.start(),
+              lastExcess.end(),
+              firstExcess.line(),
+              firstExcess.column()
+          );
+          String msg = formatExcessMapEntryMessage(vals.size());
+          recordLiteralDiagnosticIdempotent(
+              diagnosticBag, msg, excessSlice,
+              new MalformedPayloadException(msg, excessSlice.start(), excessSlice.end()),
+              "E002", "STVN_SYNTAX_ERROR"
+          );
+        }
+      }
+    }
+    for (int i = 0; i < root.getChildCount(); i++) {
+      scanMalformedMapEntriesInSubtree(root.getChild(i), diagnosticBag, false);
+    }
+  }
+
+  /**
+   * Returns {@code true} when {@code valCtx} is a binary prefix-tagged value ({@code #Some v},
+   * {@code #Left v}, {@code #Right v}, or {@code #<k> v}) that can unwrap into two map-entry slots
+   * when {@code keySchema} is an {@code :Enum} variant or {@code #CONST}.
+   *
+   * @param valCtx the single value context inside a {@code mapEntry}
+   * @return {@code true} if binary prefix-tagged; {@code false} otherwise
+   */
+  public static boolean isBinaryPrefixTaggedMapEntryCandidate(StvnParser.ValueContext valCtx) {
+    if (valCtx.explicitOptionValue() != null) {
+      return valCtx.explicitOptionValue().value() != null;
+    }
+    return valCtx.explicitEitherValue() != null || valCtx.explicitUnionValue() != null;
+  }
+
+  /**
+   * Formats the normative STE diagnostic message for an empty {@code []} map entry.
+   *
+   * @return formatted {@code E002} message
+   */
+  public static String formatEmptyMapEntryMessage() {
+    return "STVN Syntax Error: empty map entry '"
+        + StvnVocabulary.DELIM_OPEN_BRACKET + StvnVocabulary.DELIM_CLOSE_BRACKET
+        + "': expected '" + StvnVocabulary.DELIM_OPEN_BRACKET + "key value"
+        + StvnVocabulary.DELIM_CLOSE_BRACKET + "'";
+  }
+
+  /**
+   * Formats the normative STE diagnostic message for a single-element {@code [k]} map entry.
+   *
+   * @return formatted {@code E002} message
+   */
+  public static String formatIncompleteMapEntryMessage() {
+    return "STVN Syntax Error: incomplete map entry: expected value before '"
+        + StvnVocabulary.DELIM_CLOSE_BRACKET + "' in '"
+        + StvnVocabulary.DELIM_OPEN_BRACKET + "key value" + StvnVocabulary.DELIM_CLOSE_BRACKET + "'";
+  }
+
+  /**
+   * Formats the normative STE diagnostic message for an excess-element {@code [k v extra ...]} map entry.
+   *
+   * @param elementCount actual number of elements parsed inside the map entry ({@code >= 3})
+   * @return formatted {@code E002} message
+   */
+  public static String formatExcessMapEntryMessage(int elementCount) {
+    return "STVN Syntax Error: excess elements in map entry: expected '"
+        + StvnVocabulary.DELIM_OPEN_BRACKET + "key value" + StvnVocabulary.DELIM_CLOSE_BRACKET
+        + "', found " + elementCount + " elements";
   }
 
   private static StvnDiagnostic recordLiteralDiagnosticIdempotent(
@@ -2114,6 +2232,7 @@ public final class StvnPayloadLowerer {
       DiagnosticBag bag
   ) {
     scanLexicalSimpleStringEscapesInSubtree(ctx, bag);
+    scanMalformedMapEntriesInSubtree(ctx, bag);
     Span span = Span.ofContext(ctx);
     DiagnosticBag.DualCode dual = DiagnosticBag.resolveDualCodes(poisoned.primaryDiagnosticCode());
     StvnDiagnostic synthetic = new StvnDiagnostic(
@@ -3806,6 +3925,8 @@ public final class StvnPayloadLowerer {
             return lowerListContainer(coll.listLiteral(), setSchema, setSchema.elementSchema(),
                 setSchema.minSize(), setSchema.maxSize(), true, label);
           }
+          scanLexicalSimpleStringEscapesInSubtree(coll.listLiteral(), diagnosticBag);
+          scanMalformedMapEntriesInSubtree(coll.listLiteral(), diagnosticBag);
           String msg = "Type mismatch" + mismatchCtx + ": expected " + expectedKind
               + ", found collection constructor " + StvnVocabulary.TYPE_SEQ;
           throw abort(
@@ -3817,6 +3938,8 @@ public final class StvnPayloadLowerer {
           if (schema instanceof StvnSchema.TupleSchema tupleSchema) {
             return lowerTupleContainer(coll.tupleLiteral(), tupleSchema);
           }
+          scanLexicalSimpleStringEscapesInSubtree(coll.tupleLiteral(), diagnosticBag);
+          scanMalformedMapEntriesInSubtree(coll.tupleLiteral(), diagnosticBag);
           String msg = "Type mismatch" + mismatchCtx + ": expected " + expectedKind
               + ", found product constructor " + StvnVocabulary.TYPE_TUPLE;
           throw abort(
@@ -3828,6 +3951,8 @@ public final class StvnPayloadLowerer {
           if (schema instanceof StvnSchema.MapSchema mapSchema) {
             return lowerMapContainer(coll.mapLiteral(), mapSchema, label);
           }
+          scanLexicalSimpleStringEscapesInSubtree(coll.mapLiteral(), diagnosticBag);
+          scanMalformedMapEntriesInSubtree(coll.mapLiteral(), diagnosticBag);
           String msg = "Type mismatch" + mismatchCtx + ": expected " + expectedKind
               + ", found collection constructor " + StvnVocabulary.TYPE_MAP;
           throw abort(
@@ -4256,6 +4381,7 @@ public final class StvnPayloadLowerer {
           // Excess slot (M > N): consume without emitting secondary per-element type errors
           StreamItem excessItem = queue.removeFirst();
           scanLexicalSimpleStringEscapesInSubtree(excessItem.sourceCtx(), diagnosticBag);
+          scanMalformedMapEntriesInSubtree(excessItem.sourceCtx(), diagnosticBag);
           excessSpans.add(headSpan);
         }
         slot++;
@@ -4296,14 +4422,14 @@ public final class StvnPayloadLowerer {
         Span entrySpan = Span.ofContext(entryCtx);
         entrySpans.add(entrySpan);
 
-        if (entryCtx.exception != null || entryCtx.value().size() < 2
-            || isMalformedSyntaxContext(entryCtx.value(0))
-            || isMalformedSyntaxContext(entryCtx.value(1))) {
+        if (entryCtx.exception != null) {
           scanLexicalSimpleStringEscapesInSubtree(entryCtx, diagnosticBag);
-          String msg = "STVN Syntax Error: map entry requires '[ key value ]' pair";
+          scanMalformedMapEntriesInSubtree(entryCtx, diagnosticBag, true);
+          Span errSpan = resolveContainerUnderflowSpan(entryCtx, entryCtx.LBRACK(), entryCtx.RBRACK(), false);
+          String msg = formatIncompleteMapEntryMessage();
           StvnDiagnostic diag = recordError(
-              diagnosticBag, msg, entrySpan,
-              new MalformedPayloadException(msg, entrySpan.start(), entrySpan.end()),
+              diagnosticBag, msg, errSpan,
+              new MalformedPayloadException(msg, errSpan.start(), errSpan.end()),
               "E002", "STVN_SYNTAX_ERROR", schemaContextMode);
           entries.add(new KeyValueEntry(
               new StvnErrorValue(mapSchema.keySchema(), diag),
@@ -4312,30 +4438,40 @@ public final class StvnPayloadLowerer {
           continue;
         }
 
-        StvnParser.ValueContext keyCtx = entryCtx.value(0);
-        StvnParser.ValueContext valCtx = entryCtx.value(1);
+        if (entryCtx.value().isEmpty()) {
+          Span emptySpan = resolveContainerUnderflowSpan(entryCtx, entryCtx.LBRACK(), entryCtx.RBRACK(), true);
+          String msg = formatEmptyMapEntryMessage();
+          StvnDiagnostic emptyDiag = recordError(
+              diagnosticBag, msg, emptySpan,
+              new MalformedPayloadException(msg, emptySpan.start(), emptySpan.end()),
+              "E002", "STVN_SYNTAX_ERROR", schemaContextMode);
+          entries.add(new KeyValueEntry(
+              new StvnErrorValue(mapSchema.keySchema(), emptyDiag),
+              new StvnErrorValue(mapSchema.valueSchema(), emptyDiag)
+          ));
+          continue;
+        }
 
+        Deque<StreamItem> entryQueue = new ArrayDeque<>();
+        for (StvnParser.ValueContext vCtx : entryCtx.value()) {
+          entryQueue.addLast(toStreamItem(vCtx));
+        }
+
+        StreamItem keyHead = entryQueue.getFirst();
+        int beforeKeySize = entryQueue.size();
         StvnValue loweredKey;
         try {
-          Deque<StreamItem> kq = new ArrayDeque<>();
-          kq.addLast(toStreamItem(keyCtx));
-          loweredKey = evaluateNext(kq, mapSchema.keySchema());
+          loweredKey = evaluateNext(entryQueue, mapSchema.keySchema());
         } catch (LoweringAbortException e) {
+          if (entryQueue.size() == beforeKeySize) {
+            entryQueue.removeFirst();
+          }
           loweredKey = new StvnErrorValue(mapSchema.keySchema(), e.diagnostic());
         }
-
-        StvnValue loweredVal;
-        try {
-          Deque<StreamItem> vq = new ArrayDeque<>();
-          vq.addLast(toStreamItem(valCtx));
-          loweredVal = evaluateNext(vq, mapSchema.valueSchema());
-        } catch (LoweringAbortException e) {
-          loweredVal = new StvnErrorValue(mapSchema.valueSchema(), e.diagnostic());
-        }
+        Span keySpan = entryQueue.size() == beforeKeySize ? keyHead.tagSpan() : keyHead.itemSpan();
 
         if (!containsErrorValue(loweredKey)) {
           if (!seenKeys.add(canonicalEqualityKey(loweredKey))) {
-            Span keySpan = Span.ofContext(keyCtx);
             String msg = "Duplicate map key detected";
             StvnDiagnostic dupKeyDiag = recordError(
                 diagnosticBag, msg, keySpan,
@@ -4345,15 +4481,98 @@ public final class StvnPayloadLowerer {
           }
         }
 
+        if (entryQueue.isEmpty()) {
+          Token closeTok = entryCtx.RBRACK() != null ? entryCtx.RBRACK().getSymbol() : null;
+          if (isRealDelimiterToken(closeTok)) {
+            Span incompleteSpan = Span.ofToken(closeTok);
+            String msg = formatIncompleteMapEntryMessage();
+            StvnDiagnostic incompleteDiag = recordError(
+                diagnosticBag, msg, incompleteSpan,
+                new MalformedPayloadException(msg, incompleteSpan.start(), incompleteSpan.end()),
+                "E002", "STVN_SYNTAX_ERROR", schemaContextMode);
+            entries.add(new KeyValueEntry(
+                loweredKey,
+                new StvnErrorValue(mapSchema.valueSchema(), incompleteDiag)
+            ));
+          } else {
+            Span fallbackSpan = Span.ofContext(entryCtx);
+            String msg = formatIncompleteMapEntryMessage();
+            StvnDiagnostic syntheticDiag = new StvnDiagnostic(
+                msg,
+                DiagnosticSeverity.ERROR,
+                fallbackSpan.line(),
+                fallbackSpan.column(),
+                fallbackSpan.start(),
+                fallbackSpan.end(),
+                new MalformedPayloadException(msg, fallbackSpan.start(), fallbackSpan.end()),
+                Optional.of("E002"),
+                Optional.of("STVN_SYNTAX_ERROR")
+            ).withSourcePath(diagnosticBag.defaultSourcePath().orElse(null));
+            boolean alreadyReportedMissingClose = diagnosticBag.toList().stream()
+                .anyMatch(d -> d.severity() == DiagnosticSeverity.ERROR
+                    && d.startOffset() >= fallbackSpan.start()
+                    && "E002".equals(d.canonicalCode().orElse("")));
+            if (!alreadyReportedMissingClose) {
+              diagnosticBag.add(syntheticDiag);
+            }
+            entries.add(new KeyValueEntry(
+                loweredKey,
+                new StvnErrorValue(mapSchema.valueSchema(), syntheticDiag)
+            ));
+          }
+          continue;
+        }
+
+        StreamItem valHead = entryQueue.getFirst();
+        int beforeValSize = entryQueue.size();
+        StvnValue loweredVal;
+        try {
+          loweredVal = evaluateNext(entryQueue, mapSchema.valueSchema());
+        } catch (LoweringAbortException e) {
+          if (entryQueue.size() == beforeValSize) {
+            entryQueue.removeFirst();
+          }
+          loweredVal = new StvnErrorValue(mapSchema.valueSchema(), e.diagnostic());
+        }
+        Span valSpan = entryQueue.size() == beforeValSize ? valHead.tagSpan() : valHead.itemSpan();
+
         if (mapSchema.invertible() && !containsErrorValue(loweredVal)) {
           if (!seenValues.add(canonicalEqualityKey(loweredVal))) {
-            Span valSpan = Span.ofContext(valCtx);
             String msg = "Duplicate inverted map value detected";
             StvnDiagnostic dupValDiag = recordError(
                 diagnosticBag, msg, valSpan,
                 new StvnCollectionCollisionException(msg, valSpan.start(), valSpan.end()),
                 "E018", DiagnosticBag.ERR_DUPLICATE_INVERTED_MAP_VALUE, schemaContextMode);
             loweredVal = new StvnErrorValue(mapSchema.valueSchema(), dupValDiag);
+          }
+        }
+
+        if (!entryQueue.isEmpty()) {
+          int slotCount = 2;
+          Span firstExcess = entryQueue.getFirst().itemSpan();
+          Span lastExcess = firstExcess;
+          while (!entryQueue.isEmpty()) {
+            StreamItem excessItem = entryQueue.removeFirst();
+            lastExcess = excessItem.itemSpan();
+            scanLexicalSimpleStringEscapesInSubtree(excessItem.sourceCtx(), diagnosticBag);
+            scanMalformedMapEntriesInSubtree(excessItem.sourceCtx(), diagnosticBag);
+            slotCount++;
+          }
+          Span excessSlice = new Span(
+              firstExcess.start(),
+              lastExcess.end(),
+              firstExcess.line(),
+              firstExcess.column()
+          );
+          String msg = formatExcessMapEntryMessage(slotCount);
+          StvnDiagnostic excessDiag = recordError(
+              diagnosticBag, msg, excessSlice,
+              new MalformedPayloadException(msg, excessSlice.start(), excessSlice.end()),
+              "E002", "STVN_SYNTAX_ERROR", schemaContextMode);
+          if (!containsErrorValue(loweredVal)) {
+            loweredVal = new StvnErrorValue(mapSchema.valueSchema(), excessDiag);
+          } else if (!containsErrorValue(loweredKey)) {
+            loweredKey = new StvnErrorValue(mapSchema.keySchema(), excessDiag);
           }
         }
 

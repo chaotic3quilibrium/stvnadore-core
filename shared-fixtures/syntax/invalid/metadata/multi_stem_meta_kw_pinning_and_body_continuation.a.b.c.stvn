@@ -1,0 +1,12 @@
+// Multi-stem 4-segment filename verifying ':meta' KW_META pinning and Pass 2/3 continuation
+{
+  :meta {
+    #name "wrong_local_name"
+    #kind #BODY
+  }
+  :defs {
+    :RedundantWidth { #size 32 #minIncl 10 #maxExcl 100 } :Int
+  }
+  :type :RedundantWidth
+  :body 5
+}
