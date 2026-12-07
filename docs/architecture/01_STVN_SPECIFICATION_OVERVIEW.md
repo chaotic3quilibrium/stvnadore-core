@@ -94,6 +94,8 @@ import java.util.Optional;
 public sealed interface StvnValue {
   StvnSchema schema();
 
+  record KeyValueEntry(StvnValue key, StvnValue value) {}
+
   record StvnBoolean(StvnSchema schema, boolean value) implements StvnValue {}
   record StvnInt(StvnSchema schema, BigInteger value) implements StvnValue {}
   record StvnFloat(StvnSchema schema, BigDecimal decimalValue, boolean negativeZero, Ieee754SpecialKind specialKind) implements StvnValue {}
@@ -107,7 +109,7 @@ public sealed interface StvnValue {
   record StvnUnion(StvnSchema schema, BigInteger oneBasedBranchIndex, StvnValue value) implements StvnValue {}
   record StvnSeq(StvnSchema schema, List<StvnValue> elements) implements StvnValue {}
   record StvnSet(StvnSchema schema, List<StvnValue> elements) implements StvnValue {}
-  record StvnMap(StvnSchema schema, List<MapEntryValue> entries) implements StvnValue {}
+  record StvnMap(StvnSchema schema, List<KeyValueEntry> entries) implements StvnValue {}
   record StvnErrorValue(StvnSchema schema, StvnDiagnostic diagnostic) implements StvnValue {}
 }
 ```

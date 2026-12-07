@@ -7,7 +7,7 @@
 
 `stvnadore-core` is the high-performance, strongly typed value notation (STVN) engine and SDK for Java 21. Tailored for safety-critical environments demanding zero-copy binary serialization, orthogonal scalar foundations, algebraic type safety, deterministic content-addressable storage (CAS) fingerprinting, and value-oriented programming (VOP) models, `stvnadore-core` eliminates reference nulls and uninitialized states at compile-time and serialization boundaries.
 
-The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror`), and validated against a comprehensive test verification suite spanning 28 test classes and 884 tests covering structural schema hashing, zero-trust binary negotiation, arbitrary bit-width integers, tripartite temporal models, transitive enum subset filtering, canonical AST conversion, and POJO-free record marshalling.
+The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror`), and validated against a comprehensive test verification suite spanning 106 test classes and 2,637+ tests covering structural schema hashing, zero-trust binary negotiation, arbitrary bit-width integers, tripartite temporal models, transitive enum subset filtering, canonical pure-IR lowering, and POJO-free record marshalling.
 
 ---
 
@@ -75,9 +75,9 @@ Add the following Maven dependency to your `pom.xml`:
 The formal specifications governing the STVN grammar, CAS topology, binary protocols, and IDE integration are located in `docs/architecture/`:
 
 1. [01_STVN_SPECIFICATION_OVERVIEW.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md) — Dual-track grammar, Canonical IR records, algebraic sum/product types, and arbitrary bit-widths.
-2. [02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md) — 2/62 filesystem CAS sharding, envelope framing, PostgreSQL/H2 catalog DDL, and background projection sweeper.
+2. [02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md) — 2/64 filesystem CAS sharding, 2-element envelope framing, PostgreSQL/H2 3-table catalog DDL, and background projection sweeper.
 3. [03_BINARY_ENCODING_AND_ZERO_TRUST.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/03_BINARY_ENCODING_AND_ZERO_TRUST.md) — Byte 4 1:3:4 control byte architecture, Strategy `0x07` zero-trust verification, and tripartite temporal binary layouts.
-4. [04_INTELLIJ_PLUGIN_INTEGRATION.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/04_INTELLIJ_PLUGIN_INTEGRATION.md) — Grammar-Kit PSI tree, EDT discipline, sub-token diagnostic annotator, and schema flattener.
+4. [04_INTELLIJ_PLUGIN_INTEGRATION.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/04_INTELLIJ_PLUGIN_INTEGRATION.md) — Grammar-Kit PSI tree, EDT discipline, sub-token diagnostic annotator, VOP hermetic projection actions, and 3-scope Namespace Dependencies Browser.
 5. [SOUNDNESS_BOUNDARIES.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/SOUNDNESS_BOUNDARIES.md) — Nullability invariants, Tier 1 soundness, and JSpecify 1.0.0 boundary definitions.
 6. [STVN_LANGUAGE_SPEC.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/STVN_LANGUAGE_SPEC.md) — The complete data grammar specification.
 
@@ -103,7 +103,7 @@ import java.util.Optional;
 
 public record UserProfile(
     @StvnString(minSize = 1, maxSize = 64) String username,
-    @StvnInt(minIncl = 18, maxExcl = 151) int age,
+    @StvnInt(minIncl = 18, maxIncl = 150) int age,
     @StvnBits(value = 49, unsigned = true) BigInteger accountId,
     Optional<String> bio
 ) {
@@ -124,13 +124,24 @@ import java.util.Optional;
 
 public class Demonstration {
   public static void main(String[] args) {
-    // 1. Compile schema context (Map from String keys to variant values)
+    // 1. Compile nominal positional Tuple schema matching UserProfile components
     var schemaDoc = StvnCompiler.compile("""
         {
-          :type :Map( :String :Union( :String :Int { #unsigned #size 49 } :Int :Option( :String ) ) )
-          :body {}
+          :meta {
+            #name "user_profile"
+            #domain "identity"
+            #kind #BODY
+          }
+          :defs {
+            :Username { #minSize 1 #maxSize 64 } :String
+            :Age { #minIncl 18 #maxExcl 151 } :Int
+            :AccountId { #unsigned #size 49 } :Int
+            :UserProfile :Tuple( :Username :Age :AccountId :Option( :String ) )
+          }
+          :type :UserProfile
+          :body ( "placeholder" 18 0 #None )
         }
-        """).orElseThrow();
+        """, "user_profile.identity.stvn").orElseThrow();
     var schema = schemaDoc.requireRootType();
 
     // 2. Instantiate Java 21 Record
@@ -146,12 +157,12 @@ public class Demonstration {
 
     // 4. Assemble pure-IR StvnDocument and generate deterministic canonical STVN text
     var outputDoc = new StvnDocument(
-        Optional.empty(),
+        schemaDoc.meta(),
         schemaDoc.defs(),
         Optional.of(schema),
         Optional.of(stvnValue),
-        false,
-        false
+        schemaDoc.hasDefsSection(),
+        schemaDoc.hasIncludes()
     );
     String canonicalStvn = StvnCompiler.toCanonicalString(outputDoc);
     System.out.println("Canonical STVN Output:");
@@ -162,7 +173,7 @@ public class Demonstration {
     System.out.printf("CAS SHA-256: %s%n", java.util.HexFormat.of().formatHex(casFingerprint));
 
     // 6. Deserialize STVN IR back into a strongly typed Java 21 Record
-    StvnDocument parsedDoc = StvnCompiler.compile(canonicalStvn).orElseThrow();
+    StvnDocument parsedDoc = StvnCompiler.compile(canonicalStvn, "user_profile.identity.stvn").orElseThrow();
     UserProfile restored = StvnMapper.fromValue(parsedDoc.requirePayload(), UserProfile.class, schema).orElseThrow();
 
     assert restored.username().equals("stvn_engineer");
@@ -218,7 +229,13 @@ if (result.isSuccess()) {
 `stvnadore-core` natively supports transitive enum subset derivation via inclusive (`#filterIncl`) and exclusive (`#filterExcl`) facets:
 
 ```stvn
+// enum_subset.workflow.stvn
 {
+  :meta {
+    #name "enum_subset"
+    #domain "workflow"
+    #kind #BODY
+  }
   :defs {
     :Status :Enum [ #Pending #Active #Suspended #Deleted ]
     :WorkingStatus { #filterExcl [ #Deleted ] } :Status
@@ -234,7 +251,8 @@ The compiler enforces monotonic narrowing ($Child \subset Parent \subset Root$),
 ### Expected STVN String Output Format
 
 ```stvn
-{:type :Map(:String :Union(:String :Int { #unsigned #size 49 } :Int :Option(:String))) :body {["username" "stvn_engineer"] ["age" 28] ["accountId" 500000000000] ["bio" "Zero-copy zero-null VOP specialist"]}}
+// user_profile.identity.stvn
+{:meta{#name "user_profile" #domain "identity" #kind #BODY}:defs{:AccountId{#unsigned #size 49}:Int :Age{#minIncl 18 #maxExcl 151}:Int :Username{#minSize 1 #maxSize 64}:String :UserProfile :Tuple(:Username :Age :AccountId :Option(:String))}:type :UserProfile:body("stvn_engineer" 28 500000000000 #S "Zero-copy zero-null VOP specialist")}
 ```
 
 ---
@@ -245,11 +263,11 @@ The compiler enforces monotonic narrowing ($Child \subset Parent \subset Root$),
 
 STVN strictly segregates the lexical and semantic namespaces of types and values:
 
-* **Type Constructors (`:`)**: The colon prefix sigil is reserved exclusively for type constructors, annotations, and module keywords (e.g., `:type`, `:defs`, `:Boolean`, `:String`, `:Tuple`, `:Union`).
+* **Type Constructors (`:`)**: The colon prefix sigil is reserved exclusively for type constructors, annotations, and module keywords (e.g., `:meta`, `:type`, `:defs`, `:Boolean`, `:String`, `:Tuple`, `:Union`).
 * **Value Tokens & Constants (`#`)**: The hash prefix sigil is reserved for literal values, sum type algebraic tags, enum constants, and value constants in `:defs` (e.g., `#TRUE`, `#Some`, `#Left`, `#HTTP`, `#MAX_RETRY`).
 * **Path-Delimited Identifiers**: Identifiers support forward-slash namespaces in both type space (`:net/http/Status`) and value space (`#net/http/OK`), modularized via `:package` enclosures and lexical `:use` projections (supporting 1-to-many VOP nominal rebranding while enforcing coordinate-pinned `E005` duplicate-import and `E006` collision diagnostics).
 * **Symmetric Source & IR Formatting (`StvnSourceFormatter` & `AstPrettyPrinter`)**: Enforces 2-space indentation, comment-preserving canonical `:meta` and 5-tier facet sorting, and strict bracket symmetry across single-line (`[key value]`) and multi-line (`[` / `key` / `value` / `]`) `:Map` entries.
-* **Typed Constants in `:defs`**: Immutably binds compile-time constants: `#PORT { #unsigned #size 16 } :Int 8080`.
+* **Typed Constants in `:defs` (VOP Law 2)**: Immutably binds compile-time constants to nominal types or unadorned bootstrap scalars (`:Port { #unsigned #size 16 #minIncl 1 } :Int` followed by `#PORT :Port 8080`).
 * **Bare Variant Syntax vs. Strict Product Demarcation**: Sum variants apply directly to trailing values without function parentheses (`#Some 42`). Parentheses `( ... )` in STVN are strictly and exclusively product constructors (`:Tuple`). Parenthesizing a scalar variant (e.g., `#Some ( 42 )` for `:Option( { #unsigned } :Int )`) triggers a fatal `MalformedPayloadException`.
 
 ### 2. Value-Oriented Immutability & CAS Fingerprinting
@@ -258,13 +276,13 @@ Data models represent pure, immutable values:
 
 * **Deterministic Sequenced Ordering**: Collections in the Canonical IR (`StvnSeq`, `StvnSet`, and `StvnMap` in `org.stvnadore.core.ir.StvnValue`) preserve deterministic insertion order using deeply immutable unmodifiable lists.
 * **Invertible Bidirectional Maps (`{ #invertible } :Map`)**: Enforces dual-set uniqueness: all keys must be unique **and** all values must be unique. Duplicate values trigger `E018` (`INVERTIBLE_MAP_DUPLICATE`).
-* **Content-Addressable Storage (CAS)**: `StvnCompiler.computeCasFingerprint(StvnValue)` computes deterministic 32-byte SHA-256 fingerprints across canonically serialized representations.
+* **Content-Addressable Storage (CAS)**: `StvnCompiler.computeCasFingerprint(StvnDocument)` and `StvnCompiler.computeCasFingerprint(StvnValue)` compute deterministic 32-byte SHA-256 digests over canonical IR serializations, while `StvnSchemaFlattener.flatten` produces zero-bracket-padded hermetic `.stvn_d` preimages for `2/64` repository CAS storage.
 
 ### 3. Arbitrary Bit-Width Numeric Systems
 
 STVN natively supports arbitrary bit-width integers ($n \ge 1$) and orthogonal floating-point scalars:
 
-* **Signed & Unsigned Scalability**: `{ #size n } :Int` ($[-2^{n-1}, 2^{n-1}-1]$) and `{ #unsigned #size n } :Int` ($[0, 2^n-1]$) support arbitrary non-power-of-two bit-widths (e.g., `{ #size 8 } :Int`, `{ #size 16 } :Int`, `{ #unsigned #size 49 } :Int`).
+* **Signed & Unsigned Scalability**: `{ #size n } :Int` ($[-2^{n-1}, 2^{n-1})$) and `{ #unsigned #size n } :Int` ($[0, 2^n)$) support arbitrary non-power-of-two bit-widths (e.g., `{ #size 8 } :Int`, `{ #size 16 } :Int`, `{ #unsigned #size 49 } :Int`).
 * **High-Bit Binary Masking**: Binary decoders calculate $B = \lceil n/8 \rceil$ bytes and verify that unused upper bits in containment bytes are zero, throwing `StvnCorruptedBitPatternException` on illegal bit patterns.
 * **Exact Decimals**: `{ #exact } :Float` preserves arbitrary-precision decimal representations without IEEE 754 floating-point rounding hazards.
 

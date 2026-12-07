@@ -2,7 +2,7 @@
 
 - **Version:** 2.0.0
 - **Document ID:** `STVN-SPEC-LANG-02`
-- **Status:** Formal Technical Specification (RFC Proposal)
+- **Status:** Canonical Architecture Specification (2.0.0 General Availability)
 - **Governing Standard:** Simplified Technical English (STE-01 through STE-07)
 - **Foundational Baseline:** `STVN-VOP-MANIFESTO.md` (Canonical Foundation v1.0.0)
 - **Companion Specifications:**
@@ -526,7 +526,7 @@ STVN enforces strict lexical whitespace discipline and defines two distinct form
 - **Dead-Code Elimination:** Definitions unreferenced by the root `:type` or `:body` payload are strictly pruned in Pass 4 IR projections.
 - **Topological Ordering:** Retained definitions in `:defs` emit in topological dependency order (dependencies precede dependents) in Pass 4 IR projections.
 
-7. **String Capacity Governance (MCT § 3.1.3):**
+7. **String Capacity Governance (§ 5.1.5 & § 6.1):**
 
 - **Concrete Default Allocation Limit:** Unadorned `:String` instances default to character bounds `{ #minSize 0 #maxSize 16777216 }` (16 MiB allocation ceiling). Explicit `{ #minSize 0 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization.
 - **Default Inspection Threshold:** 4,096 characters.
@@ -1243,7 +1243,7 @@ Every lowered STVN `:String` value is a finite sequence of **Unicode Scalar Valu
    - **Rule 2 (Mandatory Unescaped Forward Slash):** `U+002F` (`/`) $\longrightarrow$ `/` (never `\/`).
    - **Rule 3 (Mandatory Uppercase `\uXXXX` `[0-9A-F]{4}` for `\r`, `\b`, `\f` & All § 1.3 Forbidden Raw Scalars):** `U+000D` (`CR`) $\longrightarrow$ `\u000D`, `U+0008` (`BS`) $\longrightarrow$ `\u0008`, `U+000C` (`FF`) $\longrightarrow$ `\u000C`, and every § 1.3 forbidden raw scalar (`U+0000`–`U+0007`, `U+000B`, `U+000E`–`U+001F`, `U+007F`, `U+0080`–`U+009F`, `U+061C`, `U+200E`–`U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`, `U+200B`, `U+2060`, `U+2028`, `U+2029`, `U+FEFF`) $\longrightarrow$ uppercase 4-hex-digit `\uXXXX`, maintaining zero-warning parity with Item 3 linter scrutiny and never emitting UTF-16 surrogate-pair escapes.
    - **Rule 4 (Mandatory Raw UTF-8 for All Remaining § 1.3 Raw-Permitted Printable USVs):** Every other scalar in `U+0020`–`U+D7FF` and `U+E000`–`U+10FFFF`—including `U+200C` (`ZWNJ`), `U+200D` (`ZWJ`), BMP symbols (`✓` `U+2713`), variation selectors (`U+FE0F`), and astral scalars (`🛰` `U+1F6F0`, `🚀` `U+1F680`)—MUST be emitted as raw UTF-8.
-5. **`#size` Target Prohibition (MCT § 3.1.3):** The `#size` facet represents memory bit-width and applies strictly to `:Int` and `:Float`. Applying `#size` to `:String` emits fatal diagnostic `E008` (`ERR_STRING_CARDINALITY_PROHIBITED` / `ERR_INVALID_METADATA_FACET`).
+5. **`#size` Target Prohibition (§ 5.1.5 & § 6.1):** The `#size` facet represents memory bit-width and applies strictly to `:Int` and `:Float`. Applying `#size` to `:String` emits fatal diagnostic `E008` (`ERR_STRING_CARDINALITY_PROHIBITED` / `ERR_INVALID_METADATA_FACET`).
 6. **Logical Unicode Scalar Cardinality (`#minSize`, `#maxSize`):** `:String` cardinality bounds count **Unicode Scalar Values** (`codePointCount`, where `"🚀"` has length `1` and `"👨‍💻"` has length `3`), while `#minIncl`, `#minExcl`, `#maxIncl`, and `#maxExcl` compare canonical UTF-8 byte sequences lexicographically.
 7. **Exact Fixed-Length & Bounded Strings:**
    ```stvn
@@ -2237,21 +2237,21 @@ STVN binary encoding (`.stvn_b`) utilizes deterministic, fixed-width, zero-copy,
 |                                    BINARY MEMORY LAYOUT SPEC                                      |
 +===================================================================================================+
 
-1. :DateTime { #offset } (12 Bytes Total)
+1. { #offset } :DateTime (12 Bytes Total)
    +---------------------------------------+---------------------------------------+
    |   epoch_utc_nanos: i64 (8 Bytes)      |     offset_seconds: i32 (4 Bytes)     |
    +---------------------------------------+---------------------------------------+
    • epoch_utc_nanos: Signed 64-bit int representing nanoseconds since 1970-01-01T00:00:00Z.
    • offset_seconds: Signed 32-bit int representing UTC offset in seconds (e.g., -18000 for -05:00).
 
-2. :DateTime { #zoned } (10 Bytes Total)
+2. { #zoned } :DateTime (10 Bytes Total)
    +---------------------------------------+---------------------------------------+
    |     local_nanos: i64 (8 Bytes)        |     zone_dict_id: u16 (2 Bytes)       |
    +---------------------------------------+---------------------------------------+
    • local_nanos: Signed 64-bit int representing local wall-clock time in nanoseconds since epoch.
    • zone_dict_id: Unsigned 16-bit index referencing the Header IANA Zone Dictionary Pool.
 
-3. :DateTime { #audited } (14 Bytes Total)
+3. { #audited } :DateTime (14 Bytes Total)
    +-----------------------------------+-------------------+-------------------+
    |    local_nanos: i64 (8 Bytes)     | offset_s: i32 (4B)| zone_dict_id: u16 |
    +-----------------------------------+-------------------+-------------------+
@@ -2259,7 +2259,7 @@ STVN binary encoding (`.stvn_b`) utilizes deterministic, fixed-width, zero-copy,
    • offset_seconds: Signed 32-bit int representing recorded historical UTC offset.
    • zone_dict_id: Unsigned 16-bit index referencing the Header IANA Zone Dictionary Pool.
 
-4. :TimeEpoch { #s|#ms|#us } (8 Bytes Total) / { #ns } (16 Bytes Total)
+4. { #s | #ms | #us } :TimeEpoch (8 Bytes Total) / { #ns } :TimeEpoch (16 Bytes Total)
    +-------------------------------------------------------------------------------+
    |                             epoch_ticks: i64 / i128                           |
    +-------------------------------------------------------------------------------+
@@ -2865,6 +2865,11 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
   //   Used by the STVN Schema Repository
   //   cas = Content Addressable Storage
   //   Note how the contained STVN document is intentionally un-indented
+  :meta {
+    #name "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    #domain "stvn_cas"
+    #kind #BODY
+  }
   :defs {
     :SchemaName :String
     :StvnDef { #preserveIndent #TRUE } :String
@@ -4121,7 +4126,7 @@ A local definition in `:defs` takes precedence over an imported raw identifier. 
     :include [ "network_base.network.stvn_d" ]
 
     // LOCAL DEFINITION: Evicts imported :Port from network_base.stvn_d
-    :Port { #unsigned #size 16 #minIncl 1025 #maxExcl 65536 } :Int
+    :Port { #unsigned #size 16 #minIncl 1025 } :Int
 
     :ServerConfig :Tuple(:Port)
   }

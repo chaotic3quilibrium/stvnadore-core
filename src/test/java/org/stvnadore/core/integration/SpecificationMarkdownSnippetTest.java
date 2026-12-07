@@ -11,6 +11,7 @@ import org.stvnadore.core.StvnParserConfig;
 import org.stvnadore.core.utils.StvnProjectPaths;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,7 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Automated doc-testing harness verifying that all STVN code examples in
  * {@code docs/architecture/STVN_LANGUAGE_SPEC.md} strictly adhere to compiler grammar
- * rules, diagnostic codes, and document kind invariants.
+ * rules, diagnostic codes, zero-warning {@code W001}/{@code W002}/{@code W003} discipline,
+ * and document kind invariants.
  *
  * @since 2.0.0
  */
@@ -33,8 +35,13 @@ public class SpecificationMarkdownSnippetTest {
 
   private static final Path SPEC_PATH = StvnProjectPaths.resolve("docs", "architecture", "STVN_LANGUAGE_SPEC.md");
   private static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```stvn\\s*\\n(.*?)```", Pattern.DOTALL);
-  private static final Pattern FILENAME_HINT_PATTERN = Pattern.compile("//\\s*(?:[A-Za-z0-9_ ]+:\\s*)?([a-zA-Z0-9_.-]+\\.stvn[a-zA-Z0-9_.]*)");
-  private static final Pattern NEGATIVE_MARKER_PATTERN = Pattern.compile("(?i)(//\\s*FATAL:|//\\s*INVALID:|TRAP\\s+\\d+|FATAL\\s+REJECTION)");
+  private static final Pattern HEADING_PATTERN = Pattern.compile("(?m)^(#{1,6}\\s+.*)$");
+  private static final Pattern NEGATIVE_HEADING_PATTERN =
+      Pattern.compile("(?i)\\b(?:TRAP(?:\\s+\\d+)?|Invalid|Anti-Pattern|Negative\\s+Test\\s+Cases)\\b");
+  private static final Pattern FILENAME_HINT_PATTERN =
+      Pattern.compile("//\\s*(?:[A-Za-z0-9_ ]+:\\s*)?([a-zA-Z0-9_.-]+\\.stvn[a-zA-Z0-9_.]*)");
+  private static final Pattern NEGATIVE_MARKER_PATTERN =
+      Pattern.compile("(?i)(//\\s*FATAL:|//\\s*INVALID:|//\\s*Error\\b|TRAP\\s+\\d+|FATAL\\s+REJECTION)");
 
   record SnippetRecord(
       int index,
@@ -52,29 +59,39 @@ public class SpecificationMarkdownSnippetTest {
 
   @BeforeAll
   static void loadAndStageSnippets() throws IOException {
+    snippets.clear();
     assertTrue(Files.exists(SPEC_PATH), "Specification markdown must exist at: " + SPEC_PATH.toAbsolutePath());
-    String markdown = Files.readString(SPEC_PATH);
+    String markdown = Files.readString(SPEC_PATH, StandardCharsets.UTF_8);
     Matcher matcher = CODE_BLOCK_PATTERN.matcher(markdown);
 
     // Stage mock modules for illustrative include snippets
     Path typesDir = sharedTempDir.resolve("types");
     Files.createDirectories(typesDir);
     Files.writeString(typesDir.resolve("network.types.stvn_di"),
-        "{\n  :meta { #name \"network\" #domain \"types\" #kind #DEFS_INCLUDE }\n  :defs {\n    :org/example/Endpoint :String\n    :org/example/TimeoutSec { #unsigned #size 8 } :Int\n    #org/example/TIMEOUT :org/example/TimeoutSec 30\n  }\n}");
+        "{\n  :meta { #name \"network\" #domain \"types\" #kind #DEFS_INCLUDE }\n  :defs {\n"
+            + "    :org/example/Endpoint :String\n"
+            + "    :org/example/TimeoutSec { #unsigned #size 8 } :Int\n"
+            + "    #org/example/TIMEOUT :org/example/TimeoutSec 30\n  }\n}",
+        StandardCharsets.UTF_8);
     Files.writeString(sharedTempDir.resolve("shared_models.shared.stvn_di"),
-        "{\n  :meta { #name \"shared_models\" #domain \"shared\" #kind #DEFS_INCLUDE }\n  :defs {\n    :HostName :String\n    :Port { #unsigned #size 16 } :Int\n  }\n}");
+        "{\n  :meta { #name \"shared_models\" #domain \"shared\" #kind #DEFS_INCLUDE }\n  :defs {\n"
+            + "    :HostName :String\n    :Port { #unsigned #size 16 } :Int\n  }\n}",
+        StandardCharsets.UTF_8);
     Files.writeString(sharedTempDir.resolve("networking.net.stvn_di"),
-        "{\n  :meta { #name \"networking\" #domain \"net\" #kind #DEFS_INCLUDE }\n  :defs {\n    :net/http/Status :Int\n  }\n}");
+        "{\n  :meta { #name \"networking\" #domain \"net\" #kind #DEFS_INCLUDE }\n  :defs {\n"
+            + "    :net/http/Status :Int\n  }\n}",
+        StandardCharsets.UTF_8);
 
     int idx = 0;
     while (matcher.find()) {
       String raw = matcher.group(1);
       int startOffset = matcher.start();
-      int line = (int) markdown.substring(0, startOffset).lines().count() + 1;
+      String prefix = markdown.substring(0, startOffset);
+      int line = (int) prefix.lines().count() + 1;
 
       String trimmed = raw.trim();
-      boolean isRoot = trimmed.startsWith("{") && trimmed.endsWith("}");
-      boolean isNeg = NEGATIVE_MARKER_PATTERN.matcher(trimmed).find();
+      boolean isRoot = isRootEnclosedDocument(trimmed);
+      boolean isNeg = isNegativeBlock(prefix, trimmed);
 
       Matcher fnMatcher = FILENAME_HINT_PATTERN.matcher(trimmed);
       String domainStem = (!isRoot || trimmed.contains("#domain")) ? ".spec" : "";
@@ -102,7 +119,7 @@ public class SpecificationMarkdownSnippetTest {
 
       // Pre-stage schema definitions (.stvn_d, .stvn_di) in the temporary workspace for include resolution
       if (!isNeg && isRoot && (virtualFilename.endsWith(".stvn_d") || virtualFilename.endsWith(".stvn_di"))) {
-        Files.writeString(sharedTempDir.resolve(virtualFilename), raw);
+        Files.writeString(sharedTempDir.resolve(virtualFilename), raw, StandardCharsets.UTF_8);
       }
 
       idx++;
@@ -111,8 +128,49 @@ public class SpecificationMarkdownSnippetTest {
     assertFalse(snippets.isEmpty(), "Specification must contain at least one ```stvn code block");
   }
 
+  private static boolean isRootEnclosedDocument(String trimmed) {
+    int idx = 0;
+    int len = trimmed.length();
+    while (idx < len) {
+      while (idx < len && Character.isWhitespace(trimmed.charAt(idx))) {
+        idx++;
+      }
+      if (idx + 1 < len && trimmed.charAt(idx) == '/' && trimmed.charAt(idx + 1) == '/') {
+        int nl = trimmed.indexOf('\n', idx);
+        if (nl < 0) {
+          return false;
+        }
+        idx = nl + 1;
+      } else {
+        break;
+      }
+    }
+    return idx < len && trimmed.charAt(idx) == '{' && trimmed.endsWith("}");
+  }
+
+  private static boolean isNegativeBlock(String markdownPrefix, String trimmedBlock) {
+    if (NEGATIVE_MARKER_PATTERN.matcher(trimmedBlock).find()) {
+      return true;
+    }
+    Matcher hm = HEADING_PATTERN.matcher(markdownPrefix);
+    String lastHeading = "";
+    int lastHeadingEnd = 0;
+    while (hm.find()) {
+      lastHeading = hm.group(1);
+      lastHeadingEnd = hm.end();
+    }
+    if (!lastHeading.isEmpty() && NEGATIVE_HEADING_PATTERN.matcher(lastHeading).find()) {
+      String sinceHeading = markdownPrefix.substring(lastHeadingEnd);
+      boolean firstStvnUnderHeading = !sinceHeading.contains("```stvn");
+      if (firstStvnUnderHeading && !trimmedBlock.contains("// VALID:")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @Test
-  @DisplayName("TC-SPEC-01: All positive specification snippets compile cleanly under StvnParserConfig.STRICT")
+  @DisplayName("TC-SPEC-01: All positive specification snippets compile cleanly with zero unannotated warnings under StvnParserConfig.STRICT")
   void testPositiveSpecificationSnippetsCompileCleanly() {
     List<String> failures = new ArrayList<>();
 
@@ -129,10 +187,12 @@ public class SpecificationMarkdownSnippetTest {
           toCompile = "{\n" + toCompile + "\n}";
           effectiveFilename = "snippet_" + rec.index() + ".stvn";
         } else if (toCompile.startsWith(":defs")) {
-          toCompile = "{\n  :meta {\n    #name \"snippet_" + rec.index() + "\"\n    #domain \"spec\"\n    #kind #DEFS_INCLUDE\n  }\n" + toCompile + "\n}";
+          toCompile = "{\n  :meta {\n    #name \"snippet_" + rec.index() + "\"\n    #domain \"spec\"\n    #kind #DEFS_INCLUDE\n  }\n"
+              + toCompile + "\n}";
           effectiveFilename = "snippet_" + rec.index() + ".spec.stvn_di";
         } else if (toCompile.startsWith(":") || toCompile.startsWith("#") || toCompile.startsWith("//")) {
-          toCompile = "{\n  :meta {\n    #name \"snippet_" + rec.index() + "\"\n    #domain \"spec\"\n    #kind #DEFS\n  }\n  :defs {\n    " + toCompile + "\n  }\n}";
+          toCompile = "{\n  :meta {\n    #name \"snippet_" + rec.index() + "\"\n    #domain \"spec\"\n    #kind #DEFS\n  }\n  :defs {\n    "
+              + toCompile + "\n  }\n}";
           effectiveFilename = "snippet_" + rec.index() + ".spec.stvn_d";
         }
       }
@@ -142,11 +202,13 @@ public class SpecificationMarkdownSnippetTest {
           || effectiveFilename.contains(".stvn_ir.")
           || effectiveFilename.contains(".stvn_cas.");
       var config = isSystem ? StvnParserConfig.SYSTEM_STRICT : StvnParserConfig.STRICT;
+      boolean allowW003 = rec.rawText().contains("// EXPECTED_W003");
 
       var result = StvnCompiler.compileToResult(toCompile, docPath.toString(), config);
       boolean hasUnexpectedWarnings = result.diagnostics().stream()
           .anyMatch(d -> d.severity() == DiagnosticSeverity.WARNING
-              && !d.errorCode().orElse("").equals("WARN_REDUNDANT_METADATA_FACET"));
+              && !(allowW003 && ("W003".equals(d.canonicalCode().orElse(""))
+                  || "WARN_REDUNDANT_METADATA_FACET".equals(d.errorCode().orElse("")))));
       if (!result.isSuccess() || result.hasErrors() || hasUnexpectedWarnings) {
         failures.add(String.format("Snippet #%d at line %d (%s) failed compilation:%n%s",
             rec.index(), rec.line(), effectiveFilename, result.diagnostics()));
@@ -154,7 +216,8 @@ public class SpecificationMarkdownSnippetTest {
     }
 
     assertTrue(failures.isEmpty(),
-        "Detected compilation failures in specification positive examples:\n" + String.join("\n", failures));
+        "Detected compilation failures or unexpected warnings in specification positive examples:\n"
+            + String.join("\n", failures));
   }
 
   @Test
@@ -178,6 +241,7 @@ public class SpecificationMarkdownSnippetTest {
     }
 
     assertTrue(unexpectedSuccesses.isEmpty(),
-        "Detected negative specification anti-patterns that compiled successfully:\n" + String.join("\n", unexpectedSuccesses));
+        "Detected negative specification anti-patterns that compiled successfully:\n"
+            + String.join("\n", unexpectedSuccesses));
   }
 }
