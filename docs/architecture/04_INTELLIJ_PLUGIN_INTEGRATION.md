@@ -13,7 +13,7 @@
 * [STVN Architectural Specification 04: IntelliJ Platform Integration](#stvn-architectural-specification-04-intellij-platform-integration)
   * [1. PSI & Grammar Architecture](#1-psi--grammar-architecture)
   * [2. Canonical IR & PSI Bridge](#2-canonical-ir--psi-bridge)
-  * [3. In-Memory Workspace Flattener (`StvnFlattenWorkspaceAction`)](#3-in-memory-workspace-flattener-stvnflattenworkspaceaction)
+  * [3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.0` GA)](#3-vop-hermetic-projection-canonicalization--namespace-browser-200-ga)
   * [4. Non-Blocking Event Dispatch Thread (EDT) Discipline](#4-non-blocking-event-dispatch-thread-edt-discipline)
   * [5. Sub-Token Diagnostic Precision & Structural Immunity](#5-sub-token-diagnostic-precision--structural-immunity)
   * [6. Interactive Scaffolding & Auto-Healing](#6-interactive-scaffolding--auto-healing)
@@ -39,17 +39,17 @@ The STVN IntelliJ plugin implements language parsing via Grammar-Kit (`stvn.bnf`
 The plugin bridges IntelliJ PSI elements with core `org.stvnadore.core.ir` immutable Canonical IR records (`StvnDocument`, `StvnDefsCatalog`, `StvnSchema`, and `StvnValue`):
 * PSI elements provide source text offsets, file references, and syntax highlighting spans.
 * Core Canonical IR records provide ANTLR-decoupled, CPU-bias-free (`BigInteger` / `BigDecimal`) type resolution, algebraic validation, fault-isolated recovery (`PoisonedSchema`, `StvnErrorValue`), and binary serialization logic.
+* `StvnCompiledDocumentCache` memoizes compilation outcomes per PSI modification stamp, while `StvnSourceOffsets` converts Unicode scalar value (USV) diagnostics to UTF-16 editor offsets with zero surrogate drift across **30** local inspections, **15** intention actions, and **16** active action/menu registrations.
 
 ---
 
-## 3. In-Memory Workspace Flattener (`StvnFlattenWorkspaceAction`)
+## 3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.0` GA)
 
-The workspace flattener enables zero-IO schema bundling:
-1. Ingests the selected entry-point modular schema (`.stvn_di`) or modular payload (`.stvn_i`) file.
-2. Traverses all relative `:include` paths into an in-memory dependency DAG.
-3. Validates that no circular import cycles or duplicate alias collisions exist.
-4. Desugars nominal type and constant definitions into Fully Qualified Nominal Identifiers (FQNIs) in topological DFS post-order inside a single standalone `:defs` block.
-5. Purges `W003` tautological facets and emits a canonical hermetic definitions schema (`.stvn_d`) with a `:meta { ... #kind #DEFS }` enclosure.
+`StvnVopProjectionService` and the `STVN >` editor/project context menu (`StvnEditorPopupMenuGroup`, `16` active `<actions>` registrations in `META-INF/plugin.xml`) provide deterministic workspace projection and module inspection:
+1. **Extract Hermetic Schema (`.stvn_d` — `#DEFS` Only):** Traverses transitive `:include` graphs, purges `W003` tautologies, and copies or exports a flattened `#DEFS` schema in **Pretty** or **Compact CAS** format (also bound under **Build | Export Hermetic STVN Schema (`.stvn_d`, Compact CAS)** via `StvnBuildExportSchemaCompactCasAction` for offline and CI/CD repository staging).
+2. **Extract Hermetic Payload (`.stvn` — Includes `:body`):** Projects modular `.stvn_i` or `.stvn` units into self-contained `#BODY` documents in **Pretty** or **Compact** format.
+3. **Canonicalize Active Buffer In-Place:** Rewrites the active editor buffer into **Pretty IR** or **Compact IR** inside a single undoable `WriteCommandAction` (guarded by confirmation when comments or authoring sugar would be elided).
+4. **3-Scope Namespace Dependencies Browser (`Ctrl+Alt+N` / `StvnBrowseNamespaceAction`):** Inspects effective `:defs`, `:type`, and `:body` symbol closures, 5-tier merged signatures, and VOP grounding/reachability depths.
 
 ---
 
@@ -57,7 +57,8 @@ The workspace flattener enables zero-IO schema bundling:
 
 To maintain IDE responsiveness and prevent UI freezes:
 * **Background Type Checking**: `StvnExternalAnnotator` runs STVN compilation and Canonical IR lowering off the EDT in a background daemon thread (`doAnnotate()`), applying `AnnotationHolder` visual markers during the EDT pass (`apply()`).
-* **Asynchronous Schema Publishing**: `PublishSchemaAction` executes network HTTP requests inside a background worker thread (`Task.Backgroundable`), posting completion balloon notifications via `StvnWorkspaceNotificationHelper` onto the Event Dispatch Thread via `ApplicationManager.getApplication().invokeLater()`.
+* **Non-Blocking Projections & Popups**: Hermetic file extraction, `ReadAction.nonBlocking` namespace closure computation, and `STVN Available Packages` workspace scanning execute off the EDT (`ActionUpdateThread.BGT`), committing VFS/Document writes strictly on the EDT inside `WriteCommandAction`.
+* **`2.0.0` GA vs. `2.1.0` Remote Publishing Boundary (`US-PUB-00`)**: Direct IDE HTTP schema repository publishing (`PublishSchemaAction` and `Settings | Tools | STVN Schema Registries`) is intentionally unregistered in `2.0.0` GA and scheduled for `2.1.0`; in `2.0.0` GA, developers export canonical `.stvn_d` Compact CAS preimages via **Extract Hermetic Schema** for offline or CI/CD publication to `stvnadore-repository`.
 
 ---
 
@@ -72,5 +73,6 @@ The plugin maps `StvnDiagnostic` (`canonicalCode`, `symbolicId`, `startOffset`, 
 
 ## 6. Interactive Scaffolding & Auto-Healing
 
-* **Schema Skeleton Scaffolder (`StvnSchemaSkeletonIntentionAction`)**: Triggered by `Alt+Enter` (macOS: `⌥Enter`) on an empty `:body` keyword. Recursively expands the resolved `:type` contract into standard mock literals with live template tab-stops.
+* **Generate Schema Data Skeleton (`StvnSchemaSkeletonIntentionAction`)**: Triggered by `Alt+Enter` (macOS: `⌥Enter`) on `:type` or an empty `:body` section. Recursively expands the resolved `:type` contract into valid exemplar literals with live template tab-stops.
 * **Trap 2 Map Auto-Healer (`StvnMapAutoHealerQuickFix`)**: Detects flat lists authored in `:Map` slots and atomically wraps them into canonical paired bracket syntax (`{ [ key val ] }`).
+* **VOP `#CONST` Law 1 & Law 2 Quick-Fixes + `STVN Available Packages` Locator**: Extracts inline `#CONST` metadata/composite schemas into nominal `:Type` declarations (`E008`), rebrands asymmetric `#CONST` slot references (`E027`), and resolves unimported `:use` packages interactively (`E035`).

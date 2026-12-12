@@ -43,7 +43,7 @@ The STVN binary stream is encoded in Little-Endian byte order with a determinist
 
 The canonical wire layout satisfies the mathematical framing composition:
 
-$$\underbrace{\text{'S','T','V','N'}}_{\text{4B Magic Preamble}} \;\parallel\; \underbrace{\text{Control Byte}}_{\text{Byte 4}} \;\parallel\; \underbrace{\text{Meta Frame}}_{\text{Byte 5+ (1..131B)}} \;\parallel\; \underbrace{\text{CAS Address}}_{\text{32B SHA-256 Digest}} \;\parallel\; \underbrace{\text{Wire Payload}}_{\text{Offset Size + Root Pointer + IR}} \;\parallel\; \underbrace{\text{CRC-32C}}_{\text{4B IEEE 802.3 Trailer}}$$
+$$\underbrace{\text{'S','T','V','N'}}_{\text{4B Magic Preamble}} \;\parallel\; \underbrace{\text{Control Byte}}_{\text{Byte 4}} \;\parallel\; \underbrace{\text{Meta Frame}}_{\text{Byte 5+ (1..131B)}} \;\parallel\; \underbrace{\text{Schema Identity Data}}_{\text{0..Var B (32B Root StvnSchema SHA-256 for 0x07)}} \;\parallel\; \underbrace{\text{Wire Payload}}_{\text{Offset Size + Root Pointer + IR}} \;\parallel\; \underbrace{\text{CRC-32C}}_{\text{4B IEEE 802.3 Trailer}}$$
 
 ```
 +-------------------+---------------+-----------------------+-----------------------+---------------+--------------------+--------------------+
@@ -54,12 +54,16 @@ $$\underbrace{\text{'S','T','V','N'}}_{\text{4B Magic Preamble}} \;\parallel\; \
 
 ### Wire Layout Architecture Diagram
 
+Live Link: [Wire Layout Architecture Diagram](https://mermaid.live/view#pako:eNpdkmGLm0AQhv_KMF_OgvFcNcZYKFy0uQa0DUauULcfFl2NoO6xWXtJQ_57cXPHXbrfhn2ed4ZhzliKimOIdSdeyj2TCpKMSjoAAKQFxZQ1bQl3u_zp-x0Y3uoTxd8wm32BqKAYiUFJ0cHqpDgYRH--yZGm0q_5Q0ExFuXY80FByhWrmGKwlqyfHMsi7q04KdrdxAXFXbnnPYNNxQfVqhPEk2zYlvXEJKw-g-usIBNCwU79GV7h3beHmTP3oRYS7KO9-Ji-iXX2OnksKP6o6wNXsO5Yc_h__nXyqMltnhUUdYutaAfFJRjk3rn3buhtnl3ppKC4yeBnKzls2akTrAJDz3qDJ9cdZnqLWTRznQhyydpuir9Go4mNbCsMlRy5iT2XPZtKPE8ZFNWe95xiCBQlr8bjrBSdkBTpcEETn9nwS4j-zZZibPYY1qw7cBPH54opHreskewd4UPFZSTGQWE41wkYnvGIYeBYnh04gU_InPjuwjfxhCEhnuU5QUBc4jj-cr4kFxP_6p62FSy85cdnIq9aJWR6vTZ9dJd_G1O5ew)
+
+TinyURL Link: [Wire Layout Architecture Diagram](https://tinyurl.com/3cydmfue)
+
 ```mermaid
 flowchart LR
     M["Magic 'STVN' (4B)"] --> C["Control Byte (1B)"]
     C --> META["Document Metadata Frame (1..131B)"]
-    META --> CAS["CAS Preimage Digest (32B)"]
-    CAS --> FLG["Offset Flags (1B)"]
+    META --> ID["Schema Identity Data (0..Var B; 32B Root StvnSchema SHA-256 for 0x07)"]
+    ID --> FLG["Offset Flags (1B)"]
     FLG --> PTR["Root Pointer (1/2/4B)"]
     PTR --> PL["IR Wire Payload (Var B)"]
     PL --> CRC["CRC-32C Trailer (4B)"]
@@ -72,7 +76,7 @@ flowchart LR
 | `0..3` | Magic Preamble | 4 Bytes | Must equal ASCII `'S','T','V','N'` (`0x5354564E`). | `IllegalArgumentException` |
 | `4` | Control Byte | 1 Byte | 1:3:4 bitfield (`hasCrc = (controlByte & 0x80) != 0`, `encStrategy = (controlByte >>> 4) & 0x07`, `idStrategy = controlByte & 0x0F`). | `MalformedPayloadException` |
 | `5..M` | Document Metadata Frame | 1..131 Bytes | Byte 5 `MetaControlByte` bitwise layout (`KIND`, `HAS_NAME`, `HAS_DOMAIN`, `RESERVED` bits 7..4 = 0) + optional `#name`, `#domain`. | `StvnCorruptedBitPatternException` / `MalformedPayloadException` |
-| `M+1..N` | Schema Identity Data | 0..Var Bytes | Contains schema identifier data (e.g. 32-byte cryptographic SHA-256 CAS preimage digest for Strategy `0x7`). | `PoisonedRegistryPayloadException` |
+| `M+1..N` | Schema Identity Data | 0..Var Bytes | Strategy-dependent schema identifier slice (`0` bytes for `0x00`..`0x02`, `2B`+key for `0x03`..`0x04`, `4B` version for `0x05`, `16B` UUID for `0x06`, `32B` root `StvnSchema` SHA-256 wire digest for Strategy `0x07`, or `4B`+UTF-8 `#DEFS` source for Strategy `0x08`). | `PoisonedRegistryPayloadException` |
 | `N+1` | Offset Flags | 1 Byte | Encodes pointer offset size: `1 << (flags & 0x03)` (1, 2, or 4 bytes). | `MalformedPayloadException` |
 | `N+2..N+1+S` | Root Node Pointer | $S \in \{1, 2, 4\}$ | Points to root element; must satisfy $targetOffset \ge payloadStart \land targetOffset < limit$. | `MalformedPayloadException` |
 | `N+2+S..(limit-4)`| Wire Payload Arena | Variable | Post-order serialized Canonical IR records, collections, and scalars. Validated via `validateAllocationBounds()`. | `MalformedPayloadException` |
@@ -125,6 +129,10 @@ When decoding an STVN binary payload marked with Strategy `0x07` (`ExplicitSha25
 
 The following sequence diagram details the full decoding and verification pipeline from client invocation to immutable Canonical IR instantiation:
 
+Live Link: [Zero-Trust Verification Pipeline](https://mermaid.live/view#pako:eNp1lFFvmzAQx7_KyQ9rKkEUCEkpUpESEqmV1qlKuj5svDjmklgFmx1mS1f1u0-GZtA25e1O___vzufDz0zoDFnEKvxVoxK4kHxHvEgpVQAAvDZa1cUG6ZgpORkpZMmVgVlZAq8gZUkusY1zKbiRWqXslGGBojWszW81l4rT0wJtB3Ran6ySVn_NKfvDCW3GHfvJafk1r_Ydfy32WHCb-wx_T4id_oHnNcLNqtUe9bOydON4gSKClOkS1WD-ZHBeb7dIDnR1zrsSCxSd5YHnMuMGIZjDLd9JAXeEvNjkCIOz9f3Dt7PPnMuDIS4MeNE4CiDRypDOwVaHwUC0YRPFcQzBOXyB0WF08YGWrJL3fdwsl0sIR_5wDPfEZY4EP0fDYS4LadygR7DT7hpK9igeq7qAIyuDwfIgDWgFt7IquBH7D-Xt_BuzLsraIORa8BxIa9MbHqyvZ64_mcIfSQiZ3GFlOpBF9Nr42hDG_hwW74RvxjerKiQDy2KDWYZZY3it1vrg6gpa1imOG8ezsrSgFZqaFKy0NndaKtPfpjfbUauSi8dBT_hhGnbjmjPIrYFN8wMAJ1QcjIbk7ru7kbxyt3Yvu5UkFJqyqmNZSq_Bt8vLHLYjmbHIUI0OK5AKbkP2bM0pM3ssMGXWSJjVB1foXNsjqRfmsJKrH1oXRzfperdn0ZbnFTqsLu2tvz4R_yWoMqRE18qwaNIQWPTMDiwK_WEwCv1w6nkTbzq-mDrsiUWeFwwDPwy9sef708vJpffisL9NzdEwvAgu-5_DMJNG0237SjWP1cs_3zZ-iA)
+
+TinyURL Link: [Zero-Trust Verification Pipeline](https://tinyurl.com/ymuxuv2n)
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -139,9 +147,9 @@ sequenceDiagram
     Dec->>Dec: "Extract 1:3:4 Control Byte ((controlByte >>> 4) & 0x07)"
     Dec->>CRC: "Validate 4B IEEE 802.3 Trailer [0..limit-4)"
     CRC-->>Dec: "Checksum Validated (Exit on Mismatch)"
-    Dec->>Hash: "Compute local schema SHA-256 CAS digest"
+    Dec->>Hash: "Compute local root StvnSchema SHA-256 wire digest"
     Hash-->>Dec: "Local 32B Digest"
-    Dec->>Dec: "Assert Embedded CAS Digest == Local Digest"
+    Dec->>Dec: "Assert Embedded 32B Schema Digest == Local Digest"
     Dec-->>App: "Return RootPointer"
     App->>Dec: "unpack(RootPointer)"
     Dec->>Tree: "Lift binary arena to CPU-bias-free StvnValue records"
@@ -170,7 +178,7 @@ STVN eliminates string parsing overhead for temporal types by embedding fixed-wi
    |    local_nanos: i64 (8 Bytes)     | offset_s: i32 (4B)| zone_dict_id: u16 |
    +-----------------------------------+-------------------+-------------------+
 
-4. { #s|#ms|#us } :TimeEpoch (8 Bytes Total, i64) / { #ns } :TimeEpoch (16 Bytes Total, i128)
+4. { #s | #ms | #us } :TimeEpoch (8 Bytes Total, i64) / { #ns } :TimeEpoch (16 Bytes Total, i128)
    +-------------------------------------------------------------------------------+
    |                             epoch_ticks: i64 / i128                           |
    +-------------------------------------------------------------------------------+
@@ -255,10 +263,10 @@ During payload deserialization, `StvnBinaryDecoder` enforces strict zero-trust b
 
 ## 7. Cryptographic Schema Hashing for Enum Subsets
 
-`StvnSchemaHasher` generates deterministic 32-byte SHA-256 fingerprints to identify normalized `StvnSchema` graphs (`W003` tautological facets already purged) in Content-Addressable Storage (CAS) and Strategy `0x07` (`ExplicitSha256`) zero-trust binary headers.
+`StvnSchemaHasher` generates deterministic 32-byte SHA-256 fingerprints to identify normalized `StvnSchema` graphs (`W003` tautological facets already purged) in Strategy `0x07` (`ExplicitSha256`) zero-trust binary headers.
 
 ### 7.1 Digest Ingestion Sequence
-To prevent CAS hash collisions between distinct subsets or between a subset and its root enum, `StvnSchemaHasher` digests subset metadata in strict sequential order:
+To prevent hash collisions between distinct subsets or between a subset and its root enum, `StvnSchemaHasher` digests subset metadata in strict sequential order:
 
 1. **Base Primitive Type:** Emits UTF-8 string bytes for `:Enum`.
 2. **Root Enum Variants:** For each variant keyword in the root enum definition, emits:

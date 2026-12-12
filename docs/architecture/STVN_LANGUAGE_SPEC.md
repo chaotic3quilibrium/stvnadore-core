@@ -2,7 +2,7 @@
 
 - **Version:** 2.0.0
 - **Document ID:** `STVN-SPEC-LANG-02`
-- **Status:** Formal Technical Specification (RFC Proposal)
+- **Status:** Canonical Architecture Specification (2.0.0 General Availability)
 - **Governing Standard:** Simplified Technical English (STE-01 through STE-07)
 - **Foundational Baseline:** `STVN-VOP-MANIFESTO.md` (Canonical Foundation v1.0.0)
 - **Companion Specifications:**
@@ -526,7 +526,7 @@ STVN enforces strict lexical whitespace discipline and defines two distinct form
 - **Dead-Code Elimination:** Definitions unreferenced by the root `:type` or `:body` payload are strictly pruned in Pass 4 IR projections.
 - **Topological Ordering:** Retained definitions in `:defs` emit in topological dependency order (dependencies precede dependents) in Pass 4 IR projections.
 
-7. **String Capacity Governance (MCT § 3.1.3):**
+7. **String Capacity Governance (§ 5.1.5 & § 6.1):**
 
 - **Concrete Default Allocation Limit:** Unadorned `:String` instances default to character bounds `{ #minSize 0 #maxSize 16777216 }` (16 MiB allocation ceiling). Explicit `{ #minSize 0 }` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization.
 - **Default Inspection Threshold:** 4,096 characters.
@@ -935,6 +935,10 @@ When multiple modules or `:use` projections supply the same local identifier nam
 
 *(See [**Appendix F**](#appendix-f-module-ingestion-import-aliasing-and-collision-resolution-catalogue) for complete, executable code examples demonstrating each resolution scenario.)*
 
+Live Link: [Namespace Eviction Cascade](https://mermaid.live/view#pako:eNpllG1v2jAQx7_K6d70DVQ8LASCtInHwprSirSTNlxVbnKAt8SOHKcPQ3z3yaHQsLxJ8rd9__v5cvYOQxUReriO1Wu45drA_ZhpJgEABiuGgbFjd7km8IQM4zwimMsNZUYoCVxG4OUZwZ1Wvym0YwwfoV7_CsMdw3lE0oi1IA0jFcciszFjMhQair4x3B8zDaFeB4awUPZpw0crhkvaiMyQhpKPkBCEKiWGj_8H_6TsGD22yTNQkiBWIY8LUKtEkiptKAKlITNapOk5yLjqNVkxvCZKwS-cxrQWUtid9mHyIkID85Jn8OEJS_4KC56UOceVTU4_MYsqDmLBMxs8C07E1sifBWXIaRXy6gh5zGsLZb-DWJk-FFOfKYrJWVBMlgCnFcDZjuFAEzwrs4VIZEbI0FRYy2yzKtv8yFa4FME2-cEg68OQazowLynhQmbwIJ9VLqMS2qyC9n3F8EEmwogNNx8Ff8mK16nX-rCkUCUJ2TZNefiHb-jUsyX3UeF4XbQcD7cwilUm5AaGmocEF_uL0trJYe1RXp3L-bn8fi6vC-nvzslPuMV_8UVmygX1qwW9WTGcchHDlGfGg0kiDEwajQ5MlsunxeBmEtwNRpOn0a3vz4P57aJE71fquLCH3J4o-MFjEVkiD3z1Shru39NDuYYqemf4iDXcaBGhZ3RONUxIJ9xK3FlzhmZLtuE9YKgpyt_qoYqVZsjkHmuYcvlLqeQYrVW-2aK35nFGNcxTm3ks-EbzzyUkI9IjlUuDnlM4oLfDN_Sajc6l0-x03Xar0fjiOB2nhu92-LLnOm7bbfRcp93sdVr7Gv4tkjYv292O2-113J7TclvdlltDioRR-uZwARb34P4f8YqIhA)
+
+TinyURL Link: [Namespace Eviction Cascade](https://tinyurl.com/3rkzrt79)
+
 ```mermaid
 flowchart TD
     A["Start Pure :include Ingestion and :use Projection"] --> B{"Identifier Collision Detected?"}
@@ -1243,7 +1247,7 @@ Every lowered STVN `:String` value is a finite sequence of **Unicode Scalar Valu
    - **Rule 2 (Mandatory Unescaped Forward Slash):** `U+002F` (`/`) $\longrightarrow$ `/` (never `\/`).
    - **Rule 3 (Mandatory Uppercase `\uXXXX` `[0-9A-F]{4}` for `\r`, `\b`, `\f` & All § 1.3 Forbidden Raw Scalars):** `U+000D` (`CR`) $\longrightarrow$ `\u000D`, `U+0008` (`BS`) $\longrightarrow$ `\u0008`, `U+000C` (`FF`) $\longrightarrow$ `\u000C`, and every § 1.3 forbidden raw scalar (`U+0000`–`U+0007`, `U+000B`, `U+000E`–`U+001F`, `U+007F`, `U+0080`–`U+009F`, `U+061C`, `U+200E`–`U+200F`, `U+202A`–`U+202E`, `U+2066`–`U+2069`, `U+200B`, `U+2060`, `U+2028`, `U+2029`, `U+FEFF`) $\longrightarrow$ uppercase 4-hex-digit `\uXXXX`, maintaining zero-warning parity with Item 3 linter scrutiny and never emitting UTF-16 surrogate-pair escapes.
    - **Rule 4 (Mandatory Raw UTF-8 for All Remaining § 1.3 Raw-Permitted Printable USVs):** Every other scalar in `U+0020`–`U+D7FF` and `U+E000`–`U+10FFFF`—including `U+200C` (`ZWNJ`), `U+200D` (`ZWJ`), BMP symbols (`✓` `U+2713`), variation selectors (`U+FE0F`), and astral scalars (`🛰` `U+1F6F0`, `🚀` `U+1F680`)—MUST be emitted as raw UTF-8.
-5. **`#size` Target Prohibition (MCT § 3.1.3):** The `#size` facet represents memory bit-width and applies strictly to `:Int` and `:Float`. Applying `#size` to `:String` emits fatal diagnostic `E008` (`ERR_STRING_CARDINALITY_PROHIBITED` / `ERR_INVALID_METADATA_FACET`).
+5. **`#size` Target Prohibition (§ 5.1.5 & § 6.1):** The `#size` facet represents memory bit-width and applies strictly to `:Int` and `:Float`. Applying `#size` to `:String` emits fatal diagnostic `E008` (`ERR_STRING_CARDINALITY_PROHIBITED` / `ERR_INVALID_METADATA_FACET`).
 6. **Logical Unicode Scalar Cardinality (`#minSize`, `#maxSize`):** `:String` cardinality bounds count **Unicode Scalar Values** (`codePointCount`, where `"🚀"` has length `1` and `"👨‍💻"` has length `3`), while `#minIncl`, `#minExcl`, `#maxIncl`, and `#maxExcl` compare canonical UTF-8 byte sequences lexicographically.
 7. **Exact Fixed-Length & Bounded Strings:**
    ```stvn
@@ -1465,6 +1469,10 @@ Both key type `K` and value type `V` **must** resolve to `#equatable`. If a payl
 ### 5.6 Temporal Kernel Primitives (`:TimeEpoch` & `:DateTime`)
 
 STVN Version 2.0.0 elevates `:TimeEpoch` and `:DateTime` to orthogonal base kernel primitives. They sit directly alongside `:Boolean`, `:Int`, `:Float`, and `:String`. Standard library decoy aliases under `:org/stvnadore/prelude/*` are permanently purged.
+
+Live Link: [Temporal Kernel Primitives (`:TimeEpoch` & `:DateTime`)](https://mermaid.live/view#pako:eNqVlN9q2zAUh1_loN6k4BTbqRJHg0Frx7CNpGNJOmg9irCOa1FFCpLcvxT2EHvCPcmws7RhLWW9PAd9n875XZwHUhqBhJFKmZuy5tbDIitsoQEASsWdy7ACa4yHSirFYG8S5TSfBOC8NVfIYC-MkySLto3-jRS-ZhCvbz-88ODalPWTKMmTnO6IoqPjdJz-l6jkaqvJ83wwCXc0OR2lYfiWZoGrtbFcnRdkvjidwTF3-NSEL2g1qoL8YIy1i_9LQb__ESbtJucFYQu5wq6A3z9_wdf6zsl2uInia4cCFrK8chtXt_yrsrQbhWXcY6vrTClXqAW38Ek7z7UHrgWk8loq-M6VglSZ8mojLrnaajeTtM7lxfy8IHsOenMsjRYuADk83H9llF1m2kErB72pVEq6d6DLDm06tLTmPeisQ7WD3ozrHTKKk9fQ9G9s04uTPG9JU1UOPfSe0l8u0m1u-y8yesbPTmaTlr83GgX0NunOyxpFoxA-N1Y6IUsvjebqLc_RMms1vBHSt6Ks4ap_ilZWEgUctW34hqWx4tlCAnJppSDM2wYDskK74m1JHlp7QXyNKywIg4JYFM1tvzTK2IIU-pEEZM31mTGrLW1Nc1kTVnHlMCDNWnCPmeSXlj8_QS3QpqbRnjDaGQh7ILeEJdEBHQ0Ok9HhaBzGMR0E5I6wOKQHdERpHNExHdOIDh8Dct_9GR4kIxqGYRgPEzocjgfDgKCQ3tjp5pZ0J-XxD5W2X3c)
+
+TinyURL Link: [Temporal Kernel Primitives (`:TimeEpoch` & `:DateTime`)](https://tinyurl.com/4w7wresb)
 
 ```mermaid
 flowchart TD
@@ -2162,70 +2170,74 @@ Byte 4 separates CRC-32C trailer presence (`HAS_TRAILER_CRC32C`), wire layout fr
 
 ### 10.4 Header Decoding & Strategy Dispatch Pipeline
 
+Live Link: [Header Decoding & Strategy Dispatch Pipeline](https://mermaid.live/view#pako:eNqtWO1u2zgWfZW7KrpwMHIqf8gfAtJFbCtT7zYTI84H2qgIWOra5oYmDZJ27MkU2IfYJ9wnWZCSbNnNeNDZzZ9YMHnuveceHl75xaMyRS_yJlw-0xlRBm4GiUoEAMDYEGUqD4nnPkRwjSSF3nIyQQUjqZlhUkCQeF9OoFp9D5dkymh_hvTpJfG-umWnUzRDYSrBCZydQbAOG2EzbDXjvyXetyLKbptF-S3xfpGJ9xvEa_fFQ-LdzJR8hiHnOCX8XE2XcxQmXlNcuAQqbh183RjUMGd6TgydnSTel98N8Am1jWDL6W0MNh8SLyttYxCaEVApjJLcPZ7BrpJKswy73e6KHy84Mw-JF6-NItRALWpETegxM2HIU_jPv_4NM6L7isIZVMoB_grBuhOcwF_OIPABBR0bRQxON4cL379_D80Ttz5o-8DS0sJDwOCilKhLzSUZCzpgemEJekm8HhNEbWJBZcrEtEA7nSg578sUK6VcTkr9KoHkfAbr2ulpsG5D5Ro1qhWm8A7itUGhmRQnWTdjsevlrdDLxUIqg-lh-G1fSwW8FjGAyuf4-uqxfzX69Di6Gt88Xl0P4ussmKB3hLP0IfHcf7hnCqGItA-cLbDkDFMUpkTP-JnZgJUd0WUW3r61NEdwK9gKlSYcBjghS26KBXtwu7Rtfv1e8JB43-_cJdbvBS6nkV3Y2yyI1vALmmepnuAateTLTPq3GqFHnjCtDgVcS2mgzxkKA2M6wzkpy3WUIxKlcUQ2XJLUHu2RkhQxBSOzryD_zp7qvVprTlj1CPpSGFyb6lD8E6nB9HjBNZDK7svqrtVfEm-o4WppqnJS7RGROqEoQXgBDCOF2tbABNwrsligKtuFBTkwilp9q6wLYgiHkjkUoJdMayamJ3skb5FyRxg5pOIIFwVmlbEJQwWV29vh4CFY177YusYfzqv1sPUQrOtfwJ4biMUKuVzgHvNZmD3q96htOGqbEdyopbYBP0uBMDaKiak-Tm8jo7eZ0dsorOw8grqzM71XbyPzqo8o3MqhMKgWCo3zsnMg2p5MNhW2ZmGgkidrN0zNnqc6CAdmUR97edxefklkG-AnqL2axWPPbb1amEYzEwThXD4PhUa6VJgrvST0q4XVG1xwMoVzatgKy5JwOAeacAVmmojXC84oMzC-jwuk12ymDFMIImdUS75CGOOcCMMonHNGdN4gqGj3_1xTxuAdZE97_c-Zuicq491-YGIawTXTTyAncDm8ucyPLIwk01Ls-1S287iIwgP53KGy7ntcPmGmm3Anm-YrDQsL1YSvi-ajtDT8AzcRLAtTi_Kvf4LagW7Covfh_6f14UHnwz_T-PCg7xYkFhOpaHYQqYGf5cr6lKAIlZHClbUoS8YUFfQl5yy_7HZ9D493rBXBZ1Sy6toG1liON6uVNau1a1at9Uq3Wi7qBRo6s0vdBzjVZiUe00JkF4xjZljXOGXaqE0JItvqUO5aL4k3kKhhIJ-FrQC3GB-InsGly_ADkhSVK6HcnLvWQWta29bcoWITRolrccmua_VO9SszO0LhnbXu72a6LXTRsN8jub1Hcm7Yx3luZzy3dzw3XjPT9o7n9p_nOUO5axc894mQglHC-QbGqBjh7Ncd5xndjXrVTXo57bYRe7S3D2hvb2nPzAXTIpucsdcOxRbljxjuRHC-NFLIuVz-wW3VyZjtHLebTmE3nf_5jurkV1Tnx26oTn5BuZptFn0pVqiyHHp2VroVzL44wUdmUBEOld3QwJnAQgd7duDAHO7PS6LSzsvOYi5xLtXGTkDaKMKEiWCoi6Zn_sM3EC9mOLfhyt3OsLYdh3cwsLfKvWIG4dwYnC9MJgNbSI9L-gRu6NMa3kEmi7H1XmY2r7rjXoBPaHf9_e6ySPlK8M1ReXTtq8GFHZTndpYrpiljq03xuF6yvVn2bsVWyGOzEsXxcCZS8pChWLmhPqdvG882rNyQt29hbDbc3uExR_tSuZUv5UTrAU4At7ATxnn0ZjKhlFJfGyWfMHpDaRAEQf5YfWapmUX1xdqnkksVvQnc33egekkd_Rlk2sQ0JVvIeoe0m-GPQj5nI8U2y0mDplvIyYTWgvaPQBZv3757b_Nz9n07avt2tvLjdejH65Yfr9t-vO7seNqHKauiKHt_RT7a5Pl7vjdVLPUio5boe3NUc2IfvRe7J_GMPQCJF0HiKUyX66orIfES8c3zvQURn6WcF7uVXE5nXjQhXKPvLRcpMThgZKrIbgmKFFVfLoXxotAheNGLt_aieqN52ug2G7Vut9XudsN62_c2XtRsnbZrYb3VaNQanbDbaLa--d6vLmhw2mk3u91ut90Na0E3CDq-hykzUl1mP7G4X1q-_RdJiJ-p)
+
+TinyURL Link: [Header Decoding & Strategy Dispatch Pipeline](https://tinyurl.com/2f6bs7dx)
+
 ```mermaid
 flowchart TD
     Start(["Start: Read Buffer Position 0"]) --> MagicCheck{"buffer.getInt(0) == 0x5354564E?"}
-    MagicCheck -- " No " --> ExMagic["Throw IllegalArgumentException (Magic bytes mismatch)"]
-    MagicCheck -- " Yes " --> ReadByte4["Read Byte 4: controlByte = buffer.get(4)"]
+    MagicCheck -->|"No"| ExMagic["Throw IllegalArgumentException (Magic bytes mismatch)"]
+    MagicCheck -->|"Yes"| ReadByte4["Read Byte 4: controlByte = buffer.get(4)"]
     ReadByte4 --> Split["Extract 1:3:4 Bitfield — hasCrc = (controlByte & 0x80) != 0, encStrategy = (controlByte >>> 4) & 0x07, idStrategy = controlByte & 0x0F"]
     Split --> EncDispatch{"BinaryEncodingStrategy.fromCode(encStrategy)"}
-    EncDispatch -- " 0x1..0x7 (Reserved / Extension) " --> ExEnc["Throw UnsupportedEncodingStrategyException"]
-    EncDispatch -- " 0x0 (ZERO_COPY_POST_ORDER) " --> EncValid["Valid Wire Encoding"]
-    Split --> IdentDispatch{"Switch (idStrategy)"}
-%% 0x0: Universal Default
-    IdentDispatch -->|0x0| CB0["Universal Default"]
+    EncDispatch -->|"0x1..0x7 (Reserved / Extension)"| ExEnc["Throw UnsupportedEncodingStrategyException"]
+    EncDispatch -->|"0x0 (ZERO_COPY_POST_ORDER)"| EncValid["Valid Wire Encoding"]
+    EncValid --> IdentDispatch{"Switch (idStrategy)"}
+    %% 0x0: Universal Default
+    IdentDispatch -->|"0x0"| CB0["Universal Default"]
     CB0 --> P0["Bypass Network Resolution (Use Baked-In Root Client Schema)"]
-    P0 --> End(["Proceed to Parse Payload"])
-%% 0x1 & 0x2: Context-Injected
-    IdentDispatch -->|0x1 or 0x2| CB12{"Is Out-of-Band External Context Present in Wrapper?"}
-    CB12 -->|No| Ex12["Throw Fatal Exception (Context Missing)"]
-    CB12 -->|Yes| P12["Extract Injected Identifier (UUID[0x1] or SHA-256[0x2] from Envelope)"]
-    P12 --> End
-%% 0x3 & 0x4: Trusted Zone Strings
-    IdentDispatch -->|0x3 or 0x4| CB34["ReadA: 2 Bytes"]
+    P0 --> ParsePayload(["Proceed to Parse Payload"])
+    %% 0x1 & 0x2: Context-Injected
+    IdentDispatch -->|"0x1 or 0x2"| CB12{"Is Out-of-Band External Context Present in Wrapper?"}
+    CB12 -->|"No"| Ex12["Throw Fatal Exception (Context Missing)"]
+    CB12 -->|"Yes"| P12["Extract Injected Identifier (UUID[0x1] or SHA-256[0x2] from Envelope)"]
+    P12 --> ParsePayload
+    %% 0x3 & 0x4: Trusted Zone Strings
+    IdentDispatch -->|"0x3 or 0x4"| CB34["ReadA: 2 Bytes"]
     CB34 --> Len34["Interpret ReadA as Unsigned Int (Payload Length)"]
     Len34 --> CB34_B["ReadB: Read Length + 1 Bytes"]
     CB34_B --> Opt34{"Is allowInsecureNetworkResolution Opt-In Flag Active?"}
-    Opt34 -->|No| Ex34["Throw Explicit SWE Opt-In Exception"]
-    Opt34 -->|Yes| P34["Resolve Semantic Alias String (stringAscii / string)"]
+    Opt34 -->|"No"| Ex34["Throw Explicit SWE Opt-In Exception"]
+    Opt34 -->|"Yes"| P34["Resolve Semantic Alias String (stringAscii / string)"]
     P34 --> Warn34["Warning: Risk of MITM Schema Poisoning"]
-    Warn34 --> End
-%% 0x5: Trusted Zone Version
-    IdentDispatch -->|0x5| CB5["ReadA: 4 Bytes"]
+    Warn34 --> ParsePayload
+    %% 0x5: Trusted Zone Version
+    IdentDispatch -->|"0x5"| CB5["ReadA: 4 Bytes"]
     CB5 --> Len5["Interpret ReadA as Long (Key: universal: ReadA + 1)"]
     Len5 --> Opt5{"Is allowInsecureNetworkResolution Opt-In Flag Active?"}
-    Opt5 -->|No| Ex5["Throw Explicit SWE Opt-In Exception"]
-    Opt5 -->|Yes| P5["Enforce Strict Governance (Prevent Integer Collision)"]
-    P5 --> End
-%% 0x6: Zero-Trust UUID
-    IdentDispatch -->|0x6| CB6["ReadA: 16 Bytes"]
+    Opt5 -->|"No"| Ex5["Throw Explicit SWE Opt-In Exception"]
+    Opt5 -->|"Yes"| P5["Enforce Strict Governance (Prevent Integer Collision)"]
+    P5 --> ParsePayload
+    %% 0x6: Zero-Trust UUID
+    IdentDispatch -->|"0x6"| CB6["ReadA: 16 Bytes"]
     CB6 --> Fetch6["Fetch .stvn_d Schema File from Registry"]
     Fetch6 --> V6{"Does Downloaded Schema Hash Match Header UUID?"}
-    V6 -->|No| Ex6["Throw Verification Exception (128-bit Collision / Mismatch)"]
-    V6 -->|Yes| End
-%% 0x7: Zero-Trust SHA-256
-    IdentDispatch -->|0x7| CB7["ReadA: 32 Bytes"]
+    V6 -->|"No"| Ex6["Throw Verification Exception (128-bit Collision / Mismatch)"]
+    V6 -->|"Yes"| ParsePayload
+    %% 0x7: Zero-Trust SHA-256
+    IdentDispatch -->|"0x7"| CB7["ReadA: 32 Bytes"]
     CB7 --> Fetch7["Fetch .stvn_d Schema File from Registry"]
     Fetch7 --> V7{"Does Canonically Serialized Schema Match 32-Byte Header Hash?"}
-    V7 -->|No| Ex7["Throw PoisonedRegistryPayloadException"]
-    V7 -->|Yes| End
-%% 0x8: Autonomous
-    IdentDispatch -->|0x8| CB8["ReadA: 4 Bytes"]
+    V7 -->|"No"| Ex7["Throw PoisonedRegistryPayloadException"]
+    V7 -->|"Yes"| ParsePayload
+    %% 0x8: Autonomous
+    IdentDispatch -->|"0x8"| CB8["ReadA: 4 Bytes"]
     CB8 --> Len8["Interpret ReadA as Unsigned Int (Payload Length)"]
     Len8 --> CB8_B["ReadB: Read Length + 1 Bytes"]
     CB8_B --> Parse8["Convert ReadB to Unicode Literal (Extract Inline .stvn_d)"]
     Parse8 --> Guard8{"Enforce Memory Constraint: Is Schema Strictly Ephemeral?"}
-    Guard8 -->|No / Disk Write Attempt| Ex8["Block Process / Throw Security Exception"]
-    Guard8 -->|Yes / JVM Memory Only| End
-%% 0x9..0xF: Unmapped Identity Code
-    IdentDispatch -->|0x9 . . 0xF| ExIdent["Throw StvnSerializationException (Invalid Schema Identity code)"]
-%% Styling Elements
-    classDef exception fill: #ffcccc, stroke: #cc0000, stroke-width: 2px, color: #000000
-    classDef success fill: #d4edda, stroke: #28a745, stroke-width: 2px, color: #000000
-    classDef warning fill: #fff3cd, stroke: #ffc107, stroke-width: 2px, color: #000000
-    class ExMagic, ExEnc, ExIdent, Ex12, Ex34, Ex5, Ex6, Ex7, Ex8 exception;
-    class End success;
-    class Warn34 warning;
+    Guard8 -->|"No / Disk Write Attempt"| Ex8["Block Process / Throw Security Exception"]
+    Guard8 -->|"Yes / JVM Memory Only"| ParsePayload
+    %% 0x9..0xF: Unmapped Identity Code
+    IdentDispatch -->|"0x9..0xF"| ExIdent["Throw StvnSerializationException (Invalid Schema Identity code)"]
+    %% Styling Elements
+    classDef exception fill:#ffcccc,stroke:#cc0000,stroke-width:2px,color:#000000
+    classDef success fill:#d4edda,stroke:#28a745,stroke-width:2px,color:#000000
+    classDef warning fill:#fff3cd,stroke:#ffc107,stroke-width:2px,color:#000000
+    class ExMagic,ExEnc,ExIdent,Ex12,Ex34,Ex5,Ex6,Ex7,Ex8 exception
+    class ParsePayload success
+    class Warn34 warning
 ```
 
 ### 10.5 Tripartite Temporal Wire Encoding & Memory Layouts
@@ -2237,21 +2249,21 @@ STVN binary encoding (`.stvn_b`) utilizes deterministic, fixed-width, zero-copy,
 |                                    BINARY MEMORY LAYOUT SPEC                                      |
 +===================================================================================================+
 
-1. :DateTime { #offset } (12 Bytes Total)
+1. { #offset } :DateTime (12 Bytes Total)
    +---------------------------------------+---------------------------------------+
    |   epoch_utc_nanos: i64 (8 Bytes)      |     offset_seconds: i32 (4 Bytes)     |
    +---------------------------------------+---------------------------------------+
    • epoch_utc_nanos: Signed 64-bit int representing nanoseconds since 1970-01-01T00:00:00Z.
    • offset_seconds: Signed 32-bit int representing UTC offset in seconds (e.g., -18000 for -05:00).
 
-2. :DateTime { #zoned } (10 Bytes Total)
+2. { #zoned } :DateTime (10 Bytes Total)
    +---------------------------------------+---------------------------------------+
    |     local_nanos: i64 (8 Bytes)        |     zone_dict_id: u16 (2 Bytes)       |
    +---------------------------------------+---------------------------------------+
    • local_nanos: Signed 64-bit int representing local wall-clock time in nanoseconds since epoch.
    • zone_dict_id: Unsigned 16-bit index referencing the Header IANA Zone Dictionary Pool.
 
-3. :DateTime { #audited } (14 Bytes Total)
+3. { #audited } :DateTime (14 Bytes Total)
    +-----------------------------------+-------------------+-------------------+
    |    local_nanos: i64 (8 Bytes)     | offset_s: i32 (4B)| zone_dict_id: u16 |
    +-----------------------------------+-------------------+-------------------+
@@ -2259,7 +2271,7 @@ STVN binary encoding (`.stvn_b`) utilizes deterministic, fixed-width, zero-copy,
    • offset_seconds: Signed 32-bit int representing recorded historical UTC offset.
    • zone_dict_id: Unsigned 16-bit index referencing the Header IANA Zone Dictionary Pool.
 
-4. :TimeEpoch { #s|#ms|#us } (8 Bytes Total) / { #ns } (16 Bytes Total)
+4. { #s | #ms | #us } :TimeEpoch (8 Bytes Total) / { #ns } :TimeEpoch (16 Bytes Total)
    +-------------------------------------------------------------------------------+
    |                             epoch_ticks: i64 / i128                           |
    +-------------------------------------------------------------------------------+
@@ -2865,6 +2877,11 @@ This appendix provides fully parseable STVN documents demonstrating every keywor
   //   Used by the STVN Schema Repository
   //   cas = Content Addressable Storage
   //   Note how the contained STVN document is intentionally un-indented
+  :meta {
+    #name "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    #domain "stvn_cas"
+    #kind #BODY
+  }
   :defs {
     :SchemaName :String
     :StvnDef { #preserveIndent #TRUE } :String
@@ -4121,7 +4138,7 @@ A local definition in `:defs` takes precedence over an imported raw identifier. 
     :include [ "network_base.network.stvn_d" ]
 
     // LOCAL DEFINITION: Evicts imported :Port from network_base.stvn_d
-    :Port { #unsigned #size 16 #minIncl 1025 #maxExcl 65536 } :Int
+    :Port { #unsigned #size 16 #minIncl 1025 } :Int
 
     :ServerConfig :Tuple(:Port)
   }

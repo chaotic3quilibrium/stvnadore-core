@@ -27,7 +27,7 @@ Any package not explicitly listed under Tier 2 or Tier 3 belongs to Tier 1 (Null
 ## Tier Matrix
 
 ### Tier 1: Primary Logic Core
-* **Scope**: All packages by default (for example: `org.stvnadore.core.ir`, `org.stvnadore.core.mapper`, `org.stvnadore.core.validation`).
+* **Scope**: All packages by default (for example: `org.stvnadore.core.ir`, `org.stvnadore.core.validation`, `org.stvnadore.core.printer`, `org.stvnadore.core.io`).
 * **Null Safety Rules**:
     - Do not use `null`. Set the global compilation environment to `@NullMarked`.
     - All record components, class fields, method arguments, and method return values must be non-null.
@@ -39,7 +39,7 @@ Any package not explicitly listed under Tier 2 or Tier 3 belongs to Tier 1 (Null
 * **Rules for AI Tools and Developers**: Human developers and AI coding tools must not add `@Nullable` to Tier 1 constructors or record components to resolve compilation or analysis warnings.
 
 ### Tier 2: Boundary Translation Layers
-* **Scope**: Specific boundary packages that interface with external or generated structures (for example: `org.stvnadore.boundary.visitor`, `org.stvnadore.boundary.decoder`).
+* **Scope**: Specific boundary packages that interface with external or generated structures (`org.stvnadore.core.lowering`, `org.stvnadore.core.binary`, `org.stvnadore.core.mapper`).
 * **Null Safety Rules**:
     - You can use `null` checks only at the entry boundary where external types enter the engine.
     - Handle all `null` or uninitialized states at the boundary method immediately. Convert missing values to monadic error types (returned result values) or domain types. Fail fast.
@@ -54,30 +54,35 @@ Any package not explicitly listed under Tier 2 or Tier 3 belongs to Tier 1 (Null
 ---
 
 ### Diagram
+
+Live Link: [Tier Matrix](https://mermaid.live/view#pako:eNqVVm1u2zgQvcqARYEWkFNL8kesAIsmjhMEyBcSpbtotAjG0sjmmiYFkkrspgX2EHvCPcmCsuU4rhZI9cOwhpw3b94Mh3pmqcqIRSwX6imdorYQHyU6kQAAphxPNBZTiMP7hMWcNIQRjBaWtEQBKDM4JUkaLWUwVBkl7M_a1z0Z15RaruQWpnvi8GF0-eU-YZ8vSyHu5Bz1jDL4cCb_otRhoYWjkovs4w5gHD7cDq-uR_cJu01VQRHESonWZEPCJQMflJ7sGfsoMVOa9lL3U6A2pJvw4sP47tYBWrSlieBOWl0aB_YJ7uRMqicJjiaOueB2uYVAMnN_f1YrqNUKIjhSpcxQLyHWKI3ASo5zXJI2b1Ur2E16g1lgOsMJmcaUhXoizeXEg4bFMZeol41LcyyKBqmCh6trp9NIWr18oXBYUTYRrOyyFALSKaUzA0qKpQc5ctHK0ViYosxERWiOBVgFF0pixlO4IVMKa0BpuC41tc5uIF4WZN6itV9r7UdwrfnccTpXE57CUGmCD6dCjVHAMeVYCvvxrZr72x16UfXnriD-blkOXeou6KYs4yVkq8CNFeK6sQCPKHhWNUrjcqG5tNTsytXHn2ne3J2PXOVuSkEmgq-k1apOpcEJeTDnxnA5gQwtAhq4KlxsFK4eh8ex8UAqlwdJwx9pu8TVyufV6RAESoKmVOnsLZU7ujs7P75P2FDNCy5IV-NkJHOlU5qTtHCBVvPFTjqjy5Orm-Fo2-9E4MRE0PpDcGkjFAJav5PWSsO_f_8DJ3wB47pZ7dYZ5BJWZ_QAJD2ShifCGa2NPmgn1v-n8f49HDu5ToR6MrUxDqHV-u17wl5myGZYrhv6O8TBZnuw3n5aokZpiTK4VLLl9IQvKEoy8GlTjZWzv0NiWzDB5WzDpZIXWntVgNVgNfBq3lZ4YeP-Nap5Ua4-u68zaHaSSraqJuHyETVHaZu5DwUaA8YundJrc-psx5SDDW_dAuRciOhdThRQ4Bmr1Yyid5R3Op3O-rX1xDM7jYJi4aVKKB298_NgEPYPfsYMXmPmYdrfYObdAbXHv47pb2NmaZ7SC2YQpN0u_TLm2N19r6j6eTcfbGB7nX5nf4eqXyxqQ4ZmilrjMoIOdBqCvQoIceitLmSvvl69zb1Yl-FgxyXw6lvJW10Mtba7G31vNUq9elx69UCqldvxqFrKWx_zLSUOmMcmmmcssrokj81Jz9G9smfnnjA7pTklLIKEacrKRavKO2GJ_ME8VqD8qtS89taqnExZlKMw5LGyyNDSMceJxpctJDPSQ1VKy6JuhcCiZ7Zgkd_u7XX93n4_DNrtTrfb63ps6cx7g363H_bbg3439Ae94IfHvlVB_b1wv9ffH_SCdt_vtdudjsco41bpi9XXV_UR9uM_tZwhKg)
+
+TinyURL Link: [Tier Matrix](https://tinyurl.com/ym873phb)
+
 ```mermaid
 flowchart TB
-    subgraph T3["Tier 3: External & Generated Code"]
+    subgraph T3["Tier 3: External and Generated Code"]
         direction TB
         T3_ENV["@NullUnmarked (Injected at Build)"]
-        T3_SCOPE["Scope: Tool-generated code<br/><i>org.stvnadore.core.parser</i>"]
+        T3_SCOPE["Scope: Tool-generated code (org.stvnadore.core.parser)"]
         T3_STATUS["Status: Untrusted / Unknown Nullability"]
     end
 
     subgraph T2["Tier 2: Boundary Translation Layers"]
         direction TB
-        T2_SCOPE["Scope: Boundary packages<br/><i>org.stvnadore.boundary.visitor</i><br/><i>org.stvnadore.boundary.decoder</i>"]
-        T2_OPS["Entry Boundary Actions:<br/>• Null checks permitted at entry only<br/>• Fail-fast handling<br/>• Map to Monadic Errors or Domain Types"]
+        T2_SCOPE["Scope: Boundary packages (org.stvnadore.core.lowering, org.stvnadore.core.binary, org.stvnadore.core.mapper)"]
+        T2_OPS["Entry Boundary Actions: Entry null checks only, fail-fast handling, map to Monadic Results or Pure-IR Types"]
     end
 
     subgraph T1["Tier 1: Primary Logic Core (Global Default)"]
         direction TB
         T1_ENV["@NullMarked"]
-        T1_SCOPE["Scope: All core packages by default<br/><i>org.stvnadore.core.ir</i><br/><i>org.stvnadore.core.mapper</i><br/><i>org.stvnadore.core.validation</i>"]
-        T1_RULES["Rules:<br/>• Absolute zero null usage<br/>• Missing data = Optional&lt;T&gt; or ADTs<br/>• No defensive null checks<br/>• No @Nullable on constructors/records"]
+        T1_SCOPE["Scope: All core packages by default (org.stvnadore.core.ir, org.stvnadore.core.validation, org.stvnadore.core.printer, org.stvnadore.core.io)"]
+        T1_RULES["Rules: Zero null usage, missing data as Optional or ADTs, no defensive null checks, no @Nullable on records"]
     end
 
-    subgraph BUILD["Compiler & Enforcement Matrix"]
-        ENFORCE["Compiler Flags: -Xlint:all -Werror<br/>Fix boundary translation in Tier 2; never weaken Tier 1 rules"]
+    subgraph BUILD["Compiler and Enforcement Matrix"]
+        ENFORCE["Compiler Flags: -Xlint:all -Werror — Fix boundary translation in Tier 2; never weaken Tier 1 rules"]
     end
 
     %% Data Flows

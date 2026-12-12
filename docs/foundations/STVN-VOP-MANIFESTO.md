@@ -1,6 +1,6 @@
 # The Strongly Typed Value Notation (STVN) Value-Oriented Programming (VOP) Manifesto
 
-**Target Path:** `docs/philosophy/STVN-VOP-MANIFESTO.md`
+**Target Path:** `docs/foundations/STVN-VOP-MANIFESTO.md`
 
 **Status:** Canonical Foundation
 
