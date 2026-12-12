@@ -54,6 +54,10 @@ $$\underbrace{\text{'S','T','V','N'}}_{\text{4B Magic Preamble}} \;\parallel\; \
 
 ### Wire Layout Architecture Diagram
 
+Live Link: [Wire Layout Architecture Diagram](https://mermaid.live/view#pako:eNpdkmGLm0AQhv_KMF_OgvFcNcZYKFy0uQa0DUauULcfFl2NoO6xWXtJQ_57cXPHXbrfhn2ed4ZhzliKimOIdSdeyj2TCpKMSjoAAKQFxZQ1bQl3u_zp-x0Y3uoTxd8wm32BqKAYiUFJ0cHqpDgYRH--yZGm0q_5Q0ExFuXY80FByhWrmGKwlqyfHMsi7q04KdrdxAXFXbnnPYNNxQfVqhPEk2zYlvXEJKw-g-usIBNCwU79GV7h3beHmTP3oRYS7KO9-Ji-iXX2OnksKP6o6wNXsO5Yc_h__nXyqMltnhUUdYutaAfFJRjk3rn3buhtnl3ppKC4yeBnKzls2akTrAJDz3qDJ9cdZnqLWTRznQhyydpuir9Go4mNbCsMlRy5iT2XPZtKPE8ZFNWe95xiCBQlr8bjrBSdkBTpcEETn9nwS4j-zZZibPYY1qw7cBPH54opHreskewd4UPFZSTGQWE41wkYnvGIYeBYnh04gU_InPjuwjfxhCEhnuU5QUBc4jj-cr4kFxP_6p62FSy85cdnIq9aJWR6vTZ9dJd_G1O5ew)
+
+TinyURL Link: [Wire Layout Architecture Diagram](https://tinyurl.com/3cydmfue)
+
 ```mermaid
 flowchart LR
     M["Magic 'STVN' (4B)"] --> C["Control Byte (1B)"]
@@ -124,6 +128,10 @@ When decoding an STVN binary payload marked with Strategy `0x07` (`ExplicitSha25
 ### Zero-Trust Verification Pipeline
 
 The following sequence diagram details the full decoding and verification pipeline from client invocation to immutable Canonical IR instantiation:
+
+Live Link: [Zero-Trust Verification Pipeline](https://mermaid.live/view#pako:eNp1lFFvmzAQx7_KyQ9rKkEUCEkpUpESEqmV1qlKuj5svDjmklgFmx1mS1f1u0-GZtA25e1O___vzufDz0zoDFnEKvxVoxK4kHxHvEgpVQAAvDZa1cUG6ZgpORkpZMmVgVlZAq8gZUkusY1zKbiRWqXslGGBojWszW81l4rT0wJtB3Ran6ySVn_NKfvDCW3GHfvJafk1r_Ydfy32WHCb-wx_T4id_oHnNcLNqtUe9bOydON4gSKClOkS1WD-ZHBeb7dIDnR1zrsSCxSd5YHnMuMGIZjDLd9JAXeEvNjkCIOz9f3Dt7PPnMuDIS4MeNE4CiDRypDOwVaHwUC0YRPFcQzBOXyB0WF08YGWrJL3fdwsl0sIR_5wDPfEZY4EP0fDYS4LadygR7DT7hpK9igeq7qAIyuDwfIgDWgFt7IquBH7D-Xt_BuzLsraIORa8BxIa9MbHqyvZ64_mcIfSQiZ3GFlOpBF9Nr42hDG_hwW74RvxjerKiQDy2KDWYZZY3it1vrg6gpa1imOG8ezsrSgFZqaFKy0NndaKtPfpjfbUauSi8dBT_hhGnbjmjPIrYFN8wMAJ1QcjIbk7ru7kbxyt3Yvu5UkFJqyqmNZSq_Bt8vLHLYjmbHIUI0OK5AKbkP2bM0pM3ssMGXWSJjVB1foXNsjqRfmsJKrH1oXRzfperdn0ZbnFTqsLu2tvz4R_yWoMqRE18qwaNIQWPTMDiwK_WEwCv1w6nkTbzq-mDrsiUWeFwwDPwy9sef708vJpffisL9NzdEwvAgu-5_DMJNG0237SjWP1cs_3zZ-iA)
+
+TinyURL Link: [Zero-Trust Verification Pipeline](https://tinyurl.com/ymuxuv2n)
 
 ```mermaid
 sequenceDiagram

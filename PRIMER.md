@@ -209,6 +209,10 @@ STVN's type system is built on Algebraic Data Types (ADTs), dividing composite d
 
 The type resolver unifies incoming tokens with schemas using recursive structural matching:
 
+Live Link: [The Type-Directed Unification Engine (`canMatch`)](https://mermaid.live/view#pako:eNpdkstOw0AMRX_F8gqkSUVCW0IWVEBBYgFC0A0wLKzEbUZKZipnJlCi_jtKSnktbd1zrhfuMHcFY4bLyr3lJYmHxVyLtgAA5y8ac7K35PNyBgdNXnJNd65gBS1Vi82aFVTGs1B1qPEVougMLjqNNw08hhr6wEzjdq-7gCgCjU_caByyly8aHzgP0piWqw1wS1Ugz2CsZYGWxJD1jcbXf4o792WYdxrvxdTGm5bhsaQ1w-7cX73zHTTsv7uvhm4fxMJCAv_q2MdNU_8hrn-Ia6qaHkGFKzEFZl4CK6xZaupH7HqVRl9yzRoz0ChchPcod5UTjdpuUeGa7LNz9Z4WF1YlZsverTCsC_I8N7QS-omwLVguXbAes8lgwKzDd8zSZDQ-SpN0GseTeHp8MlW4wSyOx6NxkqbxcZwk09PJabxV-DF0Ho3Sk4lCLox3crv7geEVtp_yaKS8)
+
+TinyURL Link: [The Type-Directed Unification Engine (`canMatch`)](https://tinyurl.com/mtdd985n)
+
 ```mermaid
 flowchart TD
     A["canMatch? (schemaNode, valType, literal)"] --> B{"Is Sum Type?"}
@@ -461,6 +465,10 @@ When storing an STVN document or schema inside another STVN document (such as in
 ### 7.1 The 3-Tier Codebase Soundness Model
 
 To guarantee null-soundness without performance degradation, `stvnadore-core` organizes its codebase into three strict architectural tiers:
+
+Live Link: [The 3-Tier Codebase Soundness Model](https://mermaid.live/view#pako:eNpVks1u20AMhF-F4CkFJCOSf6LsoWjjJkEAOzUMpYd0eyC0jC1E2jW4u60dx-9eSK3t9kiAM98MwT1WzjAqfGncr2pNEqC80aItAEA5_K6xrFlgqOB2G1gsNUDWwD1bFgpsYOoMw8Wnx9g0T7YleWUDKXx-LGfLf7YWJJ7Ff9D442SeH81zBTcuWkOyg1LI-oZC7SzMaMfi4eLWBtlBR4DpmqtXn8Ad1U16Rz4kMHeWTF3B1NmfLL529j9KdqRkChZStx1k5la9QI7J58fczyyuJ_kEFlEYHpaw5MqJ8Ql83XSxqDnVON8J0vTju8YnGyT6rvDpWg92E4PGdyjzc_O_6_eRhGxgNvDobNo3_EZNZN8f-cTr5RkmuJLaoAoSOcGWpaVuxH1nqzGsuWWNCjQKm7hNK9c40ajtARPckH12rj2qxcXVGtULNZ4TjBtDgb_UtBI6r7A1LFMXbUA17h1Q7XGLqsgHo8siLyZZNs4mw6tJgjtUWTYajPKiyIZZnk-ux9fZIcG3nnk5KK7GCbKpg5P5n4fr_-7wG5wyzw0)
+
+TinyURL Link: [The 3-Tier Codebase Soundness Model](https://tinyurl.com/7zfa3kka)
 
 ```mermaid
 flowchart TB
