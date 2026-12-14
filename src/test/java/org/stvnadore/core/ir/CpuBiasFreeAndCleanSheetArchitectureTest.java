@@ -59,6 +59,8 @@ class CpuBiasFreeAndCleanSheetArchitectureTest {
 
   private static final Path IR_SOURCE_DIR =
       StvnProjectPaths.resolve("src", "main", "java", "org", "stvnadore", "core", "ir");
+  private static final Path LOWERING_SOURCE_DIR =
+      StvnProjectPaths.resolve("src", "main", "java", "org", "stvnadore", "core", "lowering");
 
   private static final List<Class<?>> TOP_LEVEL_IR_CLASSES = List.of(
       StvnDocumentKind.class,
@@ -842,5 +844,60 @@ class CpuBiasFreeAndCleanSheetArchitectureTest {
         violations.add(location + " contains prohibited 1.x identifier substring '" + forbidden + "'");
       }
     }
+  }
+
+  @Test
+  @DisplayName("TC-IR-ARCH-08: Zero hardware float/double narrowing calls in org.stvnadore.core.ir and org.stvnadore.core.lowering and fail-closed StvnFloat IR invariant")
+  void testZeroHardwareFloatNarrowingInIrAndLoweringAndFailClosedStvnFloat() throws IOException {
+    List<String> forbiddenTokens = List.of(
+        ".doubleValue(",
+        ".floatValue(",
+        "Float.MAX_VALUE",
+        "Float.MIN_VALUE",
+        "Double.MAX_VALUE",
+        "Double.MIN_VALUE",
+        "Double.isInfinite(",
+        "Double.isNaN(",
+        "Float.isInfinite(",
+        "Float.isNaN("
+    );
+    List<String> violations = new ArrayList<>();
+    for (Path dir : List.of(IR_SOURCE_DIR, LOWERING_SOURCE_DIR)) {
+      try (Stream<Path> stream = Files.walk(dir)) {
+        for (Path file : stream.filter(p -> p.toString().endsWith(".java")).sorted().toList()) {
+          List<String> lines = Files.readAllLines(file);
+          for (int i = 0; i < lines.size(); i++) {
+            String trimmed = lines.get(i).trim();
+            if (trimmed.startsWith("//") || trimmed.startsWith("*")) {
+              continue;
+            }
+            for (String token : forbiddenTokens) {
+              if (trimmed.contains(token)) {
+                violations.add(file.getFileName() + ":" + (i + 1) + " uses hardware narrowing '" + token + "': " + trimmed);
+              }
+            }
+          }
+        }
+      }
+    }
+    assertTrue(
+        violations.isEmpty(),
+        "Hardware float/double narrowing is prohibited in org.stvnadore.core.ir and org.stvnadore.core.lowering:\n"
+            + String.join("\n", violations)
+    );
+
+    StvnSchema float64Schema = StvnCompiler.compilePayload("{ :type :Float :body 0.0 }").orElseThrow().schema();
+    assertThrows(IllegalArgumentException.class,
+        () -> new StvnValue.StvnFloat(float64Schema, BigDecimal.ZERO, true, StvnValue.Ieee754SpecialKind.FINITE));
+    assertThrows(IllegalArgumentException.class,
+        () -> new StvnValue.StvnFloat(float64Schema, BigDecimal.ZERO, false, StvnValue.Ieee754SpecialKind.NAN));
+    assertThrows(IllegalArgumentException.class,
+        () -> new StvnValue.StvnFloat(float64Schema, BigDecimal.ZERO, false, StvnValue.Ieee754SpecialKind.POSITIVE_INFINITY));
+    assertThrows(IllegalArgumentException.class,
+        () -> new StvnValue.StvnFloat(float64Schema, BigDecimal.ZERO, false, StvnValue.Ieee754SpecialKind.NEGATIVE_INFINITY));
+
+    var validZero = new StvnValue.StvnFloat(float64Schema, BigDecimal.ZERO);
+    assertFalse(validZero.negativeZero());
+    assertEquals(StvnValue.Ieee754SpecialKind.FINITE, validZero.specialKind());
   }
 }

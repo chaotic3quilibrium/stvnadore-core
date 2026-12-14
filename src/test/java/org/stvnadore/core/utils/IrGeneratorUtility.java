@@ -631,7 +631,7 @@ public final class IrGeneratorUtility {
           throw new IllegalStateException("Non-finite IEEE-754 sentinel cannot be serialized in STVN text IR: " + f.specialKind());
       case FINITE -> {
         if (f.negativeZero()) {
-          yield "-0.0";
+          throw new IllegalStateException("Signed negative zero (-0.0) is prohibited in STVN text IR");
         }
         BigDecimal dec = isExact
             ? f.decimalValue()

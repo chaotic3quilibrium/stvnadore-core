@@ -1,0 +1,45 @@
+// @spec: SPEC-05-UNIVERSAL-UNSIGNED-ZERO
+// @case: Negative - Lexical negative zero (-0.0) across :Float modes, facets, #CONST, and containers
+{
+  :meta {
+    #name "universal_unsigned_zero_float_modes_and_bounds"
+    #kind #BODY
+  }
+  :defs {
+    :F32 { #size 32 } :Float
+    :ExactDec { #exact } :Float
+    :EqFloat { #equatable #TRUE } :Float
+    :BadMinF64 { #minIncl -0.0 } :Float
+    :BadMaxExact { #exact #maxExcl -0.00 } :Float
+    :BadMinF32 { #size 32 #minExcl -0.0e0 } :Float
+    #NEG_ZERO_F64 :Float -0.000000
+    #NEG_ZERO_F32 :F32 -0.0e+10
+    #NEG_ZERO_EXACT :ExactDec -0.0E-9
+  }
+  :type :Tuple(
+    :BadMinF64
+    :BadMaxExact
+    :BadMinF32
+    :Float
+    :F32
+    :ExactDec
+    :Float
+    :F32
+    :ExactDec
+    :Set( :EqFloat )
+    :Map( :EqFloat :Float )
+  )
+  :body (
+    1.5
+    1.50
+    1.5
+    #NEG_ZERO_F64
+    #NEG_ZERO_F32
+    #NEG_ZERO_EXACT
+    -0.0
+    -0.0e0
+    -0.00
+    [ -0.0 0.0 1.25 ]
+    { [ -0.0 2.5 ] [ 0.0 -0.00 ] }
+  )
+}

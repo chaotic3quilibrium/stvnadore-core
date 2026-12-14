@@ -1,0 +1,25 @@
+{
+  :meta {
+    #name "universal_unsigned_zero_float_modes_and_bounds"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 12 27 373 377 "Negative zero '-0.0' is prohibited on float facet '#minIncl'; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 13 36 422 427 "Negative zero '-0.00' is prohibited on float facet '#maxExcl'; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 14 36 472 478 "Negative zero '-0.0e0' is prohibited on float facet '#minExcl'; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 15 26 513 522 "Negative zero float literal '-0.000000' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 16 24 546 554 "Negative zero float literal '-0.0e+10' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 17 31 585 592 "Negative zero float literal '-0.0E-9' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 39 5 876 880 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 40 5 885 891 "Negative zero float literal '-0.0e0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 41 5 896 901 "Negative zero float literal '-0.00' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 42 7 908 912 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 43 9 932 936 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 43 26 949 954 "Negative zero float literal '-0.00' is prohibited on :Float; use unsigned '0.0'" )
+  ]
+}

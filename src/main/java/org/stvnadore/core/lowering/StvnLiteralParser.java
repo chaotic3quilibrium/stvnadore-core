@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import org.stvnadore.core.StvnStringCharacterPolicy;
 import org.stvnadore.core.StvnVocabulary;
 import org.stvnadore.core.ir.StvnSchema.DateTimeMode;
+import org.stvnadore.core.ir.StvnSchema.FloatRepresentation;
 import org.stvnadore.core.ir.StvnValue;
 
 import java.math.BigDecimal;
@@ -217,6 +218,53 @@ public final class StvnLiteralParser {
       return false;
     }
     return StvnPayloadLowerer.isNegativeZeroInteger(rawText);
+  }
+
+  /**
+   * Checks whether a raw floating-point or decimal literal string represents a prohibited
+   * signed negative zero (e.g. {@code -0.0}, {@code -0.00}, {@code -0.0e0}, {@code -0.0E-9}).
+   *
+   * @param rawText the raw floating-point literal token text
+   * @return {@code true} if {@code rawText} begins with {@code '-'} and parses to numeric zero
+   * @since 2.0.1
+   */
+  public static boolean isNegativeZeroFloat(@Nullable String rawText) {
+    if (rawText == null || !rawText.startsWith("-")) {
+      return false;
+    }
+    try {
+      return new BigDecimal(rawText).signum() == 0;
+    } catch (NumberFormatException e) {
+      return false;
+    }
+  }
+
+  /**
+   * Checks in pure CPU-bias-free {@link BigDecimal} expression space whether a non-zero decimal
+   * value underflows to {@code -0.0} or {@code +0.0} under IEEE-754 {@code roundTiesToEven}
+   * for the specified floating-point representation mode.
+   * <p>
+   * Returns {@code false} for exact zero ({@code value.signum() == 0}) and for
+   * {@link FloatRepresentation#EXACT_DECIMAL}.
+   *
+   * @param value          the parsed {@link BigDecimal} value
+   * @param representation the target {@link FloatRepresentation}
+   * @return {@code true} if {@code value != 0} and {@code |value|} lies at or below the IEEE-754
+   *         {@code roundTiesToEven} zero-tie threshold ({@code 2^-150} for {@code IEEE_32},
+   *         {@code 2^-1075} for {@code IEEE_64})
+   * @since 2.0.1
+   */
+  public static boolean isSubnormalUnderflowToZero(BigDecimal value, FloatRepresentation representation) {
+    Objects.requireNonNull(value, "value must not be null");
+    Objects.requireNonNull(representation, "representation must not be null");
+    if (value.signum() == 0) {
+      return false;
+    }
+    return switch (representation) {
+      case IEEE_32 -> value.abs().compareTo(StvnVocabulary.FLOAT32_SUBNORMAL_ZERO_TIE) <= 0;
+      case IEEE_64 -> value.abs().compareTo(StvnVocabulary.FLOAT64_SUBNORMAL_ZERO_TIE) <= 0;
+      case EXACT_DECIMAL -> false;
+    };
   }
 
   /**

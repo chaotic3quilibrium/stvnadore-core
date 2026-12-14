@@ -3,6 +3,7 @@ package org.stvnadore.core.ir;
 import org.jspecify.annotations.NullMarked;
 import org.stvnadore.core.StvnDiagnostic;
 import org.stvnadore.core.StvnStringCharacterPolicy;
+import org.stvnadore.core.StvnVocabulary;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -105,12 +106,15 @@ public sealed interface StvnValue permits
   }
 
   /**
-   * Lowered {@code :Float} machine floating-point or exact base-10 decimal value.
+   * Lowered finite {@code :Float} machine floating-point or exact base-10 decimal value
+   * governed by the Universal Unsigned Zero &amp; Finite Numeric Domain Invariant.
    *
    * @param schema       governing normalized schema
-   * @param decimalValue arbitrary-precision base-10 decimal payload ({@link BigDecimal#ZERO} when non-finite)
-   * @param negativeZero {@code true} if the value represents IEEE-754 signed negative zero ({@code -0.0})
-   * @param specialKind  finite or IEEE-754 non-finite state classification
+   * @param decimalValue arbitrary-precision finite base-10 decimal payload
+   * @param negativeZero binary-compatibility component; must always be {@code false}
+   *                     (passing {@code true} throws {@link IllegalArgumentException})
+   * @param specialKind  finiteness classification; must always be {@link Ieee754SpecialKind#FINITE}
+   *                     (passing any non-finite kind throws {@link IllegalArgumentException})
    * @since 2.0.0
    */
   record StvnFloat(
@@ -121,17 +125,41 @@ public sealed interface StvnValue permits
   ) implements StvnValue {
 
     /**
-     * Canonical constructor verifying non-null components.
+     * Canonical constructor enforcing non-null components, finite numeric totality,
+     * and the Universal Unsigned Zero Invariant.
      *
      * @param schema       governing normalized schema
      * @param decimalValue arbitrary-precision decimal payload
-     * @param negativeZero whether the value is IEEE-754 {@code -0.0}
-     * @param specialKind  finite or special IEEE-754 state
+     * @param negativeZero must be {@code false}
+     * @param specialKind  must be {@link Ieee754SpecialKind#FINITE}
+     * @throws IllegalArgumentException if {@code negativeZero} is {@code true} or
+     *                                  {@code specialKind} is not {@link Ieee754SpecialKind#FINITE}
      */
     public StvnFloat {
       Objects.requireNonNull(schema, "schema must not be null");
       Objects.requireNonNull(decimalValue, "decimalValue must not be null");
       Objects.requireNonNull(specialKind, "specialKind must not be null");
+      if (specialKind != Ieee754SpecialKind.FINITE) {
+        throw new IllegalArgumentException(
+            "Non-finite IEEE-754 state (" + specialKind + ") is prohibited in STVN Canonical IR"
+        );
+      }
+      if (negativeZero) {
+        throw new IllegalArgumentException(
+            "Signed negative zero (" + StvnVocabulary.LITERAL_NEG_ZERO + ") is prohibited in STVN Canonical IR"
+        );
+      }
+    }
+
+    /**
+     * Constructs a finite unsigned-zero-compliant {@link StvnFloat} value.
+     *
+     * @param schema       governing normalized schema
+     * @param decimalValue arbitrary-precision finite decimal payload
+     * @since 2.0.1
+     */
+    public StvnFloat(StvnSchema schema, BigDecimal decimalValue) {
+      this(schema, decimalValue, false, Ieee754SpecialKind.FINITE);
     }
   }
 

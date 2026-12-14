@@ -22,7 +22,6 @@ import org.stvnadore.core.ir.StvnSchema.FloatRepresentation;
 import org.stvnadore.core.ir.StvnSchema.TemporalScale;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.ir.StvnValue.EitherBranch;
-import org.stvnadore.core.ir.StvnValue.Ieee754SpecialKind;
 import org.stvnadore.core.ir.StvnValue.KeyValueEntry;
 import org.stvnadore.core.lowering.StvnLiteralParser;
 import org.stvnadore.core.lowering.StvnPayloadLowerer;
@@ -42,6 +41,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -1298,35 +1298,122 @@ public final class StvnBinaryDecoder {
   }
 
   private static StvnValue.StvnFloat decodeIeee32Float(StvnSchema.FloatSchema schema, float f) {
-    if (Float.isNaN(f)) {
-      return new StvnValue.StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN);
-    }
-    if (f == Float.POSITIVE_INFINITY) {
-      return new StvnValue.StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY);
-    }
-    if (f == Float.NEGATIVE_INFINITY) {
-      return new StvnValue.StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY);
-    }
-    if (Float.floatToRawIntBits(f) == Float.floatToRawIntBits(-0.0f)) {
-      return new StvnValue.StvnFloat(schema, new BigDecimal("0.0"), true, Ieee754SpecialKind.FINITE);
-    }
-    return new StvnValue.StvnFloat(schema, new BigDecimal(Float.toString(f)), false, Ieee754SpecialKind.FINITE);
+    validateFiniteUnsignedZeroFloat32(f);
+    BigDecimal dec = new BigDecimal(Float.toString(f));
+    validateDecodedFloatSchemaBounds(dec, schema);
+    return new StvnValue.StvnFloat(schema, dec);
   }
 
   private static StvnValue.StvnFloat decodeIeee64Float(StvnSchema.FloatSchema schema, double d) {
-    if (Double.isNaN(d)) {
-      return new StvnValue.StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN);
+    validateFiniteUnsignedZeroFloat64(d);
+    BigDecimal dec = BigDecimal.valueOf(d);
+    validateDecodedFloatSchemaBounds(dec, schema);
+    return new StvnValue.StvnFloat(schema, dec);
+  }
+
+  /**
+   * Verifies that a decoded 32-bit IEEE-754 floating-point value is strictly finite and is not
+   * signed negative zero ({@code 0x80000000}).
+   *
+   * @param f the decoded 32-bit float value
+   * @throws StvnCorruptedBitPatternException if {@code f} encodes {@code NaN}, {@code ±Infinity},
+   *                                          or IEEE-754 signed negative zero ({@code -0.0f})
+   * @since 2.0.1
+   */
+  public static void validateFiniteUnsignedZeroFloat32(float f) {
+    int rawBits = Float.floatToRawIntBits(f);
+    if (Float.isNaN(f) || Float.isInfinite(f)) {
+      throw new StvnCorruptedBitPatternException(
+          "Prohibited non-finite IEEE-754 binary32 bit pattern in binary payload: 0x"
+              + String.format(Locale.ROOT, "%08X", rawBits)
+      );
     }
-    if (d == Double.POSITIVE_INFINITY) {
-      return new StvnValue.StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY);
+    if (rawBits == 0x8000_0000) {
+      throw new StvnCorruptedBitPatternException(
+          "Prohibited IEEE-754 binary32 signed negative zero (0x80000000) in binary payload"
+      );
     }
-    if (d == Double.NEGATIVE_INFINITY) {
-      return new StvnValue.StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY);
+  }
+
+  /**
+   * Verifies that a decoded 64-bit IEEE-754 floating-point value is strictly finite and is not
+   * signed negative zero ({@code 0x8000000000000000L}).
+   *
+   * @param d the decoded 64-bit double value
+   * @throws StvnCorruptedBitPatternException if {@code d} encodes {@code NaN}, {@code ±Infinity},
+   *                                          or IEEE-754 signed negative zero ({@code -0.0d})
+   * @since 2.0.1
+   */
+  public static void validateFiniteUnsignedZeroFloat64(double d) {
+    long rawBits = Double.doubleToRawLongBits(d);
+    if (Double.isNaN(d) || Double.isInfinite(d)) {
+      throw new StvnCorruptedBitPatternException(
+          "Prohibited non-finite IEEE-754 binary64 bit pattern in binary payload: 0x"
+              + String.format(Locale.ROOT, "%016X", rawBits)
+      );
     }
-    if (Double.doubleToRawLongBits(d) == Double.doubleToRawLongBits(-0.0d)) {
-      return new StvnValue.StvnFloat(schema, new BigDecimal("0.0"), true, Ieee754SpecialKind.FINITE);
+    if (rawBits == 0x8000_0000_0000_0000L) {
+      throw new StvnCorruptedBitPatternException(
+          "Prohibited IEEE-754 binary64 signed negative zero (0x8000000000000000) in binary payload"
+      );
     }
-    return new StvnValue.StvnFloat(schema, BigDecimal.valueOf(d), false, Ieee754SpecialKind.FINITE);
+  }
+
+  /**
+   * Parses and validates an outlined UTF-8 {@code { #exact } :Float} binary wire payload into a
+   * finite unsigned-zero-compliant {@link BigDecimal}.
+   *
+   * @param rawText the decoded UTF-8 string from the outlined wire arena
+   * @return the validated {@link BigDecimal} preserving authored scale
+   * @throws StvnCorruptedBitPatternException if {@code rawText} is empty, non-finite, malformed,
+   *                                          or encodes signed negative zero (e.g. {@code "-0.0"})
+   * @since 2.0.1
+   */
+  public static BigDecimal parseFiniteUnsignedZeroExactWireDecimal(String rawText) {
+    if (rawText.isEmpty()) {
+      throw new StvnCorruptedBitPatternException("Empty outlined exact decimal payload in binary frame");
+    }
+    BigDecimal dec;
+    try {
+      dec = new BigDecimal(rawText);
+    } catch (NumberFormatException nfe) {
+      throw new StvnCorruptedBitPatternException(
+          "Corrupted or non-finite outlined exact decimal payload in binary frame: '" + rawText + "'",
+          nfe
+      );
+    }
+    if (rawText.startsWith("-") && dec.signum() == 0) {
+      throw new StvnCorruptedBitPatternException(
+          "Prohibited signed negative zero ('" + rawText + "') in outlined exact decimal binary payload"
+      );
+    }
+    return dec;
+  }
+
+  private static void validateDecodedFloatSchemaBounds(BigDecimal dec, StvnSchema.FloatSchema schema) {
+    if (schema.representation() == FloatRepresentation.EXACT_DECIMAL) {
+      if (BigInteger.valueOf(dec.precision()).compareTo(schema.exactMaxDigits()) > 0) {
+        throw new MalformedPayloadException(
+            "Decoded exact decimal precision " + dec.precision() + " exceeds #maxSize " + schema.exactMaxDigits()
+        );
+      }
+    }
+    if (schema.lowerBound().isPresent()) {
+      var lb = schema.lowerBound().get();
+      int cmp = dec.compareTo(lb.value());
+      if ((lb.kind() == StvnSchema.BoundKind.INCLUSIVE && cmp < 0)
+          || (lb.kind() == StvnSchema.BoundKind.EXCLUSIVE && cmp <= 0)) {
+        throw new MalformedPayloadException("Decoded float " + dec + " violates lower bound " + lb.value());
+      }
+    }
+    if (schema.upperBound().isPresent()) {
+      var ub = schema.upperBound().get();
+      int cmp = dec.compareTo(ub.value());
+      if ((ub.kind() == StvnSchema.BoundKind.INCLUSIVE && cmp > 0)
+          || (ub.kind() == StvnSchema.BoundKind.EXCLUSIVE && cmp >= 0)) {
+        throw new MalformedPayloadException("Decoded float " + dec + " violates upper bound " + ub.value());
+      }
+    }
   }
 
   private static StvnValue readOutlinedNode(
@@ -1350,23 +1437,9 @@ public final class StvnBinaryDecoder {
 
       case StvnSchema.FloatSchema floatSchema -> {
         String rawText = readStringOutlined(ctx, offset);
-        yield switch (rawText) {
-          case StvnVocabulary.LITERAL_NAN -> new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN);
-          case StvnVocabulary.LITERAL_POS_INFINITY, "Infinity" ->
-              new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY);
-          case StvnVocabulary.LITERAL_NEG_INFINITY ->
-              new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY);
-          default -> {
-            BigDecimal dec = StvnLiteralParser.parseBigDecimal(rawText);
-            boolean negZero = rawText.startsWith("-") && dec.signum() == 0;
-            yield new StvnValue.StvnFloat(
-                floatSchema,
-                negZero ? new BigDecimal("0.0") : dec,
-                negZero,
-                Ieee754SpecialKind.FINITE
-            );
-          }
-        };
+        BigDecimal dec = parseFiniteUnsignedZeroExactWireDecimal(rawText);
+        validateDecodedFloatSchemaBounds(dec, floatSchema);
+        yield new StvnValue.StvnFloat(floatSchema, dec);
       }
 
       case StvnSchema.DateTimeSchema dtSchema -> {

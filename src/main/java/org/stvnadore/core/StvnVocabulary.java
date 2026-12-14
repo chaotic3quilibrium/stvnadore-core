@@ -338,19 +338,19 @@ public final class StvnVocabulary {
   public static final String VAL_RIGHT_SHORT = "#R";
 
   // ============================================================================
-  // 7. IEEE-754 SPECIAL FLOATING-POINT LITERALS
+  // 7. PROHIBITED IEEE-754 NON-FINITE & NEGATIVE-ZERO PERIMETER TOKENS
   // ============================================================================
 
-  /** Canonical token for IEEE-754 Not-a-Number literal ({@code NaN}). */
+  /** Prohibited IEEE-754 Not-a-Number wire/host rejection token ({@code NaN}). */
   public static final String LITERAL_NAN = "NaN";
 
-  /** Canonical token for IEEE-754 positive infinity literal ({@code +Infinity}). */
+  /** Prohibited IEEE-754 positive infinity wire/host rejection token ({@code +Infinity}). */
   public static final String LITERAL_POS_INFINITY = "+Infinity";
 
-  /** Canonical token for IEEE-754 negative infinity literal ({@code -Infinity}). */
+  /** Prohibited IEEE-754 negative infinity wire/host rejection token ({@code -Infinity}). */
   public static final String LITERAL_NEG_INFINITY = "-Infinity";
 
-  /** Canonical token for IEEE-754 negative zero literal ({@code -0.0}). */
+  /** Prohibited IEEE-754 signed negative zero wire/host rejection token ({@code -0.0}). */
   public static final String LITERAL_NEG_ZERO = "-0.0";
 
   /** Universal canonical Rule STR-04 fence tag emitted by all Operation 2 and CAS serializers ({@code RAW}). */
@@ -539,6 +539,30 @@ public final class StvnVocabulary {
 
   /** Pre-instantiated upper capacity bound for IEEE-754 double-precision float (64-bit). */
   public static final BigDecimal FLOAT64_MAX = new BigDecimal("1.7976931348623157e+308");
+
+  /**
+   * Exact CPU-bias-free IEEE-754 {@code binary32} ({@code #size 32}) {@code roundTiesToEven}
+   * zero-tie underflow threshold ({@code 2^-150 = 5^150 * 10^-150}). Any non-zero decimal value
+   * {@code v} with {@code |v| <= 2^-150} rounds to {@code -0.0f} or {@code +0.0f} in IEEE-754
+   * {@code binary32} and is rejected at compile time and host/wire boundaries.
+   */
+  public static final BigDecimal FLOAT32_SUBNORMAL_ZERO_TIE =
+      new BigDecimal(BigInteger.valueOf(5L).pow(150), 150);
+
+  /**
+   * Exact CPU-bias-free IEEE-754 {@code binary64} (default 64-bit) {@code roundTiesToEven}
+   * zero-tie underflow threshold ({@code 2^-1075 = 5^1075 * 10^-1075}). Any non-zero decimal value
+   * {@code v} with {@code |v| <= 2^-1075} rounds to {@code -0.0d} or {@code +0.0d} in IEEE-754
+   * {@code binary64} and is rejected at compile time and host/wire boundaries.
+   */
+  public static final BigDecimal FLOAT64_SUBNORMAL_ZERO_TIE =
+      new BigDecimal(BigInteger.valueOf(5L).pow(1075), 1075);
+
+  /** Canonical minimum representable non-zero IEEE-754 {@code binary32} subnormal magnitude ({@code 2^-149}). */
+  public static final String FLOAT32_MIN_SUBNORMAL_TEXT = "1.401298464324817e-45";
+
+  /** Canonical minimum representable non-zero IEEE-754 {@code binary64} subnormal magnitude ({@code 2^-1074}). */
+  public static final String FLOAT64_MIN_SUBNORMAL_TEXT = "4.9406564584124654e-324";
 
   /** Default inspection threshold in characters for schema and diagnostic analyzers (4,096 characters). */
   public static final int DEFAULT_INSPECTION_THRESHOLD = 4096;

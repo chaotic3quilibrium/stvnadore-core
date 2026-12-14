@@ -1,0 +1,49 @@
+// @spec: SPEC-05-UNIVERSAL-UNSIGNED-ZERO
+// @case: Negative - Astral USV offset pinning (🔬 🚀) for :Int and :TimeEpoch negative zero across all 4 radices
+{
+  :meta {
+    #name "universal_unsigned_zero_int_and_time_epoch_all_radices_astral"
+    #kind #BODY
+  }
+  :defs {
+    // Astral telemetry probe 🔬 (U+1F52C = 1 USV) and rocket 🚀 (U+1F680 = 1 USV)
+    :Uint32 { #unsigned } :Int
+    :EpochMs { #ms } :TimeEpoch
+    :EpochNs { #ns } :TimeEpoch
+    :BadSizeZero { #size -0 } :Int
+    :BadMinSizeHex { #minSize -0x0 } :String
+    :BadMaxSizeBin { #maxSize -0b0 } :String
+    :BadIntBound { #minIncl -0o0 #maxExcl -0X00 } :Int
+    :BadEpochBound { #s #minIncl -0B000 } :TimeEpoch
+    #BAD_INT_CONST :Int -0x0
+    #BAD_EPOCH_CONST :EpochMs -0o0
+  }
+  :type :Tuple(
+    :String
+    :BadSizeZero
+    :BadMinSizeHex
+    :BadMaxSizeBin
+    :BadIntBound
+    :BadEpochBound
+    :Int
+    :EpochMs
+    :Seq( :Int )
+    :Seq( :Uint32 )
+    :Seq( :EpochMs )
+    :EpochNs
+  )
+  :body (
+    "🔬🚀"
+    0
+    "ok"
+    "ok"
+    0
+    0
+    #BAD_INT_CONST
+    #BAD_EPOCH_CONST
+    [ -0 -0x0 -0X0000 -0b0 -0B0000 -0o0 -0O0000 0 ]
+    [ -0 -0x0 -0b0 -0o0 0 ]
+    [ -0 -0x0 -0b0 -0o0 0 ]
+    -0x0
+  )
+}

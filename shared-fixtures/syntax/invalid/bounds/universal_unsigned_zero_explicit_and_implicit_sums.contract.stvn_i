@@ -1,0 +1,21 @@
+{
+  :meta {
+    #name "universal_unsigned_zero_explicit_and_implicit_sums"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 22 11 576 580 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 23 5 585 591 "Negative zero float literal '-0.0e5' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 24 12 603 607 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 25 5 612 617 "Negative zero float literal '-0.00' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 26 5 622 630 "Invalid :F32 literal '-1.0e-50': negative magnitude underflows 32-bit IEEE-754 minimum representable subnormal (1.401298464324817e-45) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 27 8 638 642 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 28 5 647 651 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 29 5 656 660 "Negative zero integer literal '-0x0' is prohibited on :Int" )
+  ]
+}

@@ -4,7 +4,6 @@ import org.jspecify.annotations.NullMarked;
 import org.stvnadore.core.binary.StvnBinaryDecoder;
 import org.stvnadore.core.binary.StvnBinaryDecoder.DecodeContext;
 import org.stvnadore.core.ir.StvnSchema;
-import org.stvnadore.core.lowering.StvnLiteralParser;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -100,9 +99,15 @@ public interface StvnMemoryAccessor {
    *
    * @param index the element index
    * @return the 32-bit float value
+   * @throws org.stvnadore.core.binary.exceptions.StvnCorruptedBitPatternException if the wire slot
+   *         encodes IEEE-754 {@code -0.0f} ({@code 0x80000000}), {@code NaN}, or {@code ±Infinity}
    */
   default float getFloat32(int index) {
-    return context().buffer().getFloat(getAbsoluteOffset(index));
+    int absOffset = getAbsoluteOffset(index);
+    StvnBinaryDecoder.validateAllocationBounds(4L, context().buffer(), absOffset);
+    float f = context().buffer().getFloat(absOffset);
+    StvnBinaryDecoder.validateFiniteUnsignedZeroFloat32(f);
+    return f;
   }
 
   /**
@@ -110,9 +115,15 @@ public interface StvnMemoryAccessor {
    *
    * @param index the element index
    * @return the 64-bit double value
+   * @throws org.stvnadore.core.binary.exceptions.StvnCorruptedBitPatternException if the wire slot
+   *         encodes IEEE-754 {@code -0.0d} ({@code 0x8000000000000000L}), {@code NaN}, or {@code ±Infinity}
    */
   default double getFloat64(int index) {
-    return context().buffer().getDouble(getAbsoluteOffset(index));
+    int absOffset = getAbsoluteOffset(index);
+    StvnBinaryDecoder.validateAllocationBounds(8L, context().buffer(), absOffset);
+    double d = context().buffer().getDouble(absOffset);
+    StvnBinaryDecoder.validateFiniteUnsignedZeroFloat64(d);
+    return d;
   }
 
   /**
@@ -121,11 +132,15 @@ public interface StvnMemoryAccessor {
    *
    * @param index the element index
    * @return the decoded arbitrary-precision {@link BigDecimal} value
+   * @throws org.stvnadore.core.binary.exceptions.StvnCorruptedBitPatternException if the outlined
+   *         text encodes signed negative zero ({@code "-0.0"}) or a non-finite/corrupted string
    * @since 2.0.0
    */
   default BigDecimal getFloatExact(int index) {
     int stringPayloadOffset = getPointerDereference(index);
-    return StvnLiteralParser.parseBigDecimal(StvnBinaryDecoder.readStringOutlined(context(), stringPayloadOffset));
+    return StvnBinaryDecoder.parseFiniteUnsignedZeroExactWireDecimal(
+        StvnBinaryDecoder.readStringOutlined(context(), stringPayloadOffset)
+    );
   }
 
   /**

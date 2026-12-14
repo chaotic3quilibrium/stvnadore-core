@@ -1,0 +1,31 @@
+// @spec: SPEC-05-UNIVERSAL-UNSIGNED-ZERO
+// @case: Negative - Explicit and implicit untagged negative zero and subnormal underflow in :Option, :Either, and :Union
+{
+  :meta {
+    #name "universal_unsigned_zero_explicit_and_implicit_sums"
+    #kind #BODY
+  }
+  :defs {
+    :F32 { #size 32 } :Float
+  }
+  :type :Tuple(
+    :Option( :Float )
+    :Option( :Float )
+    :Either( :String :Float )
+    :Either( :String :Float )
+    :Either( :String :F32 )
+    :Union( :String :Float :Int )
+    :Union( :String :Float :Int )
+    :Union( :String :Float :Int )
+  )
+  :body (
+    #Some -0.0
+    -0.0e5
+    #Right -0.0
+    -0.00
+    -1.0e-50
+    #2 -0.0
+    -0.0
+    -0x0
+  )
+}
