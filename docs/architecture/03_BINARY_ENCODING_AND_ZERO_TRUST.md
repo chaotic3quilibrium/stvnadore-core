@@ -25,6 +25,7 @@
     * [5.1 High-Bit Zero Invariant](#51-high-bit-zero-invariant)
     * [5.2 Flyweight Zero-Copy Readers](#52-flyweight-zero-copy-readers)
     * [5.3 Memory Allocation Bomb Defenses (`validateAllocationBounds`)](#53-memory-allocation-bomb-defenses-validateallocationbounds)
+    * [5.4 Finite & Unsigned-Zero Floating-Point Wire Verification](#54-finite--unsigned-zero-floating-point-wire-verification)
   * [6. Enum Subset Binary Wire Encoding & Zero-Copy Subtyping](#6-enum-subset-binary-wire-encoding--zero-copy-subtyping)
     * [6.1 Root-Relative Ordinal Indexing](#61-root-relative-ordinal-indexing)
     * [6.2 Parent-Slot Zero-Copy Assignability](#62-parent-slot-zero-copy-assignability)
@@ -219,6 +220,14 @@ To defend against remote Denial-of-Service heap exhaustion attacks (allocation b
    ```
 
 All variable-length payload decoders (`readStringOutlined`, `readOutlinedNode`, `readDerivedLengthPrefix`) invoke this defense before allocating byte arrays or advancing buffer positions.
+
+### 5.4 Finite & Unsigned-Zero Floating-Point Wire Verification
+
+To uphold the Universal Unsigned Zero & Finite Numeric Domain Invariant (`STVN_LANGUAGE_SPEC.md` § 5.1.3, § 7.1, § 10.6), `StvnBinaryEncoder`, `StvnBinaryDecoder.unpack`, and zero-copy flyweight readers (`StvnTupleReader`, `StvnSeqReader`, `StvnMapReader`) enforce fail-closed floating-point bit-pattern validation:
+
+* **Inline `binary32` (`{ #size 32 } :Float`, 4 Bytes):** Rejects signed negative zero (`0x8000_0000`), `NaN`, `+Infinity` (`0x7F80_0000`), and `-Infinity` (`0xFF80_0000`) with `StvnCorruptedBitPatternException`.
+* **Inline `binary64` (`:Float`, 8 Bytes):** Rejects signed negative zero (`0x8000_0000_0000_0000L`), `NaN`, `+Infinity` (`0x7FF0_0000_0000_0000L`), and `-Infinity` (`0xFFF0_0000_0000_0000L`) with `StvnCorruptedBitPatternException`.
+* **Outlined `{ #exact } :Float` UTF-8 Frames:** Rejects signed negative-zero text (`"-0.0"`, `"-0.00"`, `"-0.0e0"`), non-finite tokens (`"NaN"`, `"+Infinity"`, `"-Infinity"`), and malformed decimal strings with `StvnCorruptedBitPatternException` without leaking raw `NumberFormatException`.
 
 ---
 

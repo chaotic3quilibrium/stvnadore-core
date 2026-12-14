@@ -1,0 +1,22 @@
+{
+  :meta {
+    #name "float_subnormal_underflow_to_zero_32_and_64"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 13 37 423 431 "Constraint violation (:BadBound32): bound -1.0e-50 in '#minIncl' underflows 32-bit IEEE-754 minimum representable subnormal (1.401298464324817e-45) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 14 28 468 477 "Constraint violation (:BadBound64): bound -1.0e-400 in '#maxIncl' underflows 64-bit IEEE-754 minimum representable subnormal (4.9406564584124654e-324) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 15 24 510 518 "Invalid :F32 literal '-1.0e-50': negative magnitude underflows 32-bit IEEE-754 minimum representable subnormal (1.401298464324817e-45) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 16 26 544 553 "Invalid #UNDERFLOW_64 literal '-1.0e-400': negative magnitude underflows 64-bit IEEE-754 minimum representable subnormal (4.9406564584124654e-324) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 35 5 773 781 "Invalid :F32 literal '-1.0e-50': negative magnitude underflows 32-bit IEEE-754 minimum representable subnormal (1.401298464324817e-45) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 36 5 786 897 "Invalid :F32 literal '-7.00649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625e-46': negative magnitude underflows 32-bit IEEE-754 minimum representable subnormal (1.401298464324817e-45) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 37 5 902 911 "Invalid :Float literal '-1.0e-400': negative magnitude underflows 64-bit IEEE-754 minimum representable subnormal (4.9406564584124654e-324) to prohibited '-0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 38 5 916 923 "Invalid :PosF32 literal '1.0e-50': positive magnitude underflows 32-bit IEEE-754 minimum representable subnormal (1.401298464324817e-45) to '0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 39 11 934 942 "Invalid :EqFloat literal '1.0e-400': positive magnitude underflows 64-bit IEEE-754 minimum representable subnormal (4.9406564584124654e-324) to '0.0'; use unsigned '0.0' or '{ #exact } :Float'" )
+  ]
+}

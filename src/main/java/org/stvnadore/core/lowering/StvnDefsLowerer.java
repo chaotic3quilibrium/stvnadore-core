@@ -90,7 +90,6 @@ public final class StvnDefsLowerer {
   private static final Pattern LOCAL_DATETIME_PREFIX_PATTERN = Pattern.compile(
       "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\\.[0-9]+)?)?$"
   );
-  private static final BigDecimal IEEE_32_MAX_FINITE = new BigDecimal(String.valueOf(Float.MAX_VALUE));
 
   private record BoundEntryPin(Span span, int entryIndex) {}
 
@@ -8795,9 +8794,12 @@ public final class StvnDefsLowerer {
       }
       Span sp = Span.ofContext(mv);
       BigDecimal bd = null;
+      String displayRaw = null;
       if (mv.floatLiteral() != null) {
+        String raw = mv.floatLiteral().getText();
+        displayRaw = raw;
         try {
-          bd = new BigDecimal(mv.floatLiteral().getText());
+          bd = new BigDecimal(raw);
         } catch (NumberFormatException nfe) {
           diagnosticBag.addError(
               "Constraint violation (" + ownerLabel + "): invalid float literal in '" + facetLabel + "'",
@@ -8806,7 +8808,26 @@ public final class StvnDefsLowerer {
           );
           return null;
         }
+        if (raw.startsWith("-") && bd.signum() == 0) {
+          diagnosticBag.addError(
+              "Negative zero '" + raw + "' is prohibited on float facet '" + facetLabel
+                  + "'; use unsigned '0.0'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL
+          );
+          return null;
+        }
       } else if (mv.integerLiteral() != null) {
+        String rawInt = mv.integerLiteral().getText();
+        if (StvnLiteralParser.isNegativeZero(rawInt)) {
+          diagnosticBag.addError(
+              "Negative zero '" + rawInt + "' is prohibited on float facet '" + facetLabel
+                  + "'; use unsigned '0.0'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL
+          );
+          return null;
+        }
         diagnosticBag.addError(
             "Constraint violation (" + ownerLabel + "): " + facetLabel.substring(1)
                 + " for " + StvnVocabulary.TYPE_FLOAT + " requires a float literal",
@@ -8846,6 +8867,7 @@ public final class StvnDefsLowerer {
             return null;
           }
           bd = sf.decimalValue();
+          displayRaw = bd.toString();
         } else {
           diagnosticBag.addError(
               "Constraint violation (" + ownerLabel + "): constant '" + kw + "' in facet '"
@@ -8868,9 +8890,10 @@ public final class StvnDefsLowerer {
         return null;
       }
 
-      // Check float capacity of bound!
+      // CPU-bias-free BigDecimal capacity and subnormal zero-tie verification (GATE-08)
+      String shown = displayRaw != null ? displayRaw : bd.toString();
       if (rep == FloatRepresentation.IEEE_32) {
-        if (bd.abs().compareTo(IEEE_32_MAX_FINITE) > 0) {
+        if (bd.compareTo(StvnVocabulary.FLOAT32_MAX) > 0 || bd.compareTo(StvnVocabulary.FLOAT32_MIN) < 0) {
           diagnosticBag.addError(
               "Constraint violation (" + ownerLabel + "): bound " + bd + " in '" + facetLabel
                   + "' overflows 32-bit IEEE-754 finite range; valid value range is ["
@@ -8880,15 +8903,44 @@ public final class StvnDefsLowerer {
           );
           return null;
         }
+        if (StvnLiteralParser.isSubnormalUnderflowToZero(bd, FloatRepresentation.IEEE_32)) {
+          String zeroTarget = bd.signum() < 0
+              ? "prohibited '" + StvnVocabulary.LITERAL_NEG_ZERO + "'"
+              : "'0.0'";
+          diagnosticBag.addError(
+              "Constraint violation (" + ownerLabel + "): bound " + shown + " in '" + facetLabel
+                  + "' underflows 32-bit IEEE-754 minimum representable subnormal ("
+                  + StvnVocabulary.FLOAT32_MIN_SUBNORMAL_TEXT + ") to " + zeroTarget
+                  + "; use unsigned '0.0' or '{ " + StvnVocabulary.FACET_KW_EXACT + " } "
+                  + StvnVocabulary.TYPE_FLOAT + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL
+          );
+          return null;
+        }
       } else if (rep == FloatRepresentation.IEEE_64) {
-        double d = bd.doubleValue();
-        if (Double.isInfinite(d) || Double.isNaN(d)) {
+        if (bd.compareTo(StvnVocabulary.FLOAT64_MAX) > 0 || bd.compareTo(StvnVocabulary.FLOAT64_MIN) < 0) {
           diagnosticBag.addError(
               "Constraint violation (" + ownerLabel + "): bound " + bd + " in '" + facetLabel
                   + "' overflows 64-bit IEEE-754 finite range; valid value range is ["
                   + StvnVocabulary.FLOAT64_MIN + ", " + StvnVocabulary.FLOAT64_MAX + "]",
               sp.start(), sp.end(), sp.line(), sp.column(), null,
               DiagnosticBag.ERR_FLOAT_OVERFLOW
+          );
+          return null;
+        }
+        if (StvnLiteralParser.isSubnormalUnderflowToZero(bd, FloatRepresentation.IEEE_64)) {
+          String zeroTarget = bd.signum() < 0
+              ? "prohibited '" + StvnVocabulary.LITERAL_NEG_ZERO + "'"
+              : "'0.0'";
+          diagnosticBag.addError(
+              "Constraint violation (" + ownerLabel + "): bound " + shown + " in '" + facetLabel
+                  + "' underflows 64-bit IEEE-754 minimum representable subnormal ("
+                  + StvnVocabulary.FLOAT64_MIN_SUBNORMAL_TEXT + ") to " + zeroTarget
+                  + "; use unsigned '0.0' or '{ " + StvnVocabulary.FACET_KW_EXACT + " } "
+                  + StvnVocabulary.TYPE_FLOAT + "'",
+              sp.start(), sp.end(), sp.line(), sp.column(), null,
+              DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL
           );
           return null;
         }

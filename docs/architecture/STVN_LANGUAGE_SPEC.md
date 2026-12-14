@@ -135,6 +135,7 @@
     * [10.4 Header Decoding & Strategy Dispatch Pipeline](#104-header-decoding--strategy-dispatch-pipeline)
     * [10.5 Tripartite Temporal Wire Encoding & Memory Layouts](#105-tripartite-temporal-wire-encoding--memory-layouts)
       * [Header IANA Zone Dictionary Pool](#header-iana-zone-dictionary-pool)
+    * [10.6 Finite & Unsigned-Zero Floating-Point Wire Verification](#106-finite--unsigned-zero-floating-point-wire-verification)
   * [11. Standard Library Prelude](#11-standard-library-prelude)
     * [11.1 Canonical Prelude Definitions](#111-canonical-prelude-definitions)
     * [11.2 Prelude Ingestion & Alias Discipline](#112-prelude-ingestion--alias-discipline)
@@ -1154,6 +1155,8 @@ The `:Int` keyword represents the universal integer type. All integer constraint
 | `#size`     | Integer Literal ($\ge 1$) | 32 (Signed & Unsigned) / Unbounded | Declares exact physical storage width in bits ($n \in \mathbb{N}^+$, open upper bound in CPU-bias-free expression space). Range is $[-2^{n-1}, 2^{n-1})$ when signed, or $[0, 2^n)$ when unsigned. Explicit `{ #size 32 }` on signed `:Int` or unsigned `{ #unsigned } :Int` is a redundant tautology triggering warning `W003` (`WARN_REDUNDANT_METADATA_FACET`) and purged during IR normalization. |
 | `#unsigned` | Standalone (0 arguments)  | Absent (Signed)                    | Prohibits negative sign prefixes and shifts domain from $[-2^{n-1}, 2^{n-1})$ to $[0, 2^n)$. Rejects boolean or scalar arguments. Replaces legacy `:Uint*`.                                                                                                                                                                                                                                           |
 
+**Universal Unsigned Zero Invariant on `:Int`:** Zero (`0`, `0x0`, `0b0`, `0o0`) is the unique unsigned additive identity across $\mathbb{Z}$. Negative-signed zero integer literals across all four radices and arbitrary zero-digit runs (`-0`, `-0x0`, `-0X0000`, `-0b0`, `-0B0000`, `-0o0`, `-0O0000`) are strictly prohibited on **both signed `:Int` and unsigned `{ #unsigned } :Int`**, as well as on all integer metadata facets (`#size`, `#minSize`, `#maxSize`, `#minIncl`, `#maxExcl`), failing closed with `E009` (`ERR_INVALID_NUMERIC_LITERAL`) pinned strictly to the offending numeric literal token.
+
 Canonical integer formulations:
 
 - Standard signed 32-bit integer: `:Int` (Unadorned)
@@ -1218,12 +1221,26 @@ The `:Float` keyword represents numeric values with fractional components:
 
 Continuous domains (standard `:Float` without `#exact`) represent continuous real numbers and accept all four boundary facets: `#minIncl`, `#maxIncl`, `#minExcl`, and `#maxExcl`.
 
+**Finite Numeric Totality & Universal Unsigned Zero Invariant on `:Float`:**
+
+1. **Finite Non-Sentinel Domain:** Every `:Float` schema (`{ #size 32 } :Float`, default 64-bit `:Float`, and `{ #exact } :Float`) represents strictly finite real or rational quantities. Non-finite IEEE-754 sentinels (`NaN`, `+Infinity`, `-Infinity`) are unrepresentable in STVN surface syntax, Canonical IR, `StvnMapper`, and `.stvn_b` wire payloads.
+2. **Lexical Negative Zero Prohibition:** Every negative-signed zero floating-point literal (`-0.0`, `-0.00`, `-0.000000`, `-0.0e0`, `-0.0e+10`, `-0.0E-9`—any literal with leading `'-'` whose numeric magnitude is zero) is strictly prohibited across `{ #size 32 } :Float`, default 64-bit `:Float`, `{ #exact } :Float`, `#CONST` bindings, and all `:Float` boundary facets (`#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`), failing closed with `E009` (`ERR_INVALID_NUMERIC_LITERAL`) pinned strictly to the numeric literal token.
+3. **CPU-Bias-Free Subnormal Zero-Tie Underflow Prohibition (`roundTiesToEven`):** On continuous IEEE-754 `:Float`, any non-zero decimal literal whose magnitude rounds to `-0.0` or `+0.0` under IEEE-754 `roundTiesToEven`—specifically $0 < |v| \le 2^{-150}$ ($2^{-150} = 5^{150} \times 10^{-150}$) on `{ #size 32 } :Float` and $0 < |v| \le 2^{-1075}$ ($2^{-1075} = 5^{1075} \times 10^{-1075}$) on default 64-bit `:Float`—is rejected in pure `BigDecimal` expression space with `E009` (`ERR_INVALID_NUMERIC_LITERAL`). Smallest representable non-zero IEEE-754 subnormals ($\pm 2^{-149} \approx \pm 1.401298464324817 \times 10^{-45}$ on `#size 32` and $\pm 2^{-1074} \approx \pm 4.9406564584124654 \times 10^{-324}$ on 64-bit `:Float`) remain valid, and `{ #exact } :Float` preserves arbitrary non-zero decimal exponents within `#maxSize`.
+
 ```stvn
 // Continuous real numbers: all four facets permitted
   :Probability { #minIncl 0.0 #maxIncl 1.0 } :Float
 
   // Discrete decimal currency: half-open interval required
   :Price { #exact #minIncl 0.00 #maxExcl 1000000.00 } :Float
+```
+
+```stvn
+// INVALID: Signed negative zero (-0.0) and subnormal underflow (-1.0e-400) trigger E009 (ERR_INVALID_NUMERIC_LITERAL)
+{
+  :type :Tuple(:Float :Float)
+  :body (-0.0 -1.0e-400)
+}
 ```
 
 #### 5.1.4 Metadata Facet Uniqueness Invariant
@@ -1503,6 +1520,7 @@ flowchart TD
 - Omitting the scale flag triggers `ERR_MISSING_TEMPORAL_FACET` (`E008`: `"Temporal primitive ':TimeEpoch' requires exactly one scale facet ('#ns', '#us', '#ms', or '#s')"`), pinned strictly to the `:TimeEpoch` token.
 - Declaring multiple scale flags triggers `ERR_MUTUALLY_EXCLUSIVE` (`E008`: `"Temporal scale facets ('#ns', '#us', '#ms', '#s') are mutually exclusive"`), pinned to each 2nd+ conflicting scale facet without emitting secondary `ERR_FACET_ORDER_VIOLATION` diagnostics.
 - The redundant `#unit` keyword is eliminated from the language grammar.
+- **Universal Unsigned Zero Invariant on `:TimeEpoch`:** Physical epoch tick literals and `#minIncl` / `#maxExcl` epoch bounds strictly prohibit negative-signed zero literals across all four radices (`-0`, `-0x0`, `-0b0`, `-0o0`, and multi-zero runs), failing closed with `E009` (`ERR_INVALID_NUMERIC_LITERAL`) pinned strictly to the numeric literal token. Unsigned `0` (`0`, `0x0`, `0b0`, `0o0`) uniquely represents the Unix Epoch origin (`1970-01-01T00:00:00Z`).
 
 #### 5.6.2 Calendar Date-Time: `:DateTime`
 
@@ -1594,14 +1612,14 @@ $$\text{Tier 1: Definition} \longrightarrow \text{Tier 2: Trait} \longrightarrow
 |  `3.1`   | Bounds     | `:Float (exact)`      | `minIncl`        | `:Float (exact)` | $< maxExcl$                                                                 |          `<None>`          |     Yes     | N/A                   | Half-open interval; start                                                                                                                                                                                                                      |
 |  `3.4`   | Bounds     | `:Float (exact)`      | `maxExcl`        | `:Float (exact)` | $> minIncl$                                                                 |          `<None>`          |     Yes     | N/A                   | Half-open interval; end                                                                                                                                                                                                                        |
 | `1.3.1`  | Definition | `:Float (32)`         | `size`           | `:Int`           | $n = 32$                                                                    |          `<None>`          |     No      | `exact`, `size 64`    | Specifies IEEE-754 single-precision 32-bit floating point storage; explicit narrowing from 64-bit default                                                                                                                                      |
-|  `2.1`   | Trait      | `:Float (32)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)                                                                                                                                                     |
+|  `2.1`   | Trait      | `:Float (32)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to binary floating-point approximation hazards)                                                                                                                                                     |
 |  `2.2`   | Trait      | `:Float (32)`         | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total ordering over floating-point values                                                                                                                                                                                              |
 |  `3.1`   | Bounds     | `:Float (32)`         | `minIncl`        | `:Float (exact)` | $\ge -3.4028235\times 10^{38}, < \text{upper}$                              |      `-3.4028235e+38`      |     Yes     | `minExcl`             | Continuous interval; inclusive lower bound                                                                                                                                                                                                     |
 |  `3.2`   | Bounds     | `:Float (32)`         | `minExcl`        | `:Float (exact)` | $> -3.4028235\times 10^{38}, < \text{upper}$                                |          `<None>`          |     Yes     | `minIncl`             | Continuous interval; exclusive lower bound                                                                                                                                                                                                     |
 |  `3.3`   | Bounds     | `:Float (32)`         | `maxIncl`        | `:Float (exact)` | $\le 3.4028235\times 10^{38}, > \text{lower}$                               |      `3.4028235e+38`       |     Yes     | `maxExcl`             | Continuous interval; inclusive upper bound                                                                                                                                                                                                     |
 |  `3.4`   | Bounds     | `:Float (32)`         | `maxExcl`        | `:Float (exact)` | $< 3.4028235\times 10^{38}, > \text{lower}$                                 |          `<None>`          |     Yes     | `maxIncl`             | Continuous interval; exclusive upper bound                                                                                                                                                                                                     |
 | `1.3.1`  | Definition | `:Float (64)`         | `size`           | `:Int`           | $n = 64$                                                                    |            `64`            |     No      | `exact`, `size 32`    | Specifies IEEE-754 double-precision 64-bit floating point storage; intrinsic concrete default for unadorned `:Float`; explicit declaration is a redundant tautology triggering warning W003 and purged during IR normalization                 |
-|  `2.1`   | Trait      | `:Float (64)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)                                                                                                                                                     |
+|  `2.1`   | Trait      | `:Float (64)`         | `equatable`      | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#FALSE`          |     Yes     | N/A                   | Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to binary floating-point approximation hazards)                                                                                                                                                     |
 |  `2.2`   | Trait      | `:Float (64)`         | `comparable`     | `:Boolean`       | `#F\|#T\|#FALSE\|#TRUE`                                                     |          `#TRUE`           |     Yes     | N/A                   | Enables total ordering over floating-point values                                                                                                                                                                                              |
 |  `3.1`   | Bounds     | `:Float (64)`         | `minIncl`        | `:Float (exact)` | $\ge -1.7976931348623157\times 10^{308}, < \text{upper}$                    | `-1.7976931348623157e+308` |     Yes     | `minExcl`             | Continuous interval; inclusive lower bound                                                                                                                                                                                                     |
 |  `3.2`   | Bounds     | `:Float (64)`         | `minExcl`        | `:Float (exact)` | $> -1.7976931348623157\times 10^{308}, < \text{upper}$                      |          `<None>`          |     Yes     | `minIncl`             | Continuous interval; exclusive lower bound                                                                                                                                                                                                     |
@@ -1779,6 +1797,7 @@ Nominal type definitions in a `:defs` block may explicitly declare capability tr
 6. **Nominal Bounding:** Recursive or cyclical type structures must not be defined anonymously at the raw payload tier. Recursive types must be anchored through a named definition in a `:defs` block.
 7. **Sum Type Variant Soundness (Coproduct Invariant):** Sum types (`:Either`, `:Union`) are mathematically valid coproducts even when candidate branches share identical nominal types or intersecting value domains. When candidate branches share identical nominal types or intersecting domains, implicit payload inference (Rules B, C) is disabled for those branches. Payloads matching intersecting or duplicate branches must provide explicit variant tags (`#Left`, `#Right`, `#1`, `#2`, etc.).
 8. **Bounded Scalar Precision (Allocation Ceiling Invariant):** Under Value-Oriented Programming (VOP), no primitive scalar type is unbounded. `{ #exact } :Float` represents arbitrary-precision decimal arithmetic, but carries an intrinsic concrete allocation ceiling of `16,777,216` significant decimal digits. Mantissa precision exceeding declared or default `#maxSize` triggers compile-time rejection under `ERR_CAPACITY_OVERFLOW`.
+9. **Universal Unsigned Zero & Finite Numeric Totality:** Zero (`0` and `0.0`) is the unique unsigned additive identity across `:Int`, `:TimeEpoch`, and `:Float` (`#size 32`, default 64-bit, and `#exact`). Hardware register sentinels (`NaN`, `+Infinity`, `-Infinity`, `-0.0`, and signed integer `-0` / `-0x0` / `-0b0` / `-0o0`, as well as continuous `:Float` subnormal values rounding to `±0.0`) are unrepresentable across surface syntax, Canonical IR, `StvnMapper`, and `.stvn_b` wire codecs, preserving Leibniz's Law of Substitution of Equals across interval bounds, `#equatable`, and `#comparable`. Out-of-band domain events such as sensor saturation, division-by-zero faults, directional approach limits, or underflow states must be modeled explicitly via algebraic coproducts (`:Union` / `:Either` / `:Option`) or products (`:Tuple`).
 
 ### 7.2 Container Cardinality Fault Isolation ($M == N$)
 
@@ -2286,6 +2305,14 @@ To prevent redundant string allocation on the wire:
 2. Inlined temporal payloads store an unsigned 16-bit dictionary index (`zone_dict_id: u16`), supporting up to 65,536 distinct time zones per binary document.
 3. Decoders unpack `zone_dict_id` via $O (1)$ table lookup into native JSR-310 `ZoneId` instances without string reallocation.
 
+### 10.6 Finite & Unsigned-Zero Floating-Point Wire Verification
+
+All STVN binary encoders (`StvnBinaryEncoder`), full-IR decoders (`StvnBinaryDecoder`), and zero-copy flyweight readers (`StvnTupleReader`, `StvnSeqReader`, `StvnMapReader`) enforce strict fail-closed IEEE-754 bit-pattern verification:
+
+1. **32-Bit Inline `:Float` (`{ #size 32 } :Float`, 4 Bytes Little-Endian):** Encoders and decoders reject IEEE-754 negative zero (`0x8000_0000`) and all non-finite exponent `0xFF` bit patterns (`NaN` `0x7F80_0001`..`0x7FFF_FFFF` / `0xFF80_0001`..`0xFFFF_FFFF`, `+Infinity` `0x7F80_0000`, `-Infinity` `0xFF80_0000`) fail-closed with `StvnCorruptedBitPatternException`. Canonical zero is uniquely `0x0000_0000`.
+2. **64-Bit Inline `:Float` (`:Float`, 8 Bytes Little-Endian):** Encoders and decoders reject IEEE-754 negative zero (`0x8000_0000_0000_0000L`) and all non-finite exponent `0x7FF` bit patterns (`NaN`, `+Infinity` `0x7FF0_0000_0000_0000L`, `-Infinity` `0xFFF0_0000_0000_0000L`) fail-closed with `StvnCorruptedBitPatternException`. Canonical zero is uniquely `0x0000_0000_0000_0000L`.
+3. **Outlined `{ #exact } :Float` UTF-8 Payloads:** Decoders and `getFloatExact(int)` reject leading-minus zero strings (`"-0.0"`, `"-0.00"`, `"-0"`, `"-0.0e0"`), non-finite strings (`"NaN"`, `"+Infinity"`, `"-Infinity"`), and malformed non-decimal UTF-8 frames fail-closed with `StvnCorruptedBitPatternException` (never coercing `-0.0` to `+0.0` and never leaking raw `NumberFormatException`), and validate decoded values against active `FloatSchema` `#maxSize` and interval bounds (`MalformedPayloadException`).
+
 ---
 
 ## 11. Standard Library Prelude
@@ -2411,6 +2438,7 @@ For any declared bit-width $n \ge 1$:
 
 * **Overflow Validation:** Any literal value assigned to an $n$-bit integer type that exceeds the specified range records diagnostic code `ERR_INTEGER_OVERFLOW` in `DiagnosticBag` and halts compilation before lowering.
 * **Negative Values on Unsigned Types:** Supplying a negative literal (e.g., `-1`) to any `{ #unsigned } :Int` type causes a compile-time type error.
+* **Universal Unsigned Zero Across All Radices:** Supplying a negative-signed zero integer literal (`-0`, `-0x0`, `-0b0`, `-0o0`, or multi-zero radix equivalents) to **either** signed `{ #size n } :Int` or unsigned `{ #unsigned #size n } :Int` (or any integer metadata facet) is prohibited and emits `E009` (`ERR_INVALID_NUMERIC_LITERAL`) pinned strictly to the literal token.
 
 ### A.3 Codec Containment and Memory Layout
 

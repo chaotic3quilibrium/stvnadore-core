@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import org.stvnadore.core.StvnCompiler;
 import org.stvnadore.core.StvnStringCharacterPolicy;
 import org.stvnadore.core.StvnVocabulary;
+import org.stvnadore.core.binary.exceptions.StvnCorruptedBitPatternException;
 import org.stvnadore.core.binary.exceptions.StvnSerializationException;
 import org.stvnadore.core.io.CanonicalStvnWriter;
 import org.stvnadore.core.ir.StvnDocument;
@@ -15,11 +16,13 @@ import org.stvnadore.core.ir.StvnSchema.FloatRepresentation;
 import org.stvnadore.core.ir.StvnSchema.TemporalScale;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.ir.StvnValue.EitherBranch;
+import org.stvnadore.core.ir.StvnValue.Ieee754SpecialKind;
 import org.stvnadore.core.ir.StvnValue.KeyValueEntry;
 import org.stvnadore.core.lowering.StvnLiteralParser;
 import org.stvnadore.core.utils.StvnBinaryUtils;
 import org.stvnadore.core.validation.StvnIntegerOverflowException;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -545,6 +548,38 @@ public class StvnBinaryEncoder {
           );
         }
       }
+    } else if (value instanceof StvnValue.StvnFloat f) {
+      if (f.specialKind() != Ieee754SpecialKind.FINITE || f.negativeZero()) {
+        throw new StvnCorruptedBitPatternException(
+            "Cannot encode prohibited non-finite or negative-zero float into STVN binary frame"
+        );
+      }
+      if (f.schema() instanceof StvnSchema.FloatSchema fs) {
+        BigDecimal dec = f.decimalValue();
+        if (fs.representation() == FloatRepresentation.IEEE_32) {
+          if (dec.compareTo(StvnVocabulary.FLOAT32_MAX) > 0
+              || dec.compareTo(StvnVocabulary.FLOAT32_MIN) < 0
+              || StvnLiteralParser.isSubnormalUnderflowToZero(dec, FloatRepresentation.IEEE_32)) {
+            throw new StvnCorruptedBitPatternException(
+                "Float value " + dec + " overflows or underflows 32-bit IEEE-754 finite unsigned-zero domain"
+            );
+          }
+        } else if (fs.representation() == FloatRepresentation.IEEE_64) {
+          if (dec.compareTo(StvnVocabulary.FLOAT64_MAX) > 0
+              || dec.compareTo(StvnVocabulary.FLOAT64_MIN) < 0
+              || StvnLiteralParser.isSubnormalUnderflowToZero(dec, FloatRepresentation.IEEE_64)) {
+            throw new StvnCorruptedBitPatternException(
+                "Float value " + dec + " overflows or underflows 64-bit IEEE-754 finite unsigned-zero domain"
+            );
+          }
+        } else if (fs.representation() == FloatRepresentation.EXACT_DECIMAL) {
+          if (BigInteger.valueOf(dec.precision()).compareTo(fs.exactMaxDigits()) > 0) {
+            throw new StvnSerializationException(
+                "Exact decimal precision " + dec.precision() + " exceeds #maxSize " + fs.exactMaxDigits()
+            );
+          }
+        }
+      }
     }
   }
 
@@ -579,25 +614,30 @@ public class StvnBinaryEncoder {
 
       case StvnValue.StvnFloat f -> {
         int byteSize = getInlineSize(f);
+        if (f.specialKind() != Ieee754SpecialKind.FINITE || f.negativeZero()) {
+          throw new StvnCorruptedBitPatternException(
+              "Cannot encode non-finite or signed negative-zero float into STVN binary slot"
+          );
+        }
         if (byteSize == 4) {
-          int rawBits = switch (f.specialKind()) {
-            case NAN -> Float.floatToRawIntBits(Float.NaN);
-            case POSITIVE_INFINITY -> Float.floatToRawIntBits(Float.POSITIVE_INFINITY);
-            case NEGATIVE_INFINITY -> Float.floatToRawIntBits(Float.NEGATIVE_INFINITY);
-            case FINITE -> f.negativeZero()
-                ? Float.floatToRawIntBits(-0.0f)
-                : Float.floatToRawIntBits(f.decimalValue().floatValue());
-          };
+          float narrowed = f.decimalValue().signum() == 0 ? 0.0f : f.decimalValue().floatValue();
+          int rawBits = Float.floatToRawIntBits(narrowed);
+          if (!Float.isFinite(narrowed) || rawBits == 0x8000_0000 || (f.decimalValue().signum() != 0 && narrowed == 0.0f)) {
+            throw new StvnCorruptedBitPatternException(
+                "Float32 narrowing produced prohibited IEEE-754 bit pattern 0x" + Integer.toHexString(rawBits)
+            );
+          }
           buffer.putInt(rawBits);
         } else if (byteSize == 8) {
-          long rawBits = switch (f.specialKind()) {
-            case NAN -> Double.doubleToRawLongBits(Double.NaN);
-            case POSITIVE_INFINITY -> Double.doubleToRawLongBits(Double.POSITIVE_INFINITY);
-            case NEGATIVE_INFINITY -> Double.doubleToRawLongBits(Double.NEGATIVE_INFINITY);
-            case FINITE -> f.negativeZero()
-                ? Double.doubleToRawLongBits(-0.0d)
-                : Double.doubleToRawLongBits(f.decimalValue().doubleValue());
-          };
+          double narrowed = f.decimalValue().signum() == 0 ? 0.0d : f.decimalValue().doubleValue();
+          long rawBits = Double.doubleToRawLongBits(narrowed);
+          if (!Double.isFinite(narrowed)
+              || rawBits == 0x8000_0000_0000_0000L
+              || (f.decimalValue().signum() != 0 && narrowed == 0.0d)) {
+            throw new StvnCorruptedBitPatternException(
+                "Float64 narrowing produced prohibited IEEE-754 bit pattern 0x" + Long.toHexString(rawBits)
+            );
+          }
           buffer.putLong(rawBits);
         } else {
           throw new IllegalStateException("Unexpected inline float byteSize: " + byteSize);
@@ -637,12 +677,13 @@ public class StvnBinaryEncoder {
   }
 
   private static String formatExactFloatWireString(StvnValue.StvnFloat f) {
-    return switch (f.specialKind()) {
-      case NAN -> StvnVocabulary.LITERAL_NAN;
-      case POSITIVE_INFINITY -> StvnVocabulary.LITERAL_POS_INFINITY;
-      case NEGATIVE_INFINITY -> StvnVocabulary.LITERAL_NEG_INFINITY;
-      case FINITE -> f.negativeZero() ? StvnVocabulary.LITERAL_NEG_ZERO : f.decimalValue().toString();
-    };
+    if (f.specialKind() != Ieee754SpecialKind.FINITE || f.negativeZero()) {
+      throw new StvnCorruptedBitPatternException(
+          "Cannot encode non-finite or signed negative-zero exact decimal into STVN binary frame"
+      );
+    }
+    // Guard 3: Preserve exact BigDecimal scale on zero (e.g., "0.00" vs "0.0") for 1:1 round-trip identity
+    return f.decimalValue().toString();
   }
 
   private static int getDerivedLengthPrefixSize(int length) {

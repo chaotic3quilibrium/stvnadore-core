@@ -7,7 +7,7 @@
 // TARGET-TYPE:        :Float (64)
 // FACET-NAME:         #equatable
 // COVERAGE-KIND:      ISOLATED_VALID
-// DESCRIPTION:        Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)
+// DESCRIPTION:        Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to binary floating-point approximation hazards)
 // ==============================================================================
 {
   :defs {

@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.stvnadore.core.StvnCompilationResult;
 import org.stvnadore.core.StvnCompiler;
+import org.stvnadore.core.binary.exceptions.StvnCorruptedBitPatternException;
 import org.stvnadore.core.binary.readers.StvnTupleReader;
 import org.stvnadore.core.ir.StvnDocument;
 import org.stvnadore.core.ir.StvnSchema;
@@ -36,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <ol>
  *   <li>Preemptive heap exhaustion (allocation bombs / OOM attacks).</li>
  *   <li>Lossless arbitrary bit-width {@code :Int} round-trips (Appendix A.3 &amp; A.4) and 32-bit inline {@code :Int}.</li>
- *   <li>IEEE-754 special floating-point representation (NaN, +/-Infinity, -0.0) without BigDecimal crashes.</li>
+ *   <li>Fail-closed IEEE-754 wire &amp; flyweight reader rejection of {@code NaN}, {@code ±Infinity}, and {@code -0.0}.</li>
  *   <li>Zero-trust Strategy 0x7 Bit 7 CRC-32C trailer enforcement and tampering defense.</li>
  *   <li>Pointer table hijacking (backward pointer into headers or out-of-bounds pointer).</li>
  *   <li>Magic preamble network byte order validation ('STVN' vs Little-Endian 'NVTS').</li>
@@ -244,153 +245,95 @@ public class StvnBinaryCodecSecurityTest {
   }
 
   // =========================================================================
-  // 3. IEEE-754 SPECIAL FLOAT REPRESENTATION (NO BIGDECIMAL CRASHES)
+  // 3. FAIL-CLOSED IEEE-754 NON-FINITE & NEGATIVE-ZERO WIRE DEFENSE
   // =========================================================================
 
   @Nested
-  @DisplayName("3. IEEE-754 Special Float Representation")
+  @DisplayName("3. Fail-Closed IEEE-754 Non-Finite and Negative-Zero Wire Defense")
   class SpecialFloatRepresentationTests {
 
-    @Test
-    @DisplayName("TC-SEC-FLOAT-01: Float32 NaN round-trips without BigDecimal crash")
-    void testFloat32NaNRoundTrip() {
-      StvnSchema schema = StvnCompiler.compilePayload("""
-          {
-            :defs { :F32 { #size 32 } :Float }
-            :type :F32
-            :body 0.0
-          }
-          """).orElseThrow().schema();
-      StvnFloat original = new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN);
-
-      var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
-      ByteBuffer encoded = encoder.encode(original);
-
-      var root = StvnBinaryDecoder.openStrict(encoded, new SchemaIdentityStrategy.UniversalDefault());
-      StvnValue decoded = StvnBinaryDecoder.unpack(root, Optional.of(schema));
-
-      assertTrue(decoded instanceof StvnFloat);
-      StvnFloat decodedFloat = (StvnFloat) decoded;
-      assertEquals(Ieee754SpecialKind.NAN, decodedFloat.specialKind());
-      assertEquals(original, decodedFloat);
+    private static ByteBuffer encodePatchedTuple(StvnValue validTuple, int tailOffsetFromEnd, byte[] patchLe) {
+      var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault(), false);
+      ByteBuffer validBuf = encoder.encode(validTuple);
+      byte[] raw = new byte[validBuf.remaining()];
+      validBuf.get(raw);
+      System.arraycopy(patchLe, 0, raw, raw.length - tailOffsetFromEnd, patchLe.length);
+      return ByteBuffer.wrap(raw);
     }
 
     @Test
-    @DisplayName("TC-SEC-FLOAT-02: Float64 NaN round-trips without BigDecimal crash")
-    void testFloat64NaNRoundTrip() {
-      StvnSchema schema = StvnCompiler.compilePayload("""
-          {
-            :defs { :F64 :Float }
-            :type :F64
-            :body 0.0
-          }
-          """).orElseThrow().schema();
-      StvnFloat original = new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN);
-
-      var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
-      ByteBuffer encoded = encoder.encode(original);
-
-      var root = StvnBinaryDecoder.openStrict(encoded, new SchemaIdentityStrategy.UniversalDefault());
-      StvnValue decoded = StvnBinaryDecoder.unpack(root, Optional.of(schema));
-
-      assertTrue(decoded instanceof StvnFloat);
-      StvnFloat decodedFloat = (StvnFloat) decoded;
-      assertEquals(Ieee754SpecialKind.NAN, decodedFloat.specialKind());
-      assertEquals(original, decodedFloat);
+    @DisplayName("TC-SEC-FLOAT-01: StvnFloat canonical constructor rejects NaN, +/-Infinity, and negativeZero fail-closed")
+    void testStvnFloatConstructorRejectsNonFiniteAndNegativeZero() {
+      StvnSchema schema = StvnCompiler.compilePayload("{ :type :Float :body 0.0 }").orElseThrow().schema();
+      assertThrows(IllegalArgumentException.class,
+          () -> new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN));
+      assertThrows(IllegalArgumentException.class,
+          () -> new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY));
+      assertThrows(IllegalArgumentException.class,
+          () -> new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY));
+      assertThrows(IllegalArgumentException.class,
+          () -> new StvnFloat(schema, BigDecimal.ZERO, true, Ieee754SpecialKind.FINITE));
     }
 
     @Test
-    @DisplayName("TC-SEC-FLOAT-03: Float32 +Infinity and -Infinity round-trip accurately")
-    void testFloat32InfinitiesRoundTrip() {
-      StvnSchema schema = StvnCompiler.compilePayload("""
-          {
-            :defs { :F32 { #size 32 } :Float }
-            :type :F32
-            :body 0.0
-          }
-          """).orElseThrow().schema();
-      var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
-
-      // +Infinity
-      StvnFloat posInf = new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY);
-      ByteBuffer posBuf = encoder.encode(posInf);
-      var posRoot = StvnBinaryDecoder.openStrict(posBuf, new SchemaIdentityStrategy.UniversalDefault());
-      StvnFloat decodedPos = (StvnFloat) StvnBinaryDecoder.unpack(posRoot, Optional.of(schema));
-      assertEquals(Ieee754SpecialKind.POSITIVE_INFINITY, decodedPos.specialKind());
-      assertEquals(posInf, decodedPos);
-
-      // -Infinity
-      StvnFloat negInf = new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY);
-      ByteBuffer negBuf = encoder.encode(negInf);
-      var negRoot = StvnBinaryDecoder.openStrict(negBuf, new SchemaIdentityStrategy.UniversalDefault());
-      StvnFloat decodedNeg = (StvnFloat) StvnBinaryDecoder.unpack(negRoot, Optional.of(schema));
-      assertEquals(Ieee754SpecialKind.NEGATIVE_INFINITY, decodedNeg.specialKind());
-      assertEquals(negInf, decodedNeg);
+    @DisplayName("TC-SEC-FLOAT-02: Float32 NaN, +Infinity, -Infinity, and -0.0f (0x80000000) fail closed in unpack and StvnTupleReader")
+    void testFloat32CorruptedBitPatternsFailClosed() {
+      var valid = StvnCompiler.compilePayload(
+          "{ :defs { :F32 { #size 32 } :Float } :type :Tuple( :F32 ) :body ( 0.0 ) }"
+      ).orElseThrow();
+      for (int forbiddenBits : new int[] {
+          0x7FC0_0000, // quiet NaN
+          0x7F80_0001, // signaling NaN
+          0x7F80_0000, // +Infinity
+          0xFF80_0000, // -Infinity
+          0x8000_0000  // -0.0f
+      }) {
+        byte[] le = new byte[] {
+            (byte) forbiddenBits,
+            (byte) (forbiddenBits >>> 8),
+            (byte) (forbiddenBits >>> 16),
+            (byte) (forbiddenBits >>> 24)
+        };
+        ByteBuffer forged = encodePatchedTuple(valid, 4, le);
+        var root = StvnBinaryDecoder.openStrict(forged.duplicate(), new SchemaIdentityStrategy.UniversalDefault());
+        assertThrows(StvnCorruptedBitPatternException.class,
+            () -> StvnBinaryDecoder.unpack(root, Optional.of(valid.schema())));
+        StvnTupleReader tupleReader = StvnBinaryDecoder.readRootTuple(root, Optional.of(valid.schema()));
+        assertThrows(StvnCorruptedBitPatternException.class, () -> tupleReader.getFloat32(0));
+      }
     }
 
     @Test
-    @DisplayName("TC-SEC-FLOAT-04: Float64 +Infinity and -Infinity round-trip accurately")
-    void testFloat64InfinitiesRoundTrip() {
-      StvnSchema schema = StvnCompiler.compilePayload("""
-          {
-            :defs { :F64 :Float }
-            :type :F64
-            :body 0.0
-          }
-          """).orElseThrow().schema();
-      var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
-
-      // +Infinity
-      StvnFloat posInf = new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY);
-      ByteBuffer posBuf = encoder.encode(posInf);
-      var posRoot = StvnBinaryDecoder.openStrict(posBuf, new SchemaIdentityStrategy.UniversalDefault());
-      StvnFloat decodedPos = (StvnFloat) StvnBinaryDecoder.unpack(posRoot, Optional.of(schema));
-      assertEquals(Ieee754SpecialKind.POSITIVE_INFINITY, decodedPos.specialKind());
-      assertEquals(posInf, decodedPos);
-
-      // -Infinity
-      StvnFloat negInf = new StvnFloat(schema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY);
-      ByteBuffer negBuf = encoder.encode(negInf);
-      var negRoot = StvnBinaryDecoder.openStrict(negBuf, new SchemaIdentityStrategy.UniversalDefault());
-      StvnFloat decodedNeg = (StvnFloat) StvnBinaryDecoder.unpack(negRoot, Optional.of(schema));
-      assertEquals(Ieee754SpecialKind.NEGATIVE_INFINITY, decodedNeg.specialKind());
-      assertEquals(negInf, decodedNeg);
+    @DisplayName("TC-SEC-FLOAT-03: Float64 NaN, +Infinity, -Infinity, and -0.0d (0x8000000000000000) fail closed in unpack and StvnTupleReader")
+    void testFloat64CorruptedBitPatternsFailClosed() {
+      var valid = StvnCompiler.compilePayload("{ :type :Tuple( :Float ) :body ( 0.0 ) }").orElseThrow();
+      for (long forbiddenBits : new long[] {
+          0x7FF8_0000_0000_0000L, // quiet NaN
+          0x7FF0_0000_0000_0001L, // signaling NaN
+          0x7FF0_0000_0000_0000L, // +Infinity
+          0xFFF0_0000_0000_0000L, // -Infinity
+          0x8000_0000_0000_0000L  // -0.0d
+      }) {
+        byte[] le = new byte[8];
+        for (int b = 0; b < 8; b++) {
+          le[b] = (byte) (forbiddenBits >>> (b * 8));
+        }
+        ByteBuffer forged = encodePatchedTuple(valid, 8, le);
+        var root = StvnBinaryDecoder.openStrict(forged.duplicate(), new SchemaIdentityStrategy.UniversalDefault());
+        assertThrows(StvnCorruptedBitPatternException.class,
+            () -> StvnBinaryDecoder.unpack(root, Optional.of(valid.schema())));
+        StvnTupleReader tupleReader = StvnBinaryDecoder.readRootTuple(root, Optional.of(valid.schema()));
+        assertThrows(StvnCorruptedBitPatternException.class, () -> tupleReader.getFloat64(0));
+      }
     }
 
     @Test
-    @DisplayName("TC-SEC-FLOAT-05: Negative zero (-0.0f and -0.0d) preserves sign bit across wire")
-    void testNegativeZeroPreservesSignBit() {
-      StvnSchema schema32 = StvnCompiler.compilePayload("""
-          {
-            :defs { :F32 { #size 32 } :Float }
-            :type :F32
-            :body 0.0
-          }
-          """).orElseThrow().schema();
-      StvnSchema schema64 = StvnCompiler.compilePayload("""
-          {
-            :defs { :F64 :Float }
-            :type :F64
-            :body 0.0
-          }
-          """).orElseThrow().schema();
-      var encoder = new StvnBinaryEncoder(true, new SchemaIdentityStrategy.UniversalDefault());
-
-      // Float32 -0.0f
-      StvnFloat negZero32 = new StvnFloat(schema32, new BigDecimal("0.0"), true, Ieee754SpecialKind.FINITE);
-      ByteBuffer buf32 = encoder.encode(negZero32);
-      var root32 = StvnBinaryDecoder.openStrict(buf32, new SchemaIdentityStrategy.UniversalDefault());
-      StvnFloat decoded32 = (StvnFloat) StvnBinaryDecoder.unpack(root32, Optional.of(schema32));
-      assertTrue(decoded32.negativeZero());
-      assertEquals(negZero32, decoded32);
-
-      // Float64 -0.0d
-      StvnFloat negZero64 = new StvnFloat(schema64, new BigDecimal("0.0"), true, Ieee754SpecialKind.FINITE);
-      ByteBuffer buf64 = encoder.encode(negZero64);
-      var root64 = StvnBinaryDecoder.openStrict(buf64, new SchemaIdentityStrategy.UniversalDefault());
-      StvnFloat decoded64 = (StvnFloat) StvnBinaryDecoder.unpack(root64, Optional.of(schema64));
-      assertTrue(decoded64.negativeZero());
-      assertEquals(negZero64, decoded64);
+    @DisplayName("TC-SEC-FLOAT-04: Outlined EXACT_DECIMAL '-0.0', 'NaN', and malformed strings fail closed with StvnCorruptedBitPatternException")
+    void testOutlinedExactDecimalNegativeZeroAndNonFiniteFailClosed() {
+      for (String badWireText : new String[] { "-0.0", "-0.00", "-0.0e0", "NaN", "+Infinity", "-Infinity", "not-a-decimal", "" }) {
+        assertThrows(StvnCorruptedBitPatternException.class,
+            () -> StvnBinaryDecoder.parseFiniteUnsignedZeroExactWireDecimal(badWireText));
+      }
     }
   }
 

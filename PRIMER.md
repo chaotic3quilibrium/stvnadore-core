@@ -353,6 +353,7 @@ STVN supports arbitrary positive bit-widths ($n \ge 1$), eliminating hardware-co
 * **Unsigned Integers (`{ #unsigned #size n } :Int`):** Half-open range $[0, 2^n)$ (inclusive span $[0, 2^n-1]$; e.g., `{ #unsigned #size 8 } :Int`, `{ #unsigned #size 16 } :Int`, `{ #unsigned #size 49 } :Int`).
 * **Discrete Half-Open Intervals $[minIncl, maxExcl)$:** Discrete types (`:Int`, `{ #exact } :Float`, `:TimeEpoch`, and `:DateTime`) mandate half-open intervals. The compiler prohibits `#maxIncl` and `#minExcl` on discrete types with `E011` (`ERR_DISCRETE_BOUND_KIND_PROHIBITED`), and rejects empty or inverted intervals where $minIncl \ge maxExcl$ with `E009` (`ERR_EMPTY_INTERVAL_DOMAIN` / `INVALID_NUMERIC_RANGE`).
 * **Overflow & Bound Validation:** Integer literals exceeding declared bit-width capacity emit `E009` (`ERR_INTEGER_OVERFLOW`), whereas values violating `#minIncl` / `#maxExcl` interval bounds emit `E012` (`ERR_CONSTRAINT_VIOLATION`) during lowering (and throw `StvnIntegerOverflowException` / `MalformedPayloadException` at direct mapper boundaries). Negative literals assigned to unsigned integers fail immediately.
+* **Universal Unsigned Zero (`0`):** Negative-signed zero literals across all four radices (`-0`, `-0x0`, `-0b0`, `-0o0`) are prohibited on both signed and unsigned `:Int`, `:TimeEpoch`, and all integer metadata facets (`E009` `ERR_INVALID_NUMERIC_LITERAL`).
 
 ### 4.2 Mathematical Bounds and High-Bit Mask Validation
 
@@ -368,8 +369,8 @@ If any unused upper bit in the most significant byte is non-zero, decoders rejec
 
 ### 4.3 Exact Financial Decimals (`{ #exact } :Float`) vs. IEEE 754 (`{ #size 32 } :Float`, `:Float`)
 
-* `{ #size 32 } :Float` / `:Float`: Standard IEEE 754 floating-point numbers. Continuous `:Float` intrinsically defaults to 64-bit double precision. By default, floating-point types do not carry the `#equatable` trait due to NaN and rounding hazards.
-* `{ #exact } :Float`: Arbitrary-precision decimal arithmetic (mapped to Java `BigDecimal`), guaranteeing exact representations for currency and ledger systems.
+* `{ #size 32 } :Float` / `:Float`: Finite IEEE-754 floating-point numbers (`NaN`, `±Infinity`, signed `-0.0`, and subnormal magnitudes rounding to `±0.0` are strictly prohibited with `E009` `ERR_INVALID_NUMERIC_LITERAL` at compile time and `StvnCorruptedBitPatternException` / `MalformedPayloadException` at wire and host boundaries). Continuous `:Float` intrinsically defaults to 64-bit double precision and defaults to `#equatable #FALSE` due to binary floating-point approximation hazards.
+* `{ #exact } :Float`: Arbitrary-precision finite decimal arithmetic (mapped to Java `BigDecimal` with unsigned `0.0`), guaranteeing exact representations for currency and ledger systems.
 
 ---
 

@@ -285,6 +285,7 @@ STVN natively supports arbitrary bit-width integers ($n \ge 1$) and orthogonal f
 * **Signed & Unsigned Scalability**: `{ #size n } :Int` ($[-2^{n-1}, 2^{n-1})$) and `{ #unsigned #size n } :Int` ($[0, 2^n)$) support arbitrary non-power-of-two bit-widths (e.g., `{ #size 8 } :Int`, `{ #size 16 } :Int`, `{ #unsigned #size 49 } :Int`).
 * **High-Bit Binary Masking**: Binary decoders calculate $B = \lceil n/8 \rceil$ bytes and verify that unused upper bits in containment bytes are zero, throwing `StvnCorruptedBitPatternException` on illegal bit patterns.
 * **Exact Decimals**: `{ #exact } :Float` preserves arbitrary-precision decimal representations without IEEE 754 floating-point rounding hazards.
+* **Universal Unsigned Zero & Finite Numeric Totality**: Zero (`0` and `0.0`) is uniquely unsigned across `:Int`, `:TimeEpoch`, and `:Float` (`#size 32`, 64-bit, and `#exact`); signed negative zero (`-0`, `-0x0`, `-0b0`, `-0o0`, `-0.0`), subnormal float magnitudes rounding to `±0.0`, `NaN`, and `±Infinity` fail closed across the compiler, Canonical IR, `StvnMapper`, and `.stvn_b` wire decoders.
 
 ### 4. Tripartite Temporal Architecture
 

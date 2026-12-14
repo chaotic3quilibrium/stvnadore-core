@@ -17,7 +17,6 @@ import org.stvnadore.core.ir.StvnSchema.DateTimeMode;
 import org.stvnadore.core.ir.StvnSchema.FloatRepresentation;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.ir.StvnValue.EitherBranch;
-import org.stvnadore.core.ir.StvnValue.Ieee754SpecialKind;
 import org.stvnadore.core.ir.StvnValue.KeyValueEntry;
 import org.stvnadore.core.ir.StvnValue.StvnErrorValue;
 import org.stvnadore.core.parser.StvnParser;
@@ -1479,6 +1478,14 @@ public final class StvnPayloadLowerer {
     }
     if ((s.startsWith("-0x") || s.startsWith("-0b") || s.startsWith("-0o")) && s.length() > 3) {
       for (int i = 3; i < s.length(); i++) {
+        if (s.charAt(i) != '0') {
+          return false;
+        }
+      }
+      return true;
+    }
+    if (s.length() > 2) {
+      for (int i = 1; i < s.length(); i++) {
         if (s.charAt(i) != '0') {
           return false;
         }
@@ -2970,6 +2977,11 @@ public final class StvnPayloadLowerer {
         diagnosticBag.add(specific);
         throw new LoweringAbortException(specific);
       }
+      StvnDiagnostic numericDiag = pickUnanimousInvalidNumericDiagnostic(List.of(rightProbe.bag(), leftProbe.bag()));
+      if (numericDiag != null) {
+        diagnosticBag.add(numericDiag);
+        throw new LoweringAbortException(numericDiag);
+      }
       if (peek instanceof KeywordTokenItem kw) {
         var resolvedConst = constantResolver.resolve(kw.tokenText(), kw.sourceCtx()).orElse(null);
         StvnDiagnostic e027Diag = pickConstantNominalMismatchFromFailedProbes(
@@ -3133,6 +3145,11 @@ public final class StvnPayloadLowerer {
           }
         }
       }
+      StvnDiagnostic numericDiag = pickUnanimousInvalidNumericDiagnostic(failedBags);
+      if (numericDiag != null) {
+        diagnosticBag.add(numericDiag);
+        throw new LoweringAbortException(numericDiag);
+      }
       if (peek instanceof KeywordTokenItem kw) {
         var resolvedConst = constantResolver.resolve(kw.tokenText(), kw.sourceCtx()).orElse(null);
         StvnDiagnostic e027Diag = pickConstantNominalMismatchFromFailedProbes(resolvedConst, branches, failedBags);
@@ -3204,6 +3221,33 @@ public final class StvnPayloadLowerer {
           || DiagnosticBag.ERR_FORBIDDEN_RAW_CHARACTER.equals(sym)
           || DiagnosticBag.ERR_TAB_CHARACTER_FORBIDDEN.equals(sym)
           || d.cause() instanceof StvnMalformedLiteralException;
+    }
+
+    private static @Nullable StvnDiagnostic pickUnanimousInvalidNumericDiagnostic(List<DiagnosticBag> failedBags) {
+      StvnDiagnostic candidate = null;
+      for (DiagnosticBag fb : failedBags) {
+        List<StvnDiagnostic> diags = fb.toList();
+        if (diags.isEmpty()) {
+          // Guard 2: An empty probe bag indicates that branch succeeded cleanly (e.g., :Either Left branch -> E023)
+          return null;
+        }
+        boolean branchTypeMismatch = diags.stream()
+            .allMatch(d -> "E028".equals(d.canonicalCode().orElse(null))
+                && DiagnosticBag.ERR_TYPE_MISMATCH.equals(d.symbolicId().orElse(null)));
+        if (branchTypeMismatch) {
+          continue;
+        }
+        Optional<StvnDiagnostic> invalidNum = diags.stream()
+            .filter(d -> DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL.equals(d.symbolicId().orElse(null)))
+            .findFirst();
+        if (invalidNum.isEmpty()) {
+          return null;
+        }
+        if (candidate == null) {
+          candidate = invalidNum.get();
+        }
+      }
+      return candidate;
     }
 
     private @Nullable StvnDiagnostic replaySyntaxDiagnosticsFromFailedProbes(List<DiagnosticBag> failedBags) {
@@ -3647,8 +3691,8 @@ public final class StvnPayloadLowerer {
         }
         case StvnSchema.FloatSchema floatSchema -> {
           if (value instanceof StvnValue.StvnFloat f) {
-            validateFloatValue(f.decimalValue(), floatSchema, label, span);
-            yield new StvnValue.StvnFloat(floatSchema, f.decimalValue(), f.negativeZero(), f.specialKind());
+            validateFloatValue(f.decimalValue(), f.decimalValue().toString(), floatSchema, label, span);
+            yield new StvnValue.StvnFloat(floatSchema, f.decimalValue());
           }
           throw typeMismatch(targetSchema, value, span);
         }
@@ -3830,7 +3874,7 @@ public final class StvnPayloadLowerer {
             String msg = "Negative zero integer literal '" + raw + "' is prohibited on " + StvnVocabulary.TYPE_INT;
             throw abort(
                 msg, span,
-                new MalformedPayloadException(msg, span.start(), span.end()),
+                new StvnMalformedLiteralException(msg, span.start(), span.end()),
                 "E009", DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL);
           }
           BigInteger value = parseIntegerLiteral(raw);
@@ -3843,7 +3887,7 @@ public final class StvnPayloadLowerer {
                 + StvnVocabulary.TYPE_TIME_EPOCH;
             throw abort(
                 msg, span,
-                new MalformedPayloadException(msg, span.start(), span.end()),
+                new StvnMalformedLiteralException(msg, span.start(), span.end()),
                 "E009", DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL);
           }
           BigInteger ticks = parseIntegerLiteral(raw);
@@ -3862,9 +3906,16 @@ public final class StvnPayloadLowerer {
         String raw = ctx.floatLiteral().getText();
         if (schema instanceof StvnSchema.FloatSchema floatSchema) {
           BigDecimal decimal = new BigDecimal(raw);
-          boolean negativeZero = raw.startsWith("-") && decimal.signum() == 0;
-          validateFloatValue(decimal, floatSchema, label, span);
-          return new StvnValue.StvnFloat(floatSchema, decimal, negativeZero, Ieee754SpecialKind.FINITE);
+          if (raw.startsWith("-") && decimal.signum() == 0) {
+            String msg = "Negative zero float literal '" + raw + "' is prohibited on "
+                + StvnVocabulary.TYPE_FLOAT + "; use unsigned '0.0'";
+            throw abort(
+                msg, span,
+                new StvnMalformedLiteralException(msg, span.start(), span.end()),
+                "E009", DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL);
+          }
+          validateFloatValue(decimal, raw, floatSchema, label, span);
+          return new StvnValue.StvnFloat(floatSchema, decimal);
         }
         String msg = "Type mismatch" + mismatchCtx + ": expected " + expectedKind
             + ", found scalar " + StvnVocabulary.TYPE_FLOAT + " literal '" + raw + "'";
@@ -4043,6 +4094,7 @@ public final class StvnPayloadLowerer {
 
     private void validateFloatValue(
         BigDecimal rawVal,
+        String rawText,
         StvnSchema.FloatSchema floatSchema,
         String label,
         Span span
@@ -4068,6 +4120,21 @@ public final class StvnPayloadLowerer {
               new MalformedPayloadException(msg, span.start(), span.end()),
               "E010", DiagnosticBag.ERR_FLOAT_OVERFLOW);
         }
+        if (StvnLiteralParser.isSubnormalUnderflowToZero(rawVal, FloatRepresentation.IEEE_32)) {
+          String polarity = rawVal.signum() < 0 ? "negative" : "positive";
+          String zeroTarget = rawVal.signum() < 0
+              ? "prohibited '" + StvnVocabulary.LITERAL_NEG_ZERO + "'"
+              : "'0.0'";
+          String msg = "Invalid " + label + " literal '" + rawText + "': " + polarity
+              + " magnitude underflows 32-bit IEEE-754 minimum representable subnormal ("
+              + StvnVocabulary.FLOAT32_MIN_SUBNORMAL_TEXT + ") to " + zeroTarget
+              + "; use unsigned '0.0' or '{ " + StvnVocabulary.FACET_KW_EXACT + " } "
+              + StvnVocabulary.TYPE_FLOAT + "'";
+          throw abort(
+              msg, span,
+              new MalformedPayloadException(msg, span.start(), span.end()),
+              "E009", DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL);
+        }
       } else if (floatSchema.representation() == FloatRepresentation.IEEE_64) {
         if (rawVal.compareTo(StvnVocabulary.FLOAT64_MAX) > 0
             || rawVal.compareTo(StvnVocabulary.FLOAT64_MIN) < 0) {
@@ -4078,6 +4145,21 @@ public final class StvnPayloadLowerer {
               msg, span,
               new MalformedPayloadException(msg, span.start(), span.end()),
               "E010", DiagnosticBag.ERR_FLOAT_OVERFLOW);
+        }
+        if (StvnLiteralParser.isSubnormalUnderflowToZero(rawVal, FloatRepresentation.IEEE_64)) {
+          String polarity = rawVal.signum() < 0 ? "negative" : "positive";
+          String zeroTarget = rawVal.signum() < 0
+              ? "prohibited '" + StvnVocabulary.LITERAL_NEG_ZERO + "'"
+              : "'0.0'";
+          String msg = "Invalid " + label + " literal '" + rawText + "': " + polarity
+              + " magnitude underflows 64-bit IEEE-754 minimum representable subnormal ("
+              + StvnVocabulary.FLOAT64_MIN_SUBNORMAL_TEXT + ") to " + zeroTarget
+              + "; use unsigned '0.0' or '{ " + StvnVocabulary.FACET_KW_EXACT + " } "
+              + StvnVocabulary.TYPE_FLOAT + "'";
+          throw abort(
+              msg, span,
+              new MalformedPayloadException(msg, span.start(), span.end()),
+              "E009", DiagnosticBag.ERR_INVALID_NUMERIC_LITERAL);
         }
       }
 

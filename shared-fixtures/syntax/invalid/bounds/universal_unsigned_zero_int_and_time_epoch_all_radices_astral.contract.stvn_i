@@ -1,0 +1,37 @@
+{
+  :meta {
+    #name "universal_unsigned_zero_int_and_time_epoch_all_radices_astral"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 13 26 471 473 "Negative zero '-0' is prohibited on integer facet '#size'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 14 31 511 515 "Negative zero '-0x0' is prohibited on integer facet '#minSize'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 15 31 556 560 "Negative zero '-0b0' is prohibited on integer facet '#maxSize'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 16 29 599 603 "Negative zero '-0o0' is prohibited on integer facet '#minIncl'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 16 43 613 618 "Negative zero '-0X00' is prohibited on integer facet '#maxExcl'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 17 34 659 665 "Negative zero '-0B000' is prohibited on integer facet '#minIncl'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 18 25 703 707 "Negative zero integer literal '-0x0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 19 31 738 742 "Negative zero integer literal '-0o0' is prohibited on :TimeEpoch" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 44 7 1064 1066 "Negative zero integer literal '-0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 44 10 1067 1071 "Negative zero integer literal '-0x0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 44 15 1072 1079 "Negative zero integer literal '-0X0000' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 44 23 1080 1084 "Negative zero integer literal '-0b0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 44 28 1085 1092 "Negative zero integer literal '-0B0000' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 44 36 1093 1097 "Negative zero integer literal '-0o0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 44 41 1098 1105 "Negative zero integer literal '-0O0000' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 45 7 1116 1118 "Negative zero integer literal '-0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 45 10 1119 1123 "Negative zero integer literal '-0x0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 45 15 1124 1128 "Negative zero integer literal '-0b0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 45 20 1129 1133 "Negative zero integer literal '-0o0' is prohibited on :Int" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 46 7 1144 1146 "Negative zero integer literal '-0' is prohibited on :TimeEpoch" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 46 10 1147 1151 "Negative zero integer literal '-0x0' is prohibited on :TimeEpoch" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 46 15 1152 1156 "Negative zero integer literal '-0b0' is prohibited on :TimeEpoch" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 46 20 1157 1161 "Negative zero integer literal '-0o0' is prohibited on :TimeEpoch" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 47 5 1170 1174 "Negative zero integer literal '-0x0' is prohibited on :TimeEpoch" )
+  ]
+}

@@ -16,14 +16,14 @@ Position	Category	Modifying	Tag Name	Parameter Kind	Parameter Range	Default	Over
 3.1	Bounds	:Float (exact)	minIncl	:Float (exact)	< maxExcl	<None>	Yes	N/A	Half-open interval; start
 3.4	Bounds	:Float (exact)	maxExcl	:Float (exact)	> minIncl	<None>	Yes	N/A	Half-open interval; end
 1.3.1	Definition	:Float (32)	size	:Int	n = 32	<None>	No	exact, size 64	Specifies IEEE-754 single-precision 32-bit floating point storage; explicit narrowing from 64-bit default
-2.1	Trait	:Float (32)	equatable	:Boolean	#F|#T|#FALSE|#TRUE	#FALSE	Yes	N/A	Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)
+2.1	Trait	:Float (32)	equatable	:Boolean	#F|#T|#FALSE|#TRUE	#FALSE	Yes	N/A	Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to binary floating-point approximation hazards)
 2.2	Trait	:Float (32)	comparable	:Boolean	#F|#T|#FALSE|#TRUE	#TRUE	Yes	N/A	Enables total ordering over floating-point values
 3.1	Bounds	:Float (32)	minIncl	:Float (exact)	>= -3.4028235e+38, < maxIncl|maxExcl	-3.4028235e+38	Yes	minExcl	Continuous interval; inclusive lower bound
 3.2	Bounds	:Float (32)	minExcl	:Float (exact)	> -3.4028235e+38, < maxIncl|maxExcl	<None>	Yes	minIncl	Continuous interval; exclusive lower bound
 3.3	Bounds	:Float (32)	maxIncl	:Float (exact)	<= 3.4028235e+38, > minIncl|minExcl	3.4028235e+38	Yes	maxExcl	Continuous interval; inclusive upper bound
 3.4	Bounds	:Float (32)	maxExcl	:Float (exact)	< 3.4028235e+38, > minIncl|minExcl	<None>	Yes	maxIncl	Continuous interval; exclusive upper bound
 1.3.1	Definition	:Float (64)	size	:Int	n = 64	64	No	exact, size 32	Specifies IEEE-754 double-precision 64-bit floating point storage; intrinsic concrete default for unadorned :Float; explicit declaration is a redundant tautology triggering warning W003 and purged during IR normalization
-2.1	Trait	:Float (64)	equatable	:Boolean	#F|#T|#FALSE|#TRUE	#FALSE	Yes	N/A	Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to NaN hazards)
+2.1	Trait	:Float (64)	equatable	:Boolean	#F|#T|#FALSE|#TRUE	#FALSE	Yes	N/A	Opt-in bitwise IEEE-754 pattern equality override (disabled by default due to binary floating-point approximation hazards)
 2.2	Trait	:Float (64)	comparable	:Boolean	#F|#T|#FALSE|#TRUE	#TRUE	Yes	N/A	Enables total ordering over floating-point values
 3.1	Bounds	:Float (64)	minIncl	:Float (exact)	>= -1.7976931348623157e+308, < maxIncl|maxExcl	-1.7976931348623157e+308	Yes	minExcl	Continuous interval; inclusive lower bound
 3.2	Bounds	:Float (64)	minExcl	:Float (exact)	> -1.7976931348623157e+308, < maxIncl|maxExcl	<None>	Yes	minIncl	Continuous interval; exclusive lower bound

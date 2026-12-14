@@ -21,18 +21,18 @@ flowchart LR
     subgraph JSON_Path["RFC 8259 JSON + JSON Schema 2020-12 (3-Stage Post-Hoc Pipeline)"]
         direction LR
         J0["Raw UTF-8 JSON Bytes"]:::json
-        J1["Stage 1: JSON Parser<br/>f64 coercion past 2^53 - 1<br/>Duplicate keys undefined<br/>Raw bidi & \uDEAD pass"]:::warn
-        J2["Stage 2: JSON Schema Engine<br/>Open-world default<br/>oneOf O(N) branch probing<br/>'format' annotation-only"]:::warn
-        J3["Stage 3: Reflection Mapper<br/>$defs decay to raw String<br/>null vs omitted ambiguity<br/>Optional(null) loophole"]:::json
+        J1["Stage 1: JSON Parser | f64 coercion past 2^53 - 1 | Duplicate keys undefined | Raw bidi & \uDEAD pass"]:::warn
+        J2["Stage 2: JSON Schema Engine | Open-world default | oneOf O(N) branch probing | 'format' annotation-only"]:::warn
+        J3["Stage 3: Reflection Mapper | $defs decay to raw String | null vs omitted ambiguity | Optional(null) loophole"]:::json
         J0 --> J1 --> J2 --> J3
     end
 
     subgraph STVN_Path["STVN 2.0.0 GA (Single Fail-Closed Perimeter — 3-Tier Soundness)"]
         direction LR
-        S0["Text (.stvn / .stvn_i)<br/>or Binary (.stvn_b Strategy 0x07)"]:::stvnT3
-        S1["Tier 3 -> Tier 2 Perimeter<br/>Pass 1: USV & Zero-Tab (E001)<br/>Binary: CRC-32C + 32B SHA-256<br/>validateAllocationBounds()"]:::stvnT2
-        S2["Tier 1 Core (@NullMarked)<br/>Immutable Pure-IR StvnDocument<br/>BigInteger / BigDecimal Space<br/>M == N StvnErrorValue Isolation"]:::stvnT1
-        S3["Java 21 Domain Records<br/>Opaque Nominal Brands (E027)<br/>NominalSchemaMismatchException<br/>Zero null / Optional(null) Blocked"]:::stvnT1
+        S0["Text (.stvn / .stvn_i) or Binary (.stvn_b Strategy 0x07)"]:::stvnT3
+        S1["Tier 3 -> Tier 2 Perimeter | Pass 1: USV & Zero-Tab (E001) | Binary: CRC-32C + 32B SHA-256 | validateAllocationBounds()"]:::stvnT2
+        S2["Tier 1 Core (@NullMarked) | Immutable Pure-IR StvnDocument | BigInteger / BigDecimal Space | M == N StvnErrorValue Isolation"]:::stvnT1
+        S3["Java 21 Domain Records | Opaque Nominal Brands (E027) | NominalSchemaMismatchException | Zero null / Optional(null) Blocked"]:::stvnT1
         S0 --> S1 --> S2 --> S3
     end
 
@@ -54,25 +54,25 @@ flowchart TD
     classDef bin fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px,color:#000000;
     classDef trap fill:#FFEBEE,stroke:#C62828,stroke-width:2px,color:#000000;
 
-    Start{"Control both producer<br/>and consumer (or own<br/>internal boundary)?"}:::q
+    Start{"Control both producer and consumer (or own internal boundary)?"}:::q
 
-    Start -- "No: Public browser REST<br/>or 3rd-party webhook" --> KeepJson["Keep RFC 8259 JSON at public edge<br/>(Optional: capture via :org/ietf/rfc8259/json<br/>and sanitize at Tier 2 ACL)"]:::json
+    Start -- "No: Public browser REST or 3rd-party webhook" --> KeepJson["Keep RFC 8259 JSON at public edge (Optional: capture via :org/ietf/rfc8259/json and sanitize at Tier 2 ACL)"]:::json
 
-    Start -- "Yes: Internal service,<br/>Kafka, ledger, or config" --> KindQ{"Schema definitions only (#DEFS)<br/>or data payload (#BODY)?"}:::q
+    Start -- "Yes: Internal service, Kafka, ledger, or config" --> KindQ{"Schema definitions only (#DEFS) or data payload (#BODY)?"}:::q
 
-    KindQ -- "#DEFS: Schema Library" --> DefsMod{"Requires :include<br/>across files?"}:::q
-    DefsMod -- "Yes (Modular)" --> ExtDI[".stvn_di (#DEFS_INCLUDE)<br/>Textual modular schema<br/>Flatten to .stvn_d before CAS publish"]:::text
+    KindQ -- "#DEFS: Schema Library" --> DefsMod{"Requires :include across files?"}:::q
+    DefsMod -- "Yes (Modular)" --> ExtDI[".stvn_di (#DEFS_INCLUDE) | Textual modular schema | Flatten to .stvn_d before CAS publish"]:::text
     DefsMod -- "No (Hermetic / CAS Unit)" --> DefsFmt{"Textual or Binary?"}:::q
-    DefsFmt -- "Textual" --> ExtD[".stvn_d (#DEFS)<br/>Canonical CAS unit (2/64 sharding)<br/>:meta required, :include prohibited"]:::text
-    DefsFmt -- "Binary" --> ExtBD[".stvn_bd (#DEFS)<br/>Strategy 0x08 self-describing binary<br/>Byte 5+ :meta must match inner :meta"]:::bin
+    DefsFmt -- "Textual" --> ExtD[".stvn_d (#DEFS) | Canonical CAS unit (2/64 sharding) | :meta required, :include prohibited"]:::text
+    DefsFmt -- "Binary" --> ExtBD[".stvn_bd (#DEFS) | Strategy 0x08 self-describing binary | Byte 5+ :meta must match inner :meta"]:::bin
 
-    KindQ -- "#BODY: Payload Document" --> BodyMod{"Requires :include<br/>external schemas?"}:::q
-    BodyMod -- "Yes (Modular)" --> ExtI[".stvn_i (#BODY_INCLUDE)<br/>Textual modular payload<br/>:meta required, full :use scope"]:::text
+    KindQ -- "#BODY: Payload Document" --> BodyMod{"Requires :include external schemas?"}:::q
+    BodyMod -- "Yes (Modular)" --> ExtI[".stvn_i (#BODY_INCLUDE) | Textual modular payload | :meta required, full :use scope"]:::text
     BodyMod -- "No (Hermetic)" --> BodyFmt{"Textual or Binary?"}:::q
-    BodyFmt -- "Textual" --> ExtStvn[".stvn (#BODY)<br/>Canonical hermetic payload<br/>2-stem recommended; :include prohibited"]:::text
-    BodyFmt -- "Binary" --> ExtB[".stvn_b (#BODY)<br/>Zero-copy post-order DAG wire frame<br/>Strategy 0x07 SHA-256 + CRC-32C"]:::bin
+    BodyFmt -- "Textual" --> ExtStvn[".stvn (#BODY) | Canonical hermetic payload | 2-stem recommended; :include prohibited"]:::text
+    BodyFmt -- "Binary" --> ExtB[".stvn_b (#BODY) | Zero-copy post-order DAG wire frame | Strategy 0x07 SHA-256 + CRC-32C"]:::bin
 
-    Purged["Excised 1.x Extensions (FATAL E034):<br/>.stvn_f, .stvn_df, .stvn_incl, .stvn_inclf,<br/>.stvn_bin, .stvn_bf, .stvn_bdf, bare .stvn_cas"]:::trap
+    Purged["Excised 1.x Extensions (FATAL E034): .stvn_f, .stvn_df, .stvn_incl, .stvn_inclf, .stvn_bin, .stvn_bf, .stvn_bdf, bare .stvn_cas"]:::trap
 
 ```
 
@@ -92,15 +92,15 @@ flowchart LR
     classDef dom fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000;
     classDef dlq fill:#FFEBEE,stroke:#C62828,stroke-width:2px,color:#000000;
 
-    Ext["Untrusted 3rd-Party JSON Webhook<br/>features: ['a', 'b', 100]<br/>deprecated: null<br/>rating: 4.95 | epoch_millis: 1773532800000"]:::ext
+    Ext["Untrusted 3rd-Party JSON Webhook | features: ['a', 'b', 100] | retired_flag: null | rating: 4.95 | epoch_millis: 1773532800000"]:::ext
 
-    Raw["Stage 1: Raw Capture Topic (Approach A)<br/>rfc8259_json_substrate.json_schema.stvn_d<br/>Package: :org/ietf/rfc8259/json<br/>{ #size 54 } :Int covers full +/-2^53 safe ints<br/>Zero-tag Rule C dispatch on :JsonValue"]:::raw
+    Raw["Stage 1: Raw Capture Topic (Approach A) | rfc8259_json_substrate.json_schema.stvn_d | Package: :org/ietf/rfc8259/json | { #size 54 } :Int covers full +/-2^53 safe ints | Zero-tag Rule C dispatch on :JsonValue"]:::raw
 
-    ACL["Tier 2 Anti-Corruption Layer<br/>Java 21 Boundary Parser & Validator<br/>Rejects 100 in String set (E028)<br/>Replaces #NULL with :Option<br/>Enforces { #ms } :TimeEpoch & { #exact } :Float"]:::acl
+    ACL["Tier 2 Anti-Corruption Layer | Java 21 Boundary Parser & Validator | Rejects 100 in String set (E028) | Replaces #NULL with :Option | Enforces { #ms } :TimeEpoch & { #exact } :Float"]:::acl
 
-    Dom["Stage 2: Domain Topic & Services (Approach B)<br/>sanitized_release_webhook.releases.stvn<br/>Strategy 0x87 .stvn_b (SHA-256 + CRC-32C)<br/>Closed :Tuple + @NullMarked Java 21 Records<br/>Integrity by Default in core business logic"]:::dom
+    Dom["Stage 2: Domain Topic & Services (Approach B) | sanitized_release_webhook.releases.stvn | Strategy 0x87 .stvn_b (SHA-256 + CRC-32C) | Closed :Tuple + @NullMarked Java 21 Records | Integrity by Default in core business logic"]:::dom
 
-    DLQ["Quarantine / Replay Topic<br/>Retains exact Approach A raw capture<br/>+ Monadic StvnDiagnostic frames<br/>0-based USV spans [startOffset, endOffset)"]:::dlq
+    DLQ["Quarantine / Replay Topic | Retains exact Approach A raw capture | + Monadic StvnDiagnostic frames | 0-based USV spans [startOffset, endOffset)"]:::dlq
 
     Ext -->|"Lossless archival"| Raw
     Raw -->|"Perimeter parse"| ACL
@@ -127,18 +127,18 @@ flowchart LR
 
     subgraph Constructs["Four Orthogonal STVN 2.0.0 Mechanisms"]
         direction TB
-        C1["1. Pure Physical Ingestion<br/>:include [ 'billing.finance.stvn_d' ]<br/>Paths only ({ ... } is E002; 1x per path E005)"]:::inc
-        C2["2. Namespace Authority<br/>:package :acme/billing { :AccountId ... }<br/>Must declare >= 1 :Type or #CONST (else E002)<br/>:org/stvnadore/* reserved (E037)"]:::pkg
-        C3["3. Scoped Lexical Renaming (Zero-I/O)<br/>:use [ :acme/billing { :AccountId :BillingAcc } ]<br/>or { #strip } — erased in Pass 4 IR"]:::use
-        C4["4. Opaque Nominal Rebranding<br/>:AuditAccountId :BillingAcc (in :defs)<br/>No structural subtyping; isolated brand"]:::brand
+        C1["1. Pure Physical Ingestion | :include [ 'billing.finance.stvn_d' ] | Paths only ({ ... } is E002; 1x per path E005)"]:::inc
+        C2["2. Namespace Authority | :package :acme/billing { :AccountId ... } | Must declare >= 1 :Type or #CONST (else E002) | :org/stvnadore/* reserved (E037)"]:::pkg
+        C3["3. Scoped Lexical Renaming (Zero-I/O) | :use [ :acme/billing { :AccountId :BillingAcc } ] | or { #strip } — erased in Pass 4 IR"]:::use
+        C4["4. Opaque Nominal Rebranding | :AuditAccountId :BillingAcc (in :defs) | No structural subtyping; isolated brand"]:::brand
     end
 
     subgraph Outcomes["FQNI, Brand Isolation & CAS Bijectivity Impact"]
         direction TB
-        O1["Loads module symbols into scope<br/>No new brand | No FQNI or CAS change"]:::inc
-        O2["Establishes canonical FQNI:<br/>:acme/billing/AccountId<br/>Defines authoritative CAS preimage"]:::pkg
-        O3["Ergonomic local alias ONLY<br/>:BillingAcc === :acme/billing/AccountId<br/>Same brand | Identical SHA-256 CAS hash"]:::use
-        O4["Mints NEW opaque nominal brand<br/>:AuditAccountId != :acme/billing/AccountId (E027)<br/>Divergent SHA-256 CAS hash (1:1 Law)"]:::brand
+        O1["Loads module symbols into scope | No new brand | No FQNI or CAS change"]:::inc
+        O2["Establishes canonical FQNI: :acme/billing/AccountId | Defines authoritative CAS preimage"]:::pkg
+        O3["Ergonomic local alias ONLY | :BillingAcc === :acme/billing/AccountId | Same brand | Identical SHA-256 CAS hash"]:::use
+        O4["Mints NEW opaque nominal brand | :AuditAccountId != :acme/billing/AccountId (E027) | Divergent SHA-256 CAS hash (1:1 Law)"]:::brand
     end
 
     C1 --> O1
@@ -148,8 +148,8 @@ flowchart LR
 
     subgraph ConstLaws["VOP #CONST Discipline"]
         direction LR
-        L2["Law 2 (Declaration — E008)<br/>#CONST targets ONLY unadorned :Type<br/>or unadorned :Boolean / :Int / :Float / :String<br/>No inline { ... } or composite constructors"]:::const
-        L1["Law 1 (Usage — E027)<br/>Symmetric Brand Equality:<br/>Brand(S_const) == Brand(S_target)<br/>Blocks #RAW :Int into :Port & #PORT into :Int"]:::const
+        L2["Law 2 (Declaration — E008) | #CONST targets ONLY unadorned :Type | or unadorned :Boolean / :Int / :Float / :String | No inline { ... } or composite constructors"]:::const
+        L1["Law 1 (Usage — E027) | Symmetric Brand Equality: Brand(S_const) == Brand(S_target) | Blocks #RAW :Int into :Port & #PORT into :Int"]:::const
         L2 --> L1
     end
 
@@ -172,15 +172,15 @@ flowchart LR
     classDef t5 fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000;
     classDef norm fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px,color:#000000;
 
-    T1["Tier 1: Definition (1.1.1 - 1.5.2)<br/>LOCKED on Derived Aliases (E040)<br/>#unsigned, #exact, #invertible<br/>#ns|#us|#ms|#s, #offset|#zoned|#audited<br/>#size (:Int/:Float only — E008 on :String)<br/>#minSize, #maxSize (default 16,777,216)"]:::t1
-    T2["Tier 2: Trait (2.1 - 2.2)<br/>Overridable<br/>#equatable #TRUE|#FALSE<br/>#comparable #TRUE|#FALSE<br/>(Explicit boolean required — E008)"]:::t2
-    T3["Tier 3: Bounds (3.1 - 3.4)<br/>Overridable<br/>#minIncl, #minExcl, #maxIncl, #maxExcl<br/>DISCRETE LAW (E011): :Int, { #exact } :Float,<br/>:TimeEpoch, :DateTime allow ONLY [#minIncl, #maxExcl)"]:::t3
-    T4["Tier 4: Constraint (4.1 - 4.4)<br/>Overridable<br/>#filterIncl, #filterExcl (E014/E015/E016)<br/>#preserveIndent #TRUE|#FALSE<br/>#regex (ECMA/Java pattern)"]:::t4
-    T5["Tier 5: Directive (5.0)<br/>Non-Overridable<br/>#strip<br/>(:use blocks ONLY;<br/>E002 inside :include)"]:::t5
+    T1["Tier 1: Definition (1.1.1 - 1.5.2) | LOCKED on Derived Aliases (E040) | #unsigned, #exact, #invertible | #ns|#us|#ms|#s, #offset|#zoned|#audited | #size (:Int/:Float only — E008 on :String) | #minSize, #maxSize (default 16,777,216)"]:::t1
+    T2["Tier 2: Trait (2.1 - 2.2) | Overridable | #equatable #TRUE|#FALSE | #comparable #TRUE|#FALSE | (Explicit boolean required — E008)"]:::t2
+    T3["Tier 3: Bounds (3.1 - 3.4) | Overridable | #minIncl, #minExcl, #maxIncl, #maxExcl | DISCRETE LAW (E011): :Int, { #exact } :Float, :TimeEpoch, :DateTime allow ONLY [#minIncl, #maxExcl)"]:::t3
+    T4["Tier 4: Constraint (4.1 - 4.4) | Overridable | #filterIncl, #filterExcl (E014/E015/E016) | #preserveIndent #TRUE|#FALSE | #regex (ECMA/Java pattern)"]:::t4
+    T5["Tier 5: Directive (5.0) | Non-Overridable | #strip (:use blocks ONLY; E002 inside :include)"]:::t5
 
-    T1 -->|"Strict Ascending<br/>Rank (E008)"| T2 -->|"Strict Ascending<br/>Rank (E008)"| T3 -->|"Strict Ascending<br/>Rank (E008)"| T4 -->|"Strict Ascending<br/>Rank (E008)"| T5
+    T1 -->|"Strict Ascending Rank (E008)"| T2 -->|"Strict Ascending Rank (E008)"| T3 -->|"Strict Ascending Rank (E008)"| T4 -->|"Strict Ascending Rank (E008)"| T5
 
-    W003["W003 Tautology Normalization<br/>Omit root defaults: #size 32 (:Int), #minIncl 0 (#unsigned),<br/>#size 64 (:Float), #minSize 0 / #maxSize 16777216 / #preserveIndent #FALSE (:String)<br/>Purged in Pure-IR -> Identical cross-language SHA-256 CAS preimages"]:::norm
+    W003["W003 Tautology Normalization | Omit root defaults: #size 32 (:Int), #minIncl 0 (#unsigned), #size 64 (:Float), #minSize 0 / #maxSize 16777216 / #preserveIndent #FALSE (:String) | Purged in Pure-IR -> Identical cross-language SHA-256 CAS preimages"]:::norm
 
     T1 -.->|"Normalized before CAS hash"| W003
     T3 -.->|"Unique half-open IR"| W003

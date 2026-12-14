@@ -137,7 +137,7 @@ flowchart LR
         H9["HAZARD_OFF_BY_ONE_SHARDING_GAPS_AND_CAS_DUPLICATES — Fencepost time-window gaps & '#maxIncl 9' vs '#maxExcl 10' drift"]:::haz
         H10["HAZARD_UTF8_BYTE_CHAR_CONFUSION_AND_OOM_DOS — UTF-8 byte-vs-char truncation & unbounded OOM DoS (HTTP 422)"]:::haz
         H11["HAZARD_FACET_PERMUTATION_CAS_HASH_DRIFT — Facet reordering or redundant defaults changing SHA-256 digests"]:::haz
-        H12["HAZARD_IEEE754_NAN_COLLECTION_POISONING — IEEE-754 NaN != NaN & -0.0/+0.0 poisoning sets and map keys"]:::haz
+        H12["HAZARD_IEEE754_NAN_COLLECTION_POISONING — IEEE-754 NaN/Inf/-0.0 sentinels (banned E009) & binary float approximation poisoning keys"]:::haz
         H13["HAZARD_NULL_POINTER_EXCEPTION_AND_BILLION_DOLLAR_MISTAKE — Runtime NPEs & 3-state null/missing/empty ambiguity"]:::haz
         H14["HAZARD_SILENT_ERROR_MASKING_AND_POSITIONAL_SHIFT_CORRUPTION — Silent error ingestion & missing tokens shifting tuple positions"]:::haz
         H15["HAZARD_CROSS_DOMAIN_ID_SWAPPING_AND_ALIAS_HIJACKING — Swapping ':UserId'/':AccountId' & 409 AliasConflict hijacking"]:::haz

@@ -173,22 +173,15 @@ public final class PatternPrinterDispatcher {
           layout.writeInteger(i.value());
 
       case StvnValue.StvnFloat f -> {
-        Ieee754SpecialKind special = f.specialKind();
-        switch (special) {
-          case NAN -> layout.writeLiteral(StvnVocabulary.LITERAL_NAN);
-          case POSITIVE_INFINITY -> layout.writeLiteral(StvnVocabulary.LITERAL_POS_INFINITY);
-          case NEGATIVE_INFINITY -> layout.writeLiteral(StvnVocabulary.LITERAL_NEG_INFINITY);
-          case FINITE -> {
-            if (f.negativeZero()) {
-              layout.writeLiteral(StvnVocabulary.LITERAL_NEG_ZERO);
-            } else {
-              FloatRepresentation rep = f.schema() instanceof StvnSchema.FloatSchema fs
-                  ? fs.representation()
-                  : FloatRepresentation.IEEE_64;
-              layout.writeFloat(f.decimalValue(), rep);
-            }
-          }
+        if (f.specialKind() != Ieee754SpecialKind.FINITE || f.negativeZero()) {
+          throw new IllegalStateException(
+              "Prohibited non-finite or signed negative-zero float state in Canonical IR"
+          );
         }
+        FloatRepresentation rep = f.schema() instanceof StvnSchema.FloatSchema fs
+            ? fs.representation()
+            : FloatRepresentation.IEEE_64;
+        layout.writeFloat(f.decimalValue(), rep);
       }
 
       case StvnValue.StvnString s -> {

@@ -11,6 +11,7 @@ import org.stvnadore.core.ir.StvnSchema.TraitProfile;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.ir.StvnValue.Ieee754SpecialKind;
 import org.stvnadore.core.ir.StvnValue.KeyValueEntry;
+import org.stvnadore.core.lowering.StvnLiteralParser;
 import org.stvnadore.core.validation.MalformedPayloadException;
 import org.stvnadore.core.validation.StvnIntegerOverflowException;
 
@@ -603,42 +604,40 @@ public final class StvnMapper {
       StvnSchema.FloatSchema floatSchema = (schemaOpt.isPresent() && schemaOpt.get() instanceof StvnSchema.FloatSchema fs)
           ? fs
           : DEFAULT_FLOAT64_SCHEMA;
-      if (Double.isNaN(d)) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN));
+      if (Double.isNaN(d) || Double.isInfinite(d)) {
+        throw new MalformedPayloadException(
+            "Non-finite Java Double value (" + d + ") is prohibited in STVN " + StvnVocabulary.TYPE_FLOAT
+        );
       }
-      if (d == Double.POSITIVE_INFINITY) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY));
-      }
-      if (d == Double.NEGATIVE_INFINITY) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY));
-      }
-      if (Double.doubleToRawLongBits(d) == Double.doubleToRawLongBits(-0.0d)) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, new BigDecimal("0.0"), true, Ieee754SpecialKind.FINITE));
+      if (Double.doubleToRawLongBits(d) == 0x8000_0000_0000_0000L) {
+        throw new MalformedPayloadException(
+            "Signed negative zero (" + StvnVocabulary.LITERAL_NEG_ZERO
+                + ") is prohibited in STVN " + StvnVocabulary.TYPE_FLOAT + "; use unsigned 0.0"
+        );
       }
       BigDecimal bd = BigDecimal.valueOf(d);
       validateFloatBounds(bd, floatSchema);
-      return Optional.of(new StvnValue.StvnFloat(floatSchema, bd, false, Ieee754SpecialKind.FINITE));
+      return Optional.of(new StvnValue.StvnFloat(floatSchema, bd));
     }
 
     if (n instanceof Float fl) {
       StvnSchema.FloatSchema floatSchema = (schemaOpt.isPresent() && schemaOpt.get() instanceof StvnSchema.FloatSchema fs)
           ? fs
           : DEFAULT_FLOAT32_SCHEMA;
-      if (Float.isNaN(fl)) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.NAN));
+      if (Float.isNaN(fl) || Float.isInfinite(fl)) {
+        throw new MalformedPayloadException(
+            "Non-finite Java Float value (" + fl + ") is prohibited in STVN " + StvnVocabulary.TYPE_FLOAT
+        );
       }
-      if (fl == Float.POSITIVE_INFINITY) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.POSITIVE_INFINITY));
-      }
-      if (fl == Float.NEGATIVE_INFINITY) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, BigDecimal.ZERO, false, Ieee754SpecialKind.NEGATIVE_INFINITY));
-      }
-      if (Float.floatToRawIntBits(fl) == Float.floatToRawIntBits(-0.0f)) {
-        return Optional.of(new StvnValue.StvnFloat(floatSchema, new BigDecimal("0.0"), true, Ieee754SpecialKind.FINITE));
+      if (Float.floatToRawIntBits(fl) == 0x8000_0000) {
+        throw new MalformedPayloadException(
+            "Signed negative zero (" + StvnVocabulary.LITERAL_NEG_ZERO
+                + ") is prohibited in STVN " + StvnVocabulary.TYPE_FLOAT + "; use unsigned 0.0f"
+        );
       }
       BigDecimal bd = new BigDecimal(Float.toString(fl));
       validateFloatBounds(bd, floatSchema);
-      return Optional.of(new StvnValue.StvnFloat(floatSchema, bd, false, Ieee754SpecialKind.FINITE));
+      return Optional.of(new StvnValue.StvnFloat(floatSchema, bd));
     }
 
     if (n instanceof BigDecimal bd) {
@@ -646,7 +645,7 @@ public final class StvnMapper {
           ? fs
           : DEFAULT_EXACT_DECIMAL_SCHEMA;
       validateFloatBounds(bd, floatSchema);
-      return Optional.of(new StvnValue.StvnFloat(floatSchema, bd, false, Ieee754SpecialKind.FINITE));
+      return Optional.of(new StvnValue.StvnFloat(floatSchema, bd));
     }
 
     BigInteger bi = (n instanceof BigInteger big) ? big : BigInteger.valueOf(n.longValue());
@@ -912,24 +911,34 @@ public final class StvnMapper {
       if (!(irValue instanceof StvnValue.StvnFloat f)) {
         throw new MalformedPayloadException("Expected StvnFloat for double, got " + irValue.getClass().getSimpleName());
       }
-      return switch (f.specialKind()) {
-        case NAN -> Double.NaN;
-        case POSITIVE_INFINITY -> Double.POSITIVE_INFINITY;
-        case NEGATIVE_INFINITY -> Double.NEGATIVE_INFINITY;
-        case FINITE -> f.negativeZero() ? -0.0d : f.decimalValue().doubleValue();
-      };
+      if (f.specialKind() != Ieee754SpecialKind.FINITE || f.negativeZero()) {
+        throw new MalformedPayloadException("Prohibited non-finite or negative-zero StvnFloat cannot map to double");
+      }
+      if (f.decimalValue().signum() == 0) {
+        return 0.0d;
+      }
+      double narrowed = f.decimalValue().doubleValue();
+      if (!Double.isFinite(narrowed) || narrowed == 0.0d) {
+        throw new MalformedPayloadException("StvnFloat value " + f.decimalValue() + " overflows or underflows 64-bit double");
+      }
+      return narrowed;
     }
 
     if (targetClass == Float.class || targetClass == float.class) {
       if (!(irValue instanceof StvnValue.StvnFloat f)) {
         throw new MalformedPayloadException("Expected StvnFloat for float, got " + irValue.getClass().getSimpleName());
       }
-      return switch (f.specialKind()) {
-        case NAN -> Float.NaN;
-        case POSITIVE_INFINITY -> Float.POSITIVE_INFINITY;
-        case NEGATIVE_INFINITY -> Float.NEGATIVE_INFINITY;
-        case FINITE -> f.negativeZero() ? -0.0f : f.decimalValue().floatValue();
-      };
+      if (f.specialKind() != Ieee754SpecialKind.FINITE || f.negativeZero()) {
+        throw new MalformedPayloadException("Prohibited non-finite or negative-zero StvnFloat cannot map to float");
+      }
+      if (f.decimalValue().signum() == 0) {
+        return 0.0f;
+      }
+      float narrowed = f.decimalValue().floatValue();
+      if (!Float.isFinite(narrowed) || narrowed == 0.0f) {
+        throw new MalformedPayloadException("StvnFloat value " + f.decimalValue() + " overflows or underflows 32-bit float");
+      }
+      return narrowed;
     }
 
     if (targetClass == BigDecimal.class) {
@@ -1197,6 +1206,30 @@ public final class StvnMapper {
       if (BigInteger.valueOf(bd.precision()).compareTo(schema.exactMaxDigits()) > 0) {
         throw new MalformedPayloadException(
             "BigDecimal precision " + bd.precision() + " exceeds exactMaxDigits " + schema.exactMaxDigits()
+        );
+      }
+    } else if (schema.representation() == FloatRepresentation.IEEE_32) {
+      if (bd.compareTo(StvnVocabulary.FLOAT32_MAX) > 0 || bd.compareTo(StvnVocabulary.FLOAT32_MIN) < 0) {
+        throw new MalformedPayloadException(
+            "Float value " + bd + " overflows 32-bit IEEE-754 finite bounds ["
+                + StvnVocabulary.FLOAT32_MIN + ", " + StvnVocabulary.FLOAT32_MAX + "]"
+        );
+      }
+      if (StvnLiteralParser.isSubnormalUnderflowToZero(bd, FloatRepresentation.IEEE_32)) {
+        throw new MalformedPayloadException(
+            "Float value " + bd + " underflows 32-bit IEEE-754 minimum representable subnormal to zero"
+        );
+      }
+    } else if (schema.representation() == FloatRepresentation.IEEE_64) {
+      if (bd.compareTo(StvnVocabulary.FLOAT64_MAX) > 0 || bd.compareTo(StvnVocabulary.FLOAT64_MIN) < 0) {
+        throw new MalformedPayloadException(
+            "Float value " + bd + " overflows 64-bit IEEE-754 finite bounds ["
+                + StvnVocabulary.FLOAT64_MIN + ", " + StvnVocabulary.FLOAT64_MAX + "]"
+        );
+      }
+      if (StvnLiteralParser.isSubnormalUnderflowToZero(bd, FloatRepresentation.IEEE_64)) {
+        throw new MalformedPayloadException(
+            "Float value " + bd + " underflows 64-bit IEEE-754 minimum representable subnormal to zero"
         );
       }
     }

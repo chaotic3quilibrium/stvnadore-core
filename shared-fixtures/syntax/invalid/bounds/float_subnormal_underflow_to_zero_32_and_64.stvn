@@ -1,0 +1,42 @@
+// @spec: SPEC-05-UNIVERSAL-UNSIGNED-ZERO
+// @case: Negative - Continuous :Float IEEE-754 roundTiesToEven subnormal underflow to -0.0 and 0.0
+{
+  :meta {
+    #name "float_subnormal_underflow_to_zero_32_and_64"
+    #kind #BODY
+  }
+  :defs {
+    :F32 { #size 32 } :Float
+    :PosF32 { #size 32 #minExcl 0.0 } :Float
+    :EqFloat { #equatable #TRUE } :Float
+    :ExactDec { #exact } :Float
+    :BadBound32 { #size 32 #minIncl -1.0e-50 } :Float
+    :BadBound64 { #maxIncl -1.0e-400 } :Float
+    #UNDERFLOW_32 :F32 -1.0e-50
+    #UNDERFLOW_64 :Float -1.0e-400
+  }
+  :type :Tuple(
+    :BadBound32
+    :BadBound64
+    :F32
+    :Float
+    :F32
+    :F32
+    :Float
+    :PosF32
+    :Set( :EqFloat )
+    :ExactDec
+  )
+  :body (
+    1.0
+    -1.0
+    #UNDERFLOW_32
+    #UNDERFLOW_64
+    -1.0e-50
+    -7.00649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625e-46
+    -1.0e-400
+    1.0e-50
+    [ 0.0 1.0e-400 ]
+    -1.0e-400
+  )
+}

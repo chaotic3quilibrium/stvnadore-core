@@ -98,7 +98,7 @@ public sealed interface StvnValue {
 
   record StvnBoolean(StvnSchema schema, boolean value) implements StvnValue {}
   record StvnInt(StvnSchema schema, BigInteger value) implements StvnValue {}
-  record StvnFloat(StvnSchema schema, BigDecimal decimalValue, boolean negativeZero, Ieee754SpecialKind specialKind) implements StvnValue {}
+  record StvnFloat(StvnSchema schema, BigDecimal decimalValue, boolean negativeZero, Ieee754SpecialKind specialKind) implements StvnValue {} // Enforces negativeZero == false && specialKind == FINITE
   record StvnString(StvnSchema schema, String value) implements StvnValue {}
   record StvnTimeEpoch(StvnSchema schema, BigInteger epochTicks, StvnSchema.TemporalScale scale) implements StvnValue {}
   record StvnDateTime(StvnSchema schema, StvnSchema.DateTimeMode mode, LocalDateTime localWallClock, Optional<ZoneOffset> offset, Optional<ZoneId> zone, String canonicalIsoText) implements StvnValue {}
@@ -144,6 +144,7 @@ STVN natively supports arbitrary bit-width integers ($s \ge 1$, open upper bound
 * **Symbolic $2^s$ Capacity Verification**: Semantic validators verify $s$-bit capacity symbolically via `BigInteger.bitLength()` in $O(1)$ space without materializing $2^s$.
 * **High-Bit Binary Masking**: Binary decoders allocate $B = \lceil s/8 \rceil$ bytes and verify that unused upper bits in containment bytes are zero. If any unused high bit is set to 1, decoders reject the buffer immediately with `StvnCorruptedBitPatternException`.
 * **Exact Decimals (`{ #exact } :Float`)**: Preserves arbitrary-precision `BigDecimal` representations without IEEE-754 floating-point rounding hazards.
+* **Universal Unsigned Zero & Finite Numeric Domain**: Prohibits `NaN`, `±Infinity`, `-0.0`, continuous `:Float` subnormal underflow to `±0.0`, and signed integer `-0` / `-0x0` / `-0b0` / `-0o0` across all text, Pure-IR, `StvnMapper`, and `.stvn_b` wire boundaries.
 
 ---
 

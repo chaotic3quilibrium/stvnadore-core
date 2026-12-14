@@ -3,9 +3,11 @@ package org.stvnadore.core.ir;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.stvnadore.core.StvnVocabulary;
+import org.stvnadore.core.ir.StvnSchema.FloatRepresentation;
 import org.stvnadore.core.lowering.StvnLiteralParser;
 
-
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -142,8 +144,10 @@ class StvnLiteralParserTest {
 
   @Test
   void testIsNegativeZeroInteger() {
-    // Decimal negative zero
+    // Decimal negative zero (single and multi-digit)
     Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-00"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZero("-0000"));
     Assertions.assertFalse(StvnLiteralParser.isNegativeZero("0"));
     Assertions.assertFalse(StvnLiteralParser.isNegativeZero("-1"));
     Assertions.assertFalse(StvnLiteralParser.isNegativeZero("1"));
@@ -171,5 +175,45 @@ class StvnLiteralParserTest {
     // Floating-point values (not integer negative zero)
     Assertions.assertFalse(StvnLiteralParser.isNegativeZero("-0.0"));
     Assertions.assertFalse(StvnLiteralParser.isNegativeZero("0.0"));
+  }
+
+  @Test
+  void testIsNegativeZeroFloatAndSubnormalZeroTieBoundaries() {
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZeroFloat("-0.0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZeroFloat("-0.00"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZeroFloat("-0.000000"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZeroFloat("-0.0e0"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZeroFloat("-0.0e+10"));
+    Assertions.assertTrue(StvnLiteralParser.isNegativeZeroFloat("-0.0E-9"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZeroFloat("0.0"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZeroFloat("0.00"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZeroFloat("-0.00000001"));
+    Assertions.assertFalse(StvnLiteralParser.isNegativeZeroFloat(null));
+
+    // IEEE-754 binary32 zero-tie threshold: 2^-150 underflows, 2^-149 (~1.401298464324817e-45) survives
+    Assertions.assertFalse(StvnLiteralParser.isSubnormalUnderflowToZero(BigDecimal.ZERO, FloatRepresentation.IEEE_32));
+    Assertions.assertTrue(StvnLiteralParser.isSubnormalUnderflowToZero(
+        StvnVocabulary.FLOAT32_SUBNORMAL_ZERO_TIE.negate(), FloatRepresentation.IEEE_32));
+    Assertions.assertTrue(StvnLiteralParser.isSubnormalUnderflowToZero(
+        StvnVocabulary.FLOAT32_SUBNORMAL_ZERO_TIE, FloatRepresentation.IEEE_32));
+    Assertions.assertFalse(StvnLiteralParser.isSubnormalUnderflowToZero(
+        new BigDecimal("-1.401298464324817e-45"), FloatRepresentation.IEEE_32));
+    Assertions.assertFalse(StvnLiteralParser.isSubnormalUnderflowToZero(
+        new BigDecimal("1.401298464324817e-45"), FloatRepresentation.IEEE_32));
+
+    // IEEE-754 binary64 zero-tie threshold: 2^-1075 underflows, 2^-1074 (~4.9406564584124654e-324) survives
+    Assertions.assertFalse(StvnLiteralParser.isSubnormalUnderflowToZero(BigDecimal.ZERO, FloatRepresentation.IEEE_64));
+    Assertions.assertTrue(StvnLiteralParser.isSubnormalUnderflowToZero(
+        StvnVocabulary.FLOAT64_SUBNORMAL_ZERO_TIE.negate(), FloatRepresentation.IEEE_64));
+    Assertions.assertTrue(StvnLiteralParser.isSubnormalUnderflowToZero(
+        StvnVocabulary.FLOAT64_SUBNORMAL_ZERO_TIE, FloatRepresentation.IEEE_64));
+    Assertions.assertFalse(StvnLiteralParser.isSubnormalUnderflowToZero(
+        new BigDecimal("-4.9406564584124654e-324"), FloatRepresentation.IEEE_64));
+    Assertions.assertFalse(StvnLiteralParser.isSubnormalUnderflowToZero(
+        new BigDecimal("4.9406564584124654e-324"), FloatRepresentation.IEEE_64));
+
+    // EXACT_DECIMAL never underflows
+    Assertions.assertFalse(StvnLiteralParser.isSubnormalUnderflowToZero(
+        new BigDecimal("-1.0e-5000"), FloatRepresentation.EXACT_DECIMAL));
   }
 }
