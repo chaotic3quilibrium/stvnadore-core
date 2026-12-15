@@ -1,7 +1,7 @@
-# STVN 2.0.0 Exploratory Knowledge Graph & Cognitive Dissonance MindMap
+# STVN 2.0.1 Exploratory Knowledge Graph & Cognitive Dissonance MindMap
 
-- **Canonical SSoT:** `docs/architecture/stvn_knowledge_graph.architecture.stvn`
-- **Governing Specifications:** `STVN_LANGUAGE_SPEC.md` (v2.0.0), `STVN-VOP-MANIFESTO.md` (v1.0.0), `STVN_REPOSITORY_SPEC.md` (v2.0.0)
+- **Canonical SSoT:** `docs/architecture/stvn_knowledge_graph.stvn_architecture.stvn`
+- **Governing Specifications:** `STVN_LANGUAGE_SPEC.md` (v2.0.1), `STVN-VOP-MANIFESTO.md` (v1.0.0), `STVN_REPOSITORY_SPEC.md` (v2.0.0)
 - **Graph Cardinality:** 102 Nodes (`20 DISSONANCE`, `34 SPEC`, `23 GOAL`, `25 HAZARD`) & 82 Directed Causal Edges
 
 ---
@@ -80,7 +80,7 @@ flowchart LR
         S17["SPEC_HERMETIC_EXTENSION_MATRIX_AND_TRANSITIVE_FLATTENING — Hermetic vs modular split, zero-I/O ':use' & E029 pruning (§ 1.2, App G)"]:::spec
         SB2["SPEC_ATOMIC_PATH_IDENTIFIERS_AND_PACKAGE_SCOPING — Slash-delimited FQNIs, ':package' & unary '#strip' (§ 3.6-3.9)"]:::spec
         SB3["SPEC_TYPED_CONSTANT_DEFINITIONS_AND_SUBSTITUTION — Compile-time '#CONST' validation & substitution (§ 3.8)"]:::spec
-        SB4["SPEC_PRELUDE_ISOLATION_AND_RESERVED_NAMESPACES — Explicit ':org/stvnadore/prelude/*' & E037 lock (§ 3.9, § 11)"]:::spec
+        SB4["SPEC_PRELUDE_ISOLATION_AND_RESERVED_NAMESPACES — 4-package ':org/stvnadore/prelude/*' & E037 lock (§ 3.9, § 11.1-11.3)"]:::spec
         S18["SPEC_EVICTION_CASCADE_AND_BYTE4_ZERO_TRUST_DISPATCH — 5-step eviction cascade & Byte 4 zero-trust gates (§ 4.2, § 10.4)"]:::spec
         S19["SPEC_DOCUMENT_IDENTITY_AND_EXTENSION_KIND_BINDING — Root ':meta' rules, 1-2 filename stems & E038 lock (§ 3.10)"]:::spec
         SE1["SPEC_POISONED_SENTINELS_AND_M_EQUALS_N_FAULT_ISOLATION — Poisoned sentinels, StvnError (M == N) & Rule J (§ 3.5.3, § 7.2)"]:::spec
@@ -137,7 +137,7 @@ flowchart LR
         H9["HAZARD_OFF_BY_ONE_SHARDING_GAPS_AND_CAS_DUPLICATES — Fencepost time-window gaps & '#maxIncl 9' vs '#maxExcl 10' drift"]:::haz
         H10["HAZARD_UTF8_BYTE_CHAR_CONFUSION_AND_OOM_DOS — UTF-8 byte-vs-char truncation & unbounded OOM DoS (HTTP 422)"]:::haz
         H11["HAZARD_FACET_PERMUTATION_CAS_HASH_DRIFT — Facet reordering or redundant defaults changing SHA-256 digests"]:::haz
-        H12["HAZARD_IEEE754_NAN_COLLECTION_POISONING — IEEE-754 NaN/Inf/-0.0 sentinels (banned E009) & binary float approximation poisoning keys"]:::haz
+        H12["HAZARD_IEEE754_NAN_COLLECTION_POISONING — Core NaN/Inf/-0.0 banned (E009); isolated in ':prelude/ieee754' (§ 11.3)"]:::haz
         H13["HAZARD_NULL_POINTER_EXCEPTION_AND_BILLION_DOLLAR_MISTAKE — Runtime NPEs & 3-state null/missing/empty ambiguity"]:::haz
         H14["HAZARD_SILENT_ERROR_MASKING_AND_POSITIONAL_SHIFT_CORRUPTION — Silent error ingestion & missing tokens shifting tuple positions"]:::haz
         H15["HAZARD_CROSS_DOMAIN_ID_SWAPPING_AND_ALIAS_HIJACKING — Swapping ':UserId'/':AccountId' & 409 AliasConflict hijacking"]:::haz

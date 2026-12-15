@@ -1,6 +1,6 @@
 # STVN Core SDK (`stvnadore-core`)
 
-[![STVN Core SDK](https://img.shields.io/badge/STVN-2.0.0-blue.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md)
+[![STVN Core SDK](https://img.shields.io/badge/STVN-2.0.1-blue.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md)
 [![Java Version Compatibility](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/projects/jdk/21/)
 [![Build Verification Status](https://img.shields.io/badge/Tests-2,637%20Passed-green.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/test/java/org/stvnadore/core/)
 [![Null Safety](https://img.shields.io/badge/NullMarked-Tier%201%20Soundness-brightgreen.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/SOUNDNESS_BOUNDARIES.md)
@@ -11,7 +11,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
 
 ---
 
-- Version: 2.0.0 - 2026.12.06
+- Version: 2.0.1 - 2026.12.14
 
 ---
 
@@ -49,6 +49,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
     * [FYI, I'd prefer to move stvnadore-core to an Apache 2.0 license](#fyi-id-prefer-to-move-stvnadore-core-to-an-apache-20-license)
     * [I'm not looking to win the lottery, I just don't want to work for free](#im-not-looking-to-win-the-lottery-i-just-dont-want-to-work-for-free)
 * [Version History](#version-history)
+  * [v2.0.1](#v201)
   * [v2.0.0](#v200)
 <!-- TOC -->
 
@@ -62,7 +63,7 @@ Add the following Maven dependency to your `pom.xml`:
 <dependency>
     <groupId>io.github.chaotic3quilibrium</groupId>
     <artifactId>stvnadore-core</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
 </dependency>
 ```
 
@@ -285,7 +286,7 @@ STVN natively supports arbitrary bit-width integers ($n \ge 1$) and orthogonal f
 * **Signed & Unsigned Scalability**: `{ #size n } :Int` ($[-2^{n-1}, 2^{n-1})$) and `{ #unsigned #size n } :Int` ($[0, 2^n)$) support arbitrary non-power-of-two bit-widths (e.g., `{ #size 8 } :Int`, `{ #size 16 } :Int`, `{ #unsigned #size 49 } :Int`).
 * **High-Bit Binary Masking**: Binary decoders calculate $B = \lceil n/8 \rceil$ bytes and verify that unused upper bits in containment bytes are zero, throwing `StvnCorruptedBitPatternException` on illegal bit patterns.
 * **Exact Decimals**: `{ #exact } :Float` preserves arbitrary-precision decimal representations without IEEE 754 floating-point rounding hazards.
-* **Universal Unsigned Zero & Finite Numeric Totality**: Zero (`0` and `0.0`) is uniquely unsigned across `:Int`, `:TimeEpoch`, and `:Float` (`#size 32`, 64-bit, and `#exact`); signed negative zero (`-0`, `-0x0`, `-0b0`, `-0o0`, `-0.0`), subnormal float magnitudes rounding to `±0.0`, `NaN`, and `±Infinity` fail closed across the compiler, Canonical IR, `StvnMapper`, and `.stvn_b` wire decoders.
+* **Universal Unsigned Zero & Finite Numeric Totality**: Zero (`0` and `0.0`) is uniquely unsigned across `:Int`, `:TimeEpoch`, and `:Float` (`#size 32`, 64-bit, and `#exact`); signed negative zero (`-0`, `-0x0`, `-0b0`, `-0o0`, `-0.0`), subnormal float magnitudes rounding to `±0.0`, `NaN`, and `±Infinity` fail closed across the compiler, Canonical IR, `StvnMapper`, and `.stvn_b` wire decoders. External boundary formats requiring RFC 8259 JSON `#NEGATIVE_ZERO`, IEEE-754 non-finite sentinels, or lossless $2^{32}$ / $2^{64}$ quiet/signaling NaN payloads compose cleanly through the Standard Library Prelude packages `:org/stvnadore/prelude/ieee754` and `:org/stvnadore/prelude/ieee754/bits`.
 
 ### 4. Tripartite Temporal Architecture
 
@@ -430,6 +431,13 @@ Please email: <jim.oflaherty.jr+scrml@gmail.com>, letting us know what license y
 ---
 
 # Version History
+
+## v2.0.1
+
+- 2026.12.14
+- Enforced the Universal Unsigned Zero & Finite Numeric Domain Invariant across `:Int`, `:TimeEpoch`, and `:Float` (`0` and `0.0` unique unsigned additive identities; lexical `-0`, `-0.0`, and zero-tie subnormal underflow rejected with `E009`)
+- Expanded the Standard Library Prelude (`prelude.stvn_core.stvn_d`) with two orthogonal interchange packages (`:org/stvnadore/prelude/ieee754` and `:org/stvnadore/prelude/ieee754/bits`, `26` new nominal types, `47` Prelude nominal types total) covering RFC 8259 JSON (`:JsonRfc8259Float32` / `:JsonRfc8259Float64`), unsigned-zero non-finite IEEE-754 (`:Ieee754NonFiniteFloat32` / `:Ieee754NonFiniteFloat64`), collapsed IEEE-754 (`:Ieee754Float32` / `:Ieee754Float64`), and lossless $2^{32}$ / $2^{64}$ bit-exact NaN payload tuples (`:Ieee754BitExact32` / `:Ieee754BitExact64`)
+- Hardened direct-package `:use` symbol isolation across `#strip` and explicit alias blocks, element-wise `HAPPY_PATH_INFERRED` sum-tag elision on discriminated tuple union branches, and Strategy `0x08` self-describing union distinctness verification
 
 ## v2.0.0
 

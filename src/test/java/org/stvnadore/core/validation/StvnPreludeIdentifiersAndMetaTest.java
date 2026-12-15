@@ -395,6 +395,9 @@ public class StvnPreludeIdentifiersAndMetaTest {
     assertTrue(content.contains(":StvnDocumentKind"), "prelude.stvn_core.stvn_d must contain :StvnDocumentKind");
     assertTrue(content.contains(":StvnDocumentMeta"), "prelude.stvn_core.stvn_d must contain :StvnDocumentMeta");
     assertTrue(content.contains(":StvnCatalogMeta"), "prelude.stvn_core.stvn_d must contain :StvnCatalogMeta");
+    assertTrue(content.contains(":Ieee754Float64"), "prelude.stvn_core.stvn_d must contain :Ieee754Float64");
+    assertTrue(content.contains(":JsonRfc8259Float64"), "prelude.stvn_core.stvn_d must contain :JsonRfc8259Float64");
+    assertTrue(content.contains(":Ieee754BitExact64"), "prelude.stvn_core.stvn_d must contain :Ieee754BitExact64");
   }
 
   @Test
@@ -430,6 +433,40 @@ public class StvnPreludeIdentifiersAndMetaTest {
     assertEquals(":org/stvnadore/prelude/#SHA256_MIXED_CASE_REGEX", StvnVocabulary.CONST_SHA256_MIXED_CASE_REGEX);
     assertEquals(":org/stvnadore/prelude/#EMAIL_LOWER_CASE_REGEX", StvnVocabulary.CONST_EMAIL_LOWER_CASE_REGEX);
     assertEquals(":org/stvnadore/prelude/#EMAIL_MIXED_CASE_REGEX", StvnVocabulary.CONST_EMAIL_MIXED_CASE_REGEX);
+
+    // Section 12 Prelude package and IEEE-754 / RFC 8259 JSON FQNI constants
+    assertEquals(":org/stvnadore/prelude", StvnVocabulary.PRELUDE_PACKAGE);
+    assertEquals(":org/stvnadore/prelude/meta", StvnVocabulary.PRELUDE_META_PACKAGE);
+    assertEquals(":org/stvnadore/prelude/ieee754", StvnVocabulary.PRELUDE_IEEE754_PACKAGE);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits", StvnVocabulary.PRELUDE_IEEE754_BITS_PACKAGE);
+
+    assertEquals(":org/stvnadore/prelude/ieee754/FiniteFloat32", StvnVocabulary.PRELUDE_TYPE_FINITE_FLOAT32);
+    assertEquals(":org/stvnadore/prelude/ieee754/FiniteFloat64", StvnVocabulary.PRELUDE_TYPE_FINITE_FLOAT64);
+    assertEquals(":org/stvnadore/prelude/ieee754/Ieee754Alt", StvnVocabulary.PRELUDE_TYPE_IEEE754_ALT);
+    assertEquals(":org/stvnadore/prelude/ieee754/Ieee754NonFiniteAlt", StvnVocabulary.PRELUDE_TYPE_IEEE754_NON_FINITE_ALT);
+    assertEquals(":org/stvnadore/prelude/ieee754/JsonRfc8259Alt", StvnVocabulary.PRELUDE_TYPE_JSON_RFC8259_ALT);
+    assertEquals(":org/stvnadore/prelude/ieee754/Ieee754Float32", StvnVocabulary.PRELUDE_TYPE_IEEE754_FLOAT32);
+    assertEquals(":org/stvnadore/prelude/ieee754/Ieee754Float64", StvnVocabulary.PRELUDE_TYPE_IEEE754_FLOAT64);
+    assertEquals(":org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat32", StvnVocabulary.PRELUDE_TYPE_IEEE754_NON_FINITE_FLOAT32);
+    assertEquals(":org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat64", StvnVocabulary.PRELUDE_TYPE_IEEE754_NON_FINITE_FLOAT64);
+    assertEquals(":org/stvnadore/prelude/ieee754/JsonRfc8259Float32", StvnVocabulary.PRELUDE_TYPE_JSON_RFC8259_FLOAT32);
+    assertEquals(":org/stvnadore/prelude/ieee754/JsonRfc8259Float64", StvnVocabulary.PRELUDE_TYPE_JSON_RFC8259_FLOAT64);
+
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/Ieee754Sign", StvnVocabulary.PRELUDE_TYPE_IEEE754_SIGN);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/Ieee754NanKind", StvnVocabulary.PRELUDE_TYPE_IEEE754_NAN_KIND);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/QuietNanTag", StvnVocabulary.PRELUDE_TYPE_QUIET_NAN_TAG);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/SignalingNanTag", StvnVocabulary.PRELUDE_TYPE_SIGNALING_NAN_TAG);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/Ieee754NonNanAlt", StvnVocabulary.PRELUDE_TYPE_IEEE754_NON_NAN_ALT);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/QuietNanPayload32", StvnVocabulary.PRELUDE_TYPE_QUIET_NAN_PAYLOAD32);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/SignalingNanPayload32", StvnVocabulary.PRELUDE_TYPE_SIGNALING_NAN_PAYLOAD32);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/QuietNan32", StvnVocabulary.PRELUDE_TYPE_QUIET_NAN32);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/SignalingNan32", StvnVocabulary.PRELUDE_TYPE_SIGNALING_NAN32);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/Ieee754BitExact32", StvnVocabulary.PRELUDE_TYPE_IEEE754_BIT_EXACT32);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/QuietNanPayload64", StvnVocabulary.PRELUDE_TYPE_QUIET_NAN_PAYLOAD64);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/SignalingNanPayload64", StvnVocabulary.PRELUDE_TYPE_SIGNALING_NAN_PAYLOAD64);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/QuietNan64", StvnVocabulary.PRELUDE_TYPE_QUIET_NAN64);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/SignalingNan64", StvnVocabulary.PRELUDE_TYPE_SIGNALING_NAN64);
+    assertEquals(":org/stvnadore/prelude/ieee754/bits/Ieee754BitExact64", StvnVocabulary.PRELUDE_TYPE_IEEE754_BIT_EXACT64);
 
     // Section 13 IR Substrate FQNI constants
     assertEquals(":org/stvnadore/ir/IrTraitConstraints", StvnVocabulary.IR_TYPE_TRAIT_CONSTRAINTS);

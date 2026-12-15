@@ -371,6 +371,7 @@ If any unused upper bit in the most significant byte is non-zero, decoders rejec
 
 * `{ #size 32 } :Float` / `:Float`: Finite IEEE-754 floating-point numbers (`NaN`, `±Infinity`, signed `-0.0`, and subnormal magnitudes rounding to `±0.0` are strictly prohibited with `E009` `ERR_INVALID_NUMERIC_LITERAL` at compile time and `StvnCorruptedBitPatternException` / `MalformedPayloadException` at wire and host boundaries). Continuous `:Float` intrinsically defaults to 64-bit double precision and defaults to `#equatable #FALSE` due to binary floating-point approximation hazards.
 * `{ #exact } :Float`: Arbitrary-precision finite decimal arithmetic (mapped to Java `BigDecimal` with unsigned `0.0`), guaranteeing exact representations for currency and ledger systems.
+* **IEEE-754 & RFC 8259 JSON Interchange Bridge (`:org/stvnadore/prelude/ieee754` & `:org/stvnadore/prelude/ieee754/bits`):** When an external boundary requires RFC 8259 JSON `-0.0` preservation (`#NEGATIVE_ZERO` without `NaN` or `±Infinity`), collapsed IEEE-754 sentinels (`#NEGATIVE_INFINITY`, `#NEGATIVE_ZERO`, `#POSITIVE_INFINITY`, `#NAN`), or lossless $2^{32}$ / $2^{64}$ FPU/WASM NaN payload round-trips (`:QuietNan32` / `:SignalingNan32` / `:QuietNan64` / `:SignalingNan64`), import the two Standard Library Prelude IEEE-754 sub-packages (§ 8.1) rather than weakening core `:Float`.
 
 ---
 
@@ -527,7 +528,7 @@ if (result.isRecoveredPartialAst()) {
 
 ### 8.1 Built-in Prelude Nominal Types
 
-The standard library prelude ([StvnPrelude.java](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/main/java/org/stvnadore/core/stdlib/StvnPrelude.java), `prelude.stvn_core.stvn_d`) defines canonical nominal types and regex constants under `:org/stvnadore/prelude` and meta-circular identity types under `:org/stvnadore/prelude/meta`:
+The standard library prelude ([StvnPrelude.java](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/main/java/org/stvnadore/core/stdlib/StvnPrelude.java), `prelude.stvn_core.stvn_d`) defines `47` canonical nominal types and `8` regex constants across four packages: domain primitives under `:org/stvnadore/prelude`, meta-circular identity types under `:org/stvnadore/prelude/meta`, algebraic IEEE-754 & RFC 8259 JSON interchange profiles under `:org/stvnadore/prelude/ieee754`, and bit-exact $2^{32}$ / $2^{64}$ NaN payload profiles under `:org/stvnadore/prelude/ieee754/bits`:
 
 | Nominal Type | Underlying Type | Applied Constraints / Canonical Definition |
 |:-------------|:----------------|:-------------------------------------------|
@@ -552,8 +553,34 @@ The standard library prelude ([StvnPrelude.java](https://github.com/chaotic3quil
 | **`:org/stvnadore/prelude/meta/StvnDocumentKind`** | `:Enum` | `:Enum[#BODY #DEFS #BODY_INCLUDE #DEFS_INCLUDE]` |
 | **`:org/stvnadore/prelude/meta/StvnDocumentMeta`** | `:Tuple` | `:Tuple(:Option(:StvnPosixId64) :Option(:StvnPosixId64) :StvnDocumentKind)` |
 | **`:org/stvnadore/prelude/meta/StvnCatalogMeta`** | `:Tuple` | `:Tuple(:StvnPosixId64 :StvnPosixId64 :StvnDocumentKind)` |
+| **`:org/stvnadore/prelude/ieee754/FiniteFloat32`** | `:Float` | `{ #size 32 } :Float` |
+| **`:org/stvnadore/prelude/ieee754/FiniteFloat64`** | `:Float` | `:Float` *(64-bit IEEE-754 finite scalar)* |
+| **`:org/stvnadore/prelude/ieee754/Ieee754Alt`** | `:Enum` | `:Enum[#NEGATIVE_INFINITY #NEGATIVE_ZERO #POSITIVE_INFINITY #NAN]` |
+| **`:org/stvnadore/prelude/ieee754/Ieee754NonFiniteAlt`** | `:Ieee754Alt` | `{ #filterExcl [#NEGATIVE_ZERO] } :Ieee754Alt` |
+| **`:org/stvnadore/prelude/ieee754/JsonRfc8259Alt`** | `:Ieee754Alt` | `{ #filterIncl [#NEGATIVE_ZERO] } :Ieee754Alt` |
+| **`:org/stvnadore/prelude/ieee754/Ieee754Float32`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754Alt)` |
+| **`:org/stvnadore/prelude/ieee754/Ieee754Float64`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754Alt)` |
+| **`:org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat32`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonFiniteAlt)` |
+| **`:org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat64`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonFiniteAlt)` |
+| **`:org/stvnadore/prelude/ieee754/JsonRfc8259Float32`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat32 :JsonRfc8259Alt)` |
+| **`:org/stvnadore/prelude/ieee754/JsonRfc8259Float64`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat64 :JsonRfc8259Alt)` |
+| **`:org/stvnadore/prelude/ieee754/bits/Ieee754Sign`** | `:Enum` | `:Enum[#POSITIVE #NEGATIVE]` |
+| **`:org/stvnadore/prelude/ieee754/bits/Ieee754NanKind`** | `:Enum` | `:Enum[#QUIET_NAN #SIGNALING_NAN]` |
+| **`:org/stvnadore/prelude/ieee754/bits/QuietNanTag`** | `:Ieee754NanKind` | `{ #filterIncl [#QUIET_NAN] } :Ieee754NanKind` |
+| **`:org/stvnadore/prelude/ieee754/bits/SignalingNanTag`** | `:Ieee754NanKind` | `{ #filterIncl [#SIGNALING_NAN] } :Ieee754NanKind` |
+| **`:org/stvnadore/prelude/ieee754/bits/Ieee754NonNanAlt`** | `:Ieee754Alt` | `{ #filterExcl [#NAN] } :Ieee754Alt` |
+| **`:org/stvnadore/prelude/ieee754/bits/QuietNanPayload32`** | `:Int` | `{ #unsigned #size 22 } :Int` |
+| **`:org/stvnadore/prelude/ieee754/bits/SignalingNanPayload32`** | `:Int` | `{ #unsigned #size 22 #minIncl 1 } :Int` *(prevents `±Infinity` zero-mantissa collision)* |
+| **`:org/stvnadore/prelude/ieee754/bits/QuietNan32`** | `:Tuple` | `:Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload32)` |
+| **`:org/stvnadore/prelude/ieee754/bits/SignalingNan32`** | `:Tuple` | `:Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload32)` |
+| **`:org/stvnadore/prelude/ieee754/bits/Ieee754BitExact32`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonNanAlt :QuietNan32 :SignalingNan32)` |
+| **`:org/stvnadore/prelude/ieee754/bits/QuietNanPayload64`** | `:Int` | `{ #unsigned #size 51 } :Int` |
+| **`:org/stvnadore/prelude/ieee754/bits/SignalingNanPayload64`** | `:Int` | `{ #unsigned #size 51 #minIncl 1 } :Int` *(prevents `±Infinity` zero-mantissa collision)* |
+| **`:org/stvnadore/prelude/ieee754/bits/QuietNan64`** | `:Tuple` | `:Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload64)` |
+| **`:org/stvnadore/prelude/ieee754/bits/SignalingNan64`** | `:Tuple` | `:Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload64)` |
+| **`:org/stvnadore/prelude/ieee754/bits/Ieee754BitExact64`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonNanAlt :QuietNan64 :SignalingNan64)` |
 
-Bare unqualified references (such as `:Port`) without an import trigger `E030` (`ERR_UNKNOWN_TYPE`). To use short lexical names without creating a new nominal brand, import prelude symbols via `:use [ :org/stvnadore/prelude { #strip } ]` (or selective `:use [ :org/stvnadore/prelude { :Port :ServicePort } ]`). Declaring `:ServicePort :org/stvnadore/prelude/Port` inside `:defs` instead creates a distinct opaque nominal brand (`E027` / `ERR_INCOMPATIBLE_NOMINAL_TYPE` if mixed without explicit re-projection).
+Bare unqualified references (such as `:Port` or `:JsonRfc8259Float64`) without an import trigger `E030` (`ERR_UNKNOWN_TYPE`). To use short lexical names without creating a new nominal brand, import prelude symbols via `:use [ :org/stvnadore/prelude { #strip } ]` (or selective `:use [ :org/stvnadore/prelude/ieee754 { :Ieee754Float64 :YamlFloat } ]`); direct-package `:use` isolation ensures parent package imports never leak nested child sub-packages, and all four Prelude packages have pairwise disjoint short names so simultaneous `{ #strip }` imports never collide. Declaring `:ServicePort :org/stvnadore/prelude/Port` inside `:defs` instead creates a distinct opaque nominal brand (`E027` / `ERR_INCOMPATIBLE_NOMINAL_TYPE` if mixed without explicit re-projection).
 
 ### 8.2 Security Considerations: Case-Explicit `:Sha256LowerCase` / `:Sha256MixedCase` Adoption
 

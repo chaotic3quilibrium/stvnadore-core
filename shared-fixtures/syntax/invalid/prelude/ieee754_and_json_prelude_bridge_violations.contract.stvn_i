@@ -1,0 +1,25 @@
+{
+  :meta {
+    #name "ieee754_and_json_prelude_bridge_violations"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #E008 #TRAIT_VIOLATION #ERROR 14 26 434 449 "Set elements require types to be #equatable #TRUE" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 32 5 761 765 "Invalid enum value: variant '#NAN' is not permitted in enum subset ':org/stvnadore/prelude/ieee754/JsonRfc8259Alt'; allowed variants: [#NEGATIVE_ZERO]" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 33 8 773 791 "Invalid enum value: variant '#POSITIVE_INFINITY' is not permitted in enum subset ':org/stvnadore/prelude/ieee754/JsonRfc8259Alt'; allowed variants: [#NEGATIVE_ZERO]" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 34 5 796 810 "Invalid enum value: variant '#NEGATIVE_ZERO' is not permitted in enum subset ':org/stvnadore/prelude/ieee754/Ieee754NonFiniteAlt'; allowed variants: [#NEGATIVE_INFINITY, #POSITIVE_INFINITY, #NAN]" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 35 5 815 819 "Invalid enum value: variant '#NAN' is not permitted in enum subset ':org/stvnadore/prelude/ieee754/bits/Ieee754NonNanAlt'; allowed variants: [#NEGATIVE_INFINITY, #NEGATIVE_ZERO, #POSITIVE_INFINITY]" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 36 31 850 851 "Constraint violation (:org/stvnadore/prelude/ieee754/bits/SignalingNanPayload32): Value 0 is outside allowable range (must be >= 1)" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 37 31 883 884 "Constraint violation (:org/stvnadore/prelude/ieee754/bits/SignalingNanPayload64): Value 0 is outside allowable range (must be >= 1)" )
+    ( #E009 #ERR_INTEGER_OVERFLOW #ERROR 38 27 912 919 "Integer literal '4194304' overflows unsigned 22-bit capacity for :org/stvnadore/prelude/ieee754/bits/QuietNanPayload32; valid value range is [0, 4194303]" )
+    ( #E009 #ERR_INTEGER_OVERFLOW #ERROR 39 31 951 967 "Integer literal '2251799813685248' overflows unsigned 51-bit capacity for :org/stvnadore/prelude/ieee754/bits/SignalingNanPayload64; valid value range is [0, 2251799813685247]" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 40 5 973 977 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E009 #ERR_INVALID_NUMERIC_LITERAL #ERROR 41 5 982 986 "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'" )
+    ( #E027 #ERR_INCOMPATIBLE_NOMINAL_TYPE #ERROR 42 5 991 999 "Incompatible nominal type: unbranded constant '#RAW_F64' of type ':Float' cannot be assigned to target nominal type ':org/stvnadore/prelude/ieee754/FiniteFloat64'" )
+  ]
+}

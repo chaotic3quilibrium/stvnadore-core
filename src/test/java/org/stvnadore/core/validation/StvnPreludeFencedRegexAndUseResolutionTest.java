@@ -173,6 +173,10 @@ class StvnPreludeFencedRegexAndUseResolutionTest {
 
     // Compile equivalent simple-string-only Prelude and verify 100% IR, printer, canonical text, and CAS SHA-256 identity
     String legacySimpleStringPrelude = """
+        //File: prelude.stvn_core.stvn_d
+        //Author: StevenPG
+        //Version: 2.0.1
+        //Date: 2026.12.14
         {
           :meta {
             #name "prelude"
@@ -214,6 +218,37 @@ class StvnPreludeFencedRegexAndUseResolutionTest {
               :StvnDocumentMeta :Tuple(:Option(:StvnPosixId64) :Option(:StvnPosixId64) :StvnDocumentKind)
               :StvnCatalogMeta :Tuple(:StvnPosixId64 :StvnPosixId64 :StvnDocumentKind)
             }
+            :package :org/stvnadore/prelude/ieee754 {
+              :FiniteFloat32 { #size 32 } :Float
+              :FiniteFloat64 :Float
+              :Ieee754Alt :Enum[#NEGATIVE_INFINITY #NEGATIVE_ZERO #POSITIVE_INFINITY #NAN]
+              :Ieee754NonFiniteAlt { #filterExcl [#NEGATIVE_ZERO] } :Ieee754Alt
+              :JsonRfc8259Alt { #filterIncl [#NEGATIVE_ZERO] } :Ieee754Alt
+              :Ieee754Float32 { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754Alt)
+              :Ieee754Float64 { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754Alt)
+              :Ieee754NonFiniteFloat32 { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonFiniteAlt)
+              :Ieee754NonFiniteFloat64 { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonFiniteAlt)
+              :JsonRfc8259Float32 { #comparable #FALSE } :Union(:FiniteFloat32 :JsonRfc8259Alt)
+              :JsonRfc8259Float64 { #comparable #FALSE } :Union(:FiniteFloat64 :JsonRfc8259Alt)
+            }
+            :package :org/stvnadore/prelude/ieee754/bits {
+              :use [ :org/stvnadore/prelude/ieee754 { #strip } ]
+              :Ieee754Sign :Enum[#POSITIVE #NEGATIVE]
+              :Ieee754NanKind :Enum[#QUIET_NAN #SIGNALING_NAN]
+              :QuietNanTag { #filterIncl [#QUIET_NAN] } :Ieee754NanKind
+              :SignalingNanTag { #filterIncl [#SIGNALING_NAN] } :Ieee754NanKind
+              :Ieee754NonNanAlt { #filterExcl [#NAN] } :Ieee754Alt
+              :QuietNanPayload32 { #unsigned #size 22 } :Int
+              :SignalingNanPayload32 { #unsigned #size 22 #minIncl 1 } :Int
+              :QuietNan32 :Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload32)
+              :SignalingNan32 :Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload32)
+              :Ieee754BitExact32 { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonNanAlt :QuietNan32 :SignalingNan32)
+              :QuietNanPayload64 { #unsigned #size 51 } :Int
+              :SignalingNanPayload64 { #unsigned #size 51 #minIncl 1 } :Int
+              :QuietNan64 :Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload64)
+              :SignalingNan64 :Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload64)
+              :Ieee754BitExact64 { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonNanAlt :QuietNan64 :SignalingNan64)
+            }
           }
         }
         """;
@@ -231,7 +266,7 @@ class StvnPreludeFencedRegexAndUseResolutionTest {
     assertEquals(StvnCompiler.toCanonicalString(legacyDoc), StvnCompiler.toCanonicalString(compiledHybridDoc));
     assertArrayEquals(StvnCompiler.computeCasFingerprint(legacyDoc), StvnCompiler.computeCasFingerprint(compiledHybridDoc));
 
-    // Bootstrap-lower legacySimpleStringPrelude to compare all 21 Prelude nominal types 1:1
+    // Bootstrap-lower legacySimpleStringPrelude to compare all 47 Prelude nominal types 1:1
     var legacyBootstrapBag = new DiagnosticBag();
     var legacyParser = new StvnParser(new CommonTokenStream(new StvnLexer(CharStreams.fromString(legacySimpleStringPrelude))));
     var legacyBootstrap = StvnDefsLowerer.lowerPreludeBootstrap(legacyParser.stvnDocument(), legacyBootstrapBag);
@@ -339,8 +374,11 @@ class StvnPreludeFencedRegexAndUseResolutionTest {
   @Test
   @DisplayName("TC-HERMETIC-USE-01: Hermetic documents (.stvn, .stvn_d, .stvn_b, .stvn_bd) emit coordinate-pinned E035 on unresolved :use targets")
   void testHermeticUseTargetValidationAcrossAllHermeticExtensions(@TempDir Path tempDir) throws IOException {
+    assertEquals(4, StvnPrelude.declaredPreludePackages().size());
     assertTrue(StvnPrelude.isPreludePackageTarget(":org/stvnadore/prelude"));
     assertTrue(StvnPrelude.isPreludePackageTarget(":org/stvnadore/prelude/meta"));
+    assertTrue(StvnPrelude.isPreludePackageTarget(":org/stvnadore/prelude/ieee754"));
+    assertTrue(StvnPrelude.isPreludePackageTarget(":org/stvnadore/prelude/ieee754/bits"));
     assertFalse(StvnPrelude.isPreludePackageTarget(":org/stvnadore/prelude/nonexistent"));
 
     // 1. Positive hermetic resolution: Prelude packages + qualified root constant hierarchical prefix

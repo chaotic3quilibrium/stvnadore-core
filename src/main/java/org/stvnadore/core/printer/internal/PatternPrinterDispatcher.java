@@ -443,7 +443,7 @@ public final class PatternPrinterDispatcher {
         boolean canElideRight = options.sumTypePolicy() == PrinterOptions.SumTypePolicy.HAPPY_PATH_INFERRED
             && !isControlOrConstantColliding(eith.value(), catalog)
             && !(child instanceof EitherTagSurface)
-            && canElideEitherRightSurface(eith.schema(), child, options.symbolStyle(), catalog);
+            && canElideEitherRightSurface(eith.schema(), child, options, catalog);
         yield canElideRight ? child : new EitherTagSurface(EitherBranch.RIGHT, child);
       }
       case StvnValue.StvnUnion un -> {
@@ -452,7 +452,7 @@ public final class PatternPrinterDispatcher {
             && !isControlOrConstantColliding(un.value(), catalog)
             && !(child instanceof UnionTagSurface)
             && canElideUnionBranchSurface(
-                un.schema(), un.oneBasedBranchIndex(), child, options.symbolStyle(), catalog
+                un.schema(), un.oneBasedBranchIndex(), child, options, catalog
             );
         yield canElideBranch ? child : new UnionTagSurface(un.oneBasedBranchIndex(), child);
       }
@@ -499,7 +499,7 @@ public final class PatternPrinterDispatcher {
   private static boolean canElideEitherRightSurface(
       StvnSchema schema,
       SurfaceNode rightSurface,
-      PrinterOptions.SymbolStyle symbolStyle,
+      PrinterOptions options,
       StvnDefsCatalog catalog
   ) {
     if (!(schema instanceof StvnSchema.EitherSchema es)) {
@@ -508,14 +508,14 @@ public final class PatternPrinterDispatcher {
     if (areIdenticalSchemas(es.leftSchema(), es.rightSchema())) {
       return false;
     }
-    return !couldSchemaCaptureSurfaceFresh(es.leftSchema(), rightSurface, symbolStyle, catalog);
+    return !couldSchemaCaptureSurfaceFresh(es.leftSchema(), rightSurface, options, catalog);
   }
 
   private static boolean canElideUnionBranchSurface(
       StvnSchema schema,
       BigInteger oneBasedBranchIndex,
       SurfaceNode branchSurface,
-      PrinterOptions.SymbolStyle symbolStyle,
+      PrinterOptions options,
       StvnDefsCatalog catalog
   ) {
     if (!(schema instanceof StvnSchema.UnionSchema us)) {
@@ -531,7 +531,7 @@ public final class PatternPrinterDispatcher {
       if (i == selectedZeroBased) {
         continue;
       }
-      if (couldSchemaCaptureSurfaceFresh(branches.get(i), branchSurface, symbolStyle, catalog)) {
+      if (couldSchemaCaptureSurfaceFresh(branches.get(i), branchSurface, options, catalog)) {
         return false;
       }
     }
@@ -541,18 +541,18 @@ public final class PatternPrinterDispatcher {
   private static boolean couldSchemaCaptureSurfaceFresh(
       StvnSchema candidate,
       SurfaceNode surface,
-      PrinterOptions.SymbolStyle symbolStyle,
+      PrinterOptions options,
       StvnDefsCatalog catalog
   ) {
     return couldSchemaCaptureSurface(
-        candidate, surface, symbolStyle, catalog, new HashSet<>(), new HashSet<>()
+        candidate, surface, options, catalog, new HashSet<>(), new HashSet<>()
     );
   }
 
   private static boolean couldSchemaCaptureSurface(
       StvnSchema candidate,
       SurfaceNode surface,
-      PrinterOptions.SymbolStyle symbolStyle,
+      PrinterOptions options,
       StvnDefsCatalog catalog,
       Set<StvnSchema> visitedSchemas,
       Set<String> visitedAliases
@@ -569,7 +569,7 @@ public final class PatternPrinterDispatcher {
           return true;
         }
         return couldSchemaCaptureSurface(
-            resolved.get(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+            resolved.get(), surface, options, catalog, visitedSchemas, visitedAliases
         );
       }
       return true;
@@ -580,6 +580,7 @@ public final class PatternPrinterDispatcher {
     }
     candidate.aliasName().ifPresent(visitedAliases::add);
 
+    PrinterOptions.SymbolStyle symbolStyle = options.symbolStyle();
     return switch (candidate) {
       case StvnSchema.BooleanSchema ignored ->
           surface instanceof LeafSurface leaf && leaf.value() instanceof StvnValue.StvnBoolean;
@@ -605,8 +606,29 @@ public final class PatternPrinterDispatcher {
         String headTok = emittedHeadToken(surface, symbolStyle);
         yield headTok != null && sub.activeVariants().contains(headTok);
       }
-      case StvnSchema.TupleSchema ignored ->
-          surface instanceof LeafSurface leaf && leaf.value() instanceof StvnValue.StvnTuple;
+      case StvnSchema.TupleSchema tup -> {
+        if (!(surface instanceof LeafSurface leaf) || !(leaf.value() instanceof StvnValue.StvnTuple stvnTup)) {
+          yield false;
+        }
+        List<StvnSchema> fields = tup.fieldSchemas();
+        List<StvnValue> elems = stvnTup.elements();
+        if (fields.size() != elems.size()) {
+          yield false;
+        }
+        boolean allMatch = true;
+        for (int i = 0; i < fields.size(); i++) {
+          StvnValue elem = elems.get(i);
+          if (hasRealPoisonedOrErrorInSumSpine(elem)) {
+            continue;
+          }
+          SurfaceNode elemSurface = resolveSumSurface(elem, options, catalog);
+          if (!couldSchemaCaptureSurfaceFresh(fields.get(i), elemSurface, options, catalog)) {
+            allMatch = false;
+            break;
+          }
+        }
+        yield allMatch;
+      }
       case StvnSchema.SeqSchema ignored ->
           surface instanceof LeafSurface leaf
               && (leaf.value() instanceof StvnValue.StvnSeq || leaf.value() instanceof StvnValue.StvnSet);
@@ -618,39 +640,39 @@ public final class PatternPrinterDispatcher {
       case StvnSchema.OptionSchema opt -> switch (surface) {
         case OptionNoneSurface ignored -> true;
         case OptionSomeSurface some ->
-            couldSchemaCaptureSurfaceFresh(opt.valueSchema(), some.child(), symbolStyle, catalog);
+            couldSchemaCaptureSurfaceFresh(opt.valueSchema(), some.child(), options, catalog);
         case EitherTagSurface ignored ->
             couldSchemaCaptureSurface(
-                opt.valueSchema(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+                opt.valueSchema(), surface, options, catalog, visitedSchemas, visitedAliases
             );
         case UnionTagSurface ignored ->
             couldSchemaCaptureSurface(
-                opt.valueSchema(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+                opt.valueSchema(), surface, options, catalog, visitedSchemas, visitedAliases
             );
         case LeafSurface ignored ->
             couldSchemaCaptureSurface(
-                opt.valueSchema(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+                opt.valueSchema(), surface, options, catalog, visitedSchemas, visitedAliases
             );
       };
       case StvnSchema.EitherSchema es -> switch (surface) {
         case EitherTagSurface eitherTag -> eitherTag.branch() == EitherBranch.LEFT
-            ? couldSchemaCaptureSurfaceFresh(es.leftSchema(), eitherTag.child(), symbolStyle, catalog)
-            : couldSchemaCaptureSurfaceFresh(es.rightSchema(), eitherTag.child(), symbolStyle, catalog);
+            ? couldSchemaCaptureSurfaceFresh(es.leftSchema(), eitherTag.child(), options, catalog)
+            : couldSchemaCaptureSurfaceFresh(es.rightSchema(), eitherTag.child(), options, catalog);
         case OptionNoneSurface ignored ->
             couldSchemaCaptureSurface(
-                es.rightSchema(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+                es.rightSchema(), surface, options, catalog, visitedSchemas, visitedAliases
             );
         case OptionSomeSurface ignored ->
             couldSchemaCaptureSurface(
-                es.rightSchema(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+                es.rightSchema(), surface, options, catalog, visitedSchemas, visitedAliases
             );
         case UnionTagSurface ignored ->
             couldSchemaCaptureSurface(
-                es.rightSchema(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+                es.rightSchema(), surface, options, catalog, visitedSchemas, visitedAliases
             );
         case LeafSurface ignored ->
             couldSchemaCaptureSurface(
-                es.rightSchema(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases
+                es.rightSchema(), surface, options, catalog, visitedSchemas, visitedAliases
             );
       };
       case StvnSchema.UnionSchema us -> switch (surface) {
@@ -662,32 +684,53 @@ public final class PatternPrinterDispatcher {
             yield false;
           }
           yield couldSchemaCaptureSurfaceFresh(
-              branches.get(idx.intValueExact() - 1), unionTag.child(), symbolStyle, catalog
+              branches.get(idx.intValueExact() - 1), unionTag.child(), options, catalog
           );
         }
         case OptionNoneSurface ignored ->
-            couldAnyUnionBranchCapture(us.branchSchemas(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases);
+            couldAnyUnionBranchCapture(us.branchSchemas(), surface, options, catalog, visitedSchemas, visitedAliases);
         case OptionSomeSurface ignored ->
-            couldAnyUnionBranchCapture(us.branchSchemas(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases);
+            couldAnyUnionBranchCapture(us.branchSchemas(), surface, options, catalog, visitedSchemas, visitedAliases);
         case EitherTagSurface ignored ->
-            couldAnyUnionBranchCapture(us.branchSchemas(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases);
+            couldAnyUnionBranchCapture(us.branchSchemas(), surface, options, catalog, visitedSchemas, visitedAliases);
         case LeafSurface ignored ->
-            couldAnyUnionBranchCapture(us.branchSchemas(), surface, symbolStyle, catalog, visitedSchemas, visitedAliases);
+            couldAnyUnionBranchCapture(us.branchSchemas(), surface, options, catalog, visitedSchemas, visitedAliases);
       };
       case StvnSchema.PoisonedSchema ignored -> true;
     };
   }
 
+  private static boolean hasRealPoisonedOrErrorInSumSpine(StvnValue val) {
+    StvnValue curr = val;
+    while (true) {
+      if (curr instanceof StvnValue.StvnErrorValue || isRealPoisonedSchema(curr.schema())) {
+        return true;
+      }
+      if (curr instanceof StvnValue.StvnOption opt) {
+        if (opt.value().isEmpty()) {
+          return false;
+        }
+        curr = opt.value().get();
+      } else if (curr instanceof StvnValue.StvnEither eith) {
+        curr = eith.value();
+      } else if (curr instanceof StvnValue.StvnUnion un) {
+        curr = un.value();
+      } else {
+        return false;
+      }
+    }
+  }
+
   private static boolean couldAnyUnionBranchCapture(
       List<StvnSchema> branches,
       SurfaceNode surface,
-      PrinterOptions.SymbolStyle symbolStyle,
+      PrinterOptions options,
       StvnDefsCatalog catalog,
       Set<StvnSchema> visitedSchemas,
       Set<String> visitedAliases
   ) {
     for (StvnSchema b : branches) {
-      if (couldSchemaCaptureSurface(b, surface, symbolStyle, catalog, visitedSchemas, visitedAliases)) {
+      if (couldSchemaCaptureSurface(b, surface, options, catalog, visitedSchemas, visitedAliases)) {
         return true;
       }
     }
