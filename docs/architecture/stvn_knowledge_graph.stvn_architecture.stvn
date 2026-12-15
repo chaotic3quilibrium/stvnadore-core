@@ -1,6 +1,6 @@
 {
   // docs/architecture/stvn_knowledge_graph.stvn_architecture.stvn
-  // Canonical Single Source of Truth (SSoT) for the STVN 2.0.0 Exploratory Knowledge Graph
+  // Canonical Single Source of Truth (SSoT) for the STVN 2.0.1 Exploratory Knowledge Graph
   :meta {
     #name "stvn_knowledge_graph"
     #domain "stvn_architecture"
@@ -617,8 +617,8 @@
         (
           #HAZARD
           "IEEE-754 Non-Finite/Signed-Zero Sentinels and Binary Float Key Approximation"
-          "Bans NaN, +/-Infinity, and -0.0/-0 universally across all numeric domains while preventing binary floating-point approximation drift from orphaning set elements and associative map keys."
-          [ "Lang 5.1.3" "Lang 6.1" "Lang 6.2" "Lang 7.1" ]
+          "Bans NaN, +/-Infinity, and -0.0/-0 universally across core numeric domains (isolating external RFC 8259 JSON and IEEE-754 bit-exact states into opt-in ':org/stvnadore/prelude/ieee754*' sums) while preventing binary floating-point approximation drift from orphaning set elements and associative map keys."
+          [ "Lang 5.1.3" "Lang 6.1" "Lang 6.2" "Lang 7.1" "Lang 11.3" ]
           [ "E009" "ERR_INVALID_NUMERIC_LITERAL" "ERR_TRAIT_VIOLATION" ]
           [ #LENS_DATA_ENGINEER #LENS_VOP_PURIST ]
         )
@@ -1042,8 +1042,8 @@
         (
           #SPEC
           "Standard Library Prelude (':org/stvnadore/prelude/*') Qualification and Reserved Namespace Lock"
-          "Pre-registers canonical domain types (UUID, ULID, SHA-256, SemVer, Email, IPv4, Port, Currency), requires explicit qualification or ':use' aliasing (ERR_UNKNOWN_TYPE), and forbids user declarations in ':org/stvnadore/*' (E037)."
-          [ "Lang 3.9" "Lang 11.1" "Lang 11.2" ]
+          "Pre-registers 47 canonical nominal types across four reserved Prelude packages (':org/stvnadore/prelude', '/meta', '/ieee754', and '/ieee754/bits'), enforces direct-package ':use' isolation (ERR_UNKNOWN_TYPE), and forbids user declarations in ':org/stvnadore/*' (E037)."
+          [ "Lang 3.9" "Lang 11.1" "Lang 11.2" "Lang 11.3" ]
           [ "E037" "ERR_UNKNOWN_TYPE" "ERR_PRELUDE_ALIAS_PURGED" "ERR_RESERVED_PACKAGE_PROHIBITED" ]
           [ #LENS_ZERO_TRUST #LENS_PRACTITIONER #LENS_VOP_PURIST ]
         )

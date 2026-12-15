@@ -3095,20 +3095,27 @@ public final class StvnPayloadLowerer {
         );
       }
 
-      // Single container branch fallback for M == N child fault isolation
+      // Single or discriminator-selected container branch fallback for M == N child fault isolation
       int containerBranchIdx = -1;
       int containerBranchMatches = 0;
+      List<Integer> matchedContainerIndices = new ArrayList<>(branches.size());
       for (int i = 0; i < branches.size(); i++) {
         if (uniquelyMatchesContainerKind(peek, branches.get(i))) {
           containerBranchMatches++;
           containerBranchIdx = i;
+          matchedContainerIndices.add(i);
         }
       }
-      if (containerBranchMatches == 1) {
-        StvnValue branchVal = evaluateNext(queue, branches.get(containerBranchIdx));
+      int resolvedContainerIdx = containerBranchMatches == 1
+          ? containerBranchIdx
+          : (containerBranchMatches > 1
+              ? resolveDiscriminatedTupleBranchForFaultIsolation(peek, branches, matchedContainerIndices)
+              : -1);
+      if (resolvedContainerIdx >= 0) {
+        StvnValue branchVal = evaluateNext(queue, branches.get(resolvedContainerIdx));
         return new StvnValue.StvnUnion(
             unionSchema,
-            BigInteger.valueOf(containerBranchIdx + 1L),
+            BigInteger.valueOf(resolvedContainerIdx + 1L),
             branchVal
         );
       }
@@ -3135,6 +3142,11 @@ public final class StvnPayloadLowerer {
       StvnDiagnostic syntaxDiag = replaySyntaxDiagnosticsFromFailedProbes(failedBags);
       if (syntaxDiag != null) {
         throw new LoweringAbortException(syntaxDiag);
+      }
+      StvnDiagnostic enumSubsetDiag = pickUniqueEnumSubsetConstraintDiagnostic(failedBags);
+      if (enumSubsetDiag != null) {
+        diagnosticBag.add(enumSubsetDiag);
+        throw new LoweringAbortException(enumSubsetDiag);
       }
       for (DiagnosticBag fb : failedBags) {
         for (StvnDiagnostic d : fb.toList()) {
@@ -3248,6 +3260,82 @@ public final class StvnPayloadLowerer {
         }
       }
       return candidate;
+    }
+
+    private int resolveDiscriminatedTupleBranchForFaultIsolation(
+        StreamItem peek,
+        List<StvnSchema> branches,
+        List<Integer> candidateIndices
+    ) {
+      if (!(peek instanceof AtomicValueItem atom)
+          || atom.ctx().collectionValue() == null
+          || atom.ctx().collectionValue().tupleLiteral() == null) {
+        return -1;
+      }
+      List<StvnParser.ValueContext> tupleValues = atom.ctx().collectionValue().tupleLiteral().value();
+      List<Integer> arityMatched = new ArrayList<>(candidateIndices.size());
+      for (int idx : candidateIndices) {
+        StvnSchema unwrapped = unwrapRecursiveBackEdge(branches.get(idx), nominalSchemaResolver);
+        if (unwrapped instanceof StvnSchema.TupleSchema tup && tup.fieldSchemas().size() == tupleValues.size()) {
+          arityMatched.add(idx);
+        }
+      }
+      if (arityMatched.size() == 1) {
+        return arityMatched.getFirst();
+      }
+      if (arityMatched.size() > 1) {
+        for (int elemIdx = 0; elemIdx < tupleValues.size(); elemIdx++) {
+          int uniqueMatchBranch = -1;
+          int elemMatches = 0;
+          for (int branchIdx : arityMatched) {
+            StvnSchema.TupleSchema tup =
+                (StvnSchema.TupleSchema) unwrapRecursiveBackEdge(branches.get(branchIdx), nominalSchemaResolver);
+            Deque<StreamItem> elemQueue = new ArrayDeque<>();
+            elemQueue.addLast(toStreamItem(tupleValues.get(elemIdx)));
+            BranchProbeResult elemProbe = probeBranch(elemQueue, tup.fieldSchemas().get(elemIdx));
+            if (elemProbe.succeeded() && elemProbe.remainingQueue().isEmpty()) {
+              elemMatches++;
+              uniqueMatchBranch = branchIdx;
+            }
+          }
+          if (elemMatches == 1) {
+            return uniqueMatchBranch;
+          }
+        }
+      }
+      return -1;
+    }
+
+    private static @Nullable StvnDiagnostic pickUniqueEnumSubsetConstraintDiagnostic(List<DiagnosticBag> failedBags) {
+      StvnDiagnostic uniqueSubsetDiag = null;
+      for (DiagnosticBag fb : failedBags) {
+        List<StvnDiagnostic> diags = fb.toList();
+        if (diags.isEmpty()) {
+          return null;
+        }
+        boolean nonEnumBranchMismatch = diags.stream()
+            .allMatch(d -> ("E028".equals(d.canonicalCode().orElse(null))
+                    && DiagnosticBag.ERR_TYPE_MISMATCH.equals(d.symbolicId().orElse(null)))
+                || ("E030".equals(d.canonicalCode().orElse(null))
+                    && DiagnosticBag.ERR_UNDEFINED_CONSTANT.equals(d.symbolicId().orElse(null))));
+        if (nonEnumBranchMismatch) {
+          continue;
+        }
+        if (diags.size() == 1) {
+          StvnDiagnostic d = diags.getFirst();
+          if ("E012".equals(d.canonicalCode().orElse(null))
+              && DiagnosticBag.ERR_CONSTRAINT_VIOLATION.equals(d.symbolicId().orElse(null))
+              && d.message().startsWith("Invalid enum value: variant '")) {
+            if (uniqueSubsetDiag != null) {
+              return null;
+            }
+            uniqueSubsetDiag = d;
+            continue;
+          }
+        }
+        return null;
+      }
+      return uniqueSubsetDiag;
     }
 
     private @Nullable StvnDiagnostic replaySyntaxDiagnosticsFromFailedProbes(List<DiagnosticBag> failedBags) {

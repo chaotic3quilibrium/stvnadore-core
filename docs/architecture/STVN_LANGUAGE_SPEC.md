@@ -1,8 +1,8 @@
 # STVN Language Specification
 
-- **Version:** 2.0.0
+- **Version:** 2.0.1
 - **Document ID:** `STVN-SPEC-LANG-02`
-- **Status:** Canonical Architecture Specification (2.0.0 General Availability)
+- **Status:** Canonical Architecture Specification (2.0.1 General Availability)
 - **Governing Standard:** Simplified Technical English (STE-01 through STE-07)
 - **Foundational Baseline:** `STVN-VOP-MANIFESTO.md` (Canonical Foundation v1.0.0)
 - **Companion Specifications:**
@@ -139,6 +139,7 @@
   * [11. Standard Library Prelude](#11-standard-library-prelude)
     * [11.1 Canonical Prelude Definitions](#111-canonical-prelude-definitions)
     * [11.2 Prelude Ingestion & Alias Discipline](#112-prelude-ingestion--alias-discipline)
+    * [11.3 Two-Tier IEEE-754 & RFC 8259 JSON Interchange Profiles](#113-two-tier-ieee-754--rfc-8259-json-interchange-profiles)
   * [12. Code Generation & Implementation Directives](#12-code-generation--implementation-directives)
   * [Appendix A: Arbitrary Bit-Width Integer Semantics and Codec Layout](#appendix-a-arbitrary-bit-width-integer-semantics-and-codec-layout)
     * [A.1 Lexer and Grammar Rules](#a1-lexer-and-grammar-rules)
@@ -860,13 +861,14 @@ Like `:include [ includeElement+ ]`, a single `:use [ useElement+ ]` directive a
    The `:use` directive is strictly an in-memory lexical projection and symbol-aliasing mechanism. A `:use` directive **MUST NOT** perform filesystem I/O, external file resolution, or network loading.
 
 - **Hermetic Documents (`.stvn`, `.stvn_d`, `.stvn_b`, `.stvn_bd`):** The target package specified by `useTarget` **MUST** resolve exclusively to:
-    1. A package declared in the standard library prelude (`:org/stvnadore/prelude` or `:org/stvnadore/prelude/meta`).
+    1. A package declared in the standard library prelude (`:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, or `:org/stvnadore/prelude/ieee754/bits`).
     2. A non-reserved co-located `:package` enclosure that declares at least one `:Type` or `#CONST` symbol (Invariant 11), or a qualified `:defs` symbol prefix declared within the *same* `:defs` block (matching exact or parent hierarchical package prefixes). Targeting any package absent from the prelude catalog and non-empty local `:defs` declarations (including targeting an empty or `:use`-only `:package`) emits `ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT` (`E035`) pinned strictly to `useTarget`.
-- **Modular Documents (`.stvn_i`, `.stvn_di`):** In addition to the prelude catalog and non-reserved non-empty co-located `:defs` packages, `useTarget` may resolve to packages exported into the compilation unit by an explicit `:include` statement. When all `:include` directives succeed, targeting any package absent from the prelude catalog, non-empty local `:defs` declarations, and all `:include` modules (including targeting an empty or `:use`-only `:package`) **MUST** emit `ERR_UNDEFINED_TYPE` (`E030`) pinned strictly to `useTarget`. When one or more `:include` directives fail (`E005` or `E007`), Pass 2 suppresses cascading `E030` diagnostics on non-reserved external package targets (which a failed module might legitimately export), but **MUST ALWAYS** emit `ERR_UNDEFINED_TYPE` (`E030`) on syntactically valid `useTarget` paths inside the closed reserved runtime namespace (`:org/stvnadore` or `:org/stvnadore/*`, under non-system authority) that do not match an authoritative prelude package (`:org/stvnadore/prelude` or `:org/stvnadore/prelude/meta`), because no user `:include` module can ever legally export `:org/stvnadore/*` (Invariant 8).
+- **Modular Documents (`.stvn_i`, `.stvn_di`):** In addition to the prelude catalog and non-reserved non-empty co-located `:defs` packages, `useTarget` may resolve to packages exported into the compilation unit by an explicit `:include` statement. When all `:include` directives succeed, targeting any package absent from the prelude catalog, non-empty local `:defs` declarations, and all `:include` modules (including targeting an empty or `:use`-only `:package`) **MUST** emit `ERR_UNDEFINED_TYPE` (`E030`) pinned strictly to `useTarget`. When one or more `:include` directives fail (`E005` or `E007`), Pass 2 suppresses cascading `E030` diagnostics on non-reserved external package targets (which a failed module might legitimately export), but **MUST ALWAYS** emit `ERR_UNDEFINED_TYPE` (`E030`) on syntactically valid `useTarget` paths inside the closed reserved runtime namespace (`:org/stvnadore` or `:org/stvnadore/*`, under non-system authority) that do not match an authoritative prelude package (`:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, or `:org/stvnadore/prelude/ieee754/bits`), because no user `:include` module can ever legally export `:org/stvnadore/*` (Invariant 8).
+- **Direct-Package Symbol Projection Isolation:** While `useTarget` package-existence validation accepts exact or parent hierarchical package prefixes, `:use` symbol projection (`{ #strip }` and explicit `{ :Orig :Local #ORIG #LOCAL }` alias bindings) binds **strictly direct members** of `useTarget` (whose canonical FQNI carries zero additional `'/'` path separators after `useTarget + "/"`). Importing a parent package (such as `:org/stvnadore/prelude` or `:org/stvnadore/prelude/ieee754`) never leaks symbols declared in nested sub-packages (`:org/stvnadore/prelude/meta` or `:org/stvnadore/prelude/ieee754/bits`).
 
 
 8. **Reserved Package Namespace Invariant:**
-   User-authored documents MUST NOT declare a `:package` enclosure, qualified type definition, or qualified constant definition targeting the reserved runtime namespace `:org/stvnadore/*` (e.g., `:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, or any path with prefix `:org/stvnadore/`). The `:org/stvnadore/*` namespace hierarchy is strictly reserved for intrinsic runtime substrates and the standard library prelude (§ 11.1). Declaring a reserved package prefix in a user document is an unrecoverable semantic error (`ERR_RESERVED_PACKAGE_PROHIBITED`, diagnostic code `E037`).
+   User-authored documents MUST NOT declare a `:package` enclosure, qualified type definition, or qualified constant definition targeting the reserved runtime namespace `:org/stvnadore/*` (e.g., `:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, `:org/stvnadore/prelude/ieee754/bits`, or any path with prefix `:org/stvnadore/`). The `:org/stvnadore/*` namespace hierarchy is strictly reserved for intrinsic runtime substrates and the standard library prelude (§ 11.1). Declaring a reserved package prefix in a user document is an unrecoverable semantic error (`ERR_RESERVED_PACKAGE_PROHIBITED`, diagnostic code `E037`).
 9. **Single-Target & Non-Redundant Alias Mapping Invariant (`E005`):**
    Within any single lexical scope (`root :defs` of one compilation unit, or one `:package` enclosure block), each target package path MUST appear in at most one structurally valid `useElement` (across both multi-element `:use [ ... ]` lists and sequential `:use` statements in that scope). Repeating a `:use` package target in the same scope emits `ERR_DUPLICATE_MODULE_IMPORT` (`E005`) pinned strictly to the duplicate later `useElement` span, while cross-file diamond `:include` convergence (§ 4.1) and independent `:use` directives in distinct `:package` scopes remain valid. Within a single `useAliasBlock` (`{ ... }`), repeating an identical `(LHS, RHS)` mapping pair (including relative vs. package-qualified LHS forms) emits `ERR_DUPLICATE_MODULE_IMPORT` (`E005`) pinned strictly to the duplicate later `useMapAlias` span.
 10. **1-to-Many VOP Nominal Rebranding & Coordinate-Pinned `:use` Collisions (`E006`):**
@@ -1226,6 +1228,7 @@ Continuous domains (standard `:Float` without `#exact`) represent continuous rea
 1. **Finite Non-Sentinel Domain:** Every `:Float` schema (`{ #size 32 } :Float`, default 64-bit `:Float`, and `{ #exact } :Float`) represents strictly finite real or rational quantities. Non-finite IEEE-754 sentinels (`NaN`, `+Infinity`, `-Infinity`) are unrepresentable in STVN surface syntax, Canonical IR, `StvnMapper`, and `.stvn_b` wire payloads.
 2. **Lexical Negative Zero Prohibition:** Every negative-signed zero floating-point literal (`-0.0`, `-0.00`, `-0.000000`, `-0.0e0`, `-0.0e+10`, `-0.0E-9`—any literal with leading `'-'` whose numeric magnitude is zero) is strictly prohibited across `{ #size 32 } :Float`, default 64-bit `:Float`, `{ #exact } :Float`, `#CONST` bindings, and all `:Float` boundary facets (`#minIncl`, `#minExcl`, `#maxIncl`, `#maxExcl`), failing closed with `E009` (`ERR_INVALID_NUMERIC_LITERAL`) pinned strictly to the numeric literal token.
 3. **CPU-Bias-Free Subnormal Zero-Tie Underflow Prohibition (`roundTiesToEven`):** On continuous IEEE-754 `:Float`, any non-zero decimal literal whose magnitude rounds to `-0.0` or `+0.0` under IEEE-754 `roundTiesToEven`—specifically $0 < |v| \le 2^{-150}$ ($2^{-150} = 5^{150} \times 10^{-150}$) on `{ #size 32 } :Float` and $0 < |v| \le 2^{-1075}$ ($2^{-1075} = 5^{1075} \times 10^{-1075}$) on default 64-bit `:Float`—is rejected in pure `BigDecimal` expression space with `E009` (`ERR_INVALID_NUMERIC_LITERAL`). Smallest representable non-zero IEEE-754 subnormals ($\pm 2^{-149} \approx \pm 1.401298464324817 \times 10^{-45}$ on `#size 32` and $\pm 2^{-1074} \approx \pm 4.9406564584124654 \times 10^{-324}$ on 64-bit `:Float`) remain valid, and `{ #exact } :Float` preserves arbitrary non-zero decimal exponents within `#maxSize`.
+4. **Standard Library Prelude Interchange Bridge (§ 11.1–§ 11.3):** Systems interchanging external RFC 8259 JSON payloads (`-0.0` allowed; `NaN` and `±Infinity` prohibited), IEEE-754 / YAML / SQL floating-point streams, or bit-exact FPU / WASM diagnostic frames model those out-of-band states explicitly via the Standard Library Prelude packages `:org/stvnadore/prelude/ieee754` and `:org/stvnadore/prelude/ieee754/bits` without relaxing core `:Float` totality.
 
 ```stvn
 // Continuous real numbers: all four facets permitted
@@ -1797,7 +1800,7 @@ Nominal type definitions in a `:defs` block may explicitly declare capability tr
 6. **Nominal Bounding:** Recursive or cyclical type structures must not be defined anonymously at the raw payload tier. Recursive types must be anchored through a named definition in a `:defs` block.
 7. **Sum Type Variant Soundness (Coproduct Invariant):** Sum types (`:Either`, `:Union`) are mathematically valid coproducts even when candidate branches share identical nominal types or intersecting value domains. When candidate branches share identical nominal types or intersecting domains, implicit payload inference (Rules B, C) is disabled for those branches. Payloads matching intersecting or duplicate branches must provide explicit variant tags (`#Left`, `#Right`, `#1`, `#2`, etc.).
 8. **Bounded Scalar Precision (Allocation Ceiling Invariant):** Under Value-Oriented Programming (VOP), no primitive scalar type is unbounded. `{ #exact } :Float` represents arbitrary-precision decimal arithmetic, but carries an intrinsic concrete allocation ceiling of `16,777,216` significant decimal digits. Mantissa precision exceeding declared or default `#maxSize` triggers compile-time rejection under `ERR_CAPACITY_OVERFLOW`.
-9. **Universal Unsigned Zero & Finite Numeric Totality:** Zero (`0` and `0.0`) is the unique unsigned additive identity across `:Int`, `:TimeEpoch`, and `:Float` (`#size 32`, default 64-bit, and `#exact`). Hardware register sentinels (`NaN`, `+Infinity`, `-Infinity`, `-0.0`, and signed integer `-0` / `-0x0` / `-0b0` / `-0o0`, as well as continuous `:Float` subnormal values rounding to `±0.0`) are unrepresentable across surface syntax, Canonical IR, `StvnMapper`, and `.stvn_b` wire codecs, preserving Leibniz's Law of Substitution of Equals across interval bounds, `#equatable`, and `#comparable`. Out-of-band domain events such as sensor saturation, division-by-zero faults, directional approach limits, or underflow states must be modeled explicitly via algebraic coproducts (`:Union` / `:Either` / `:Option`) or products (`:Tuple`).
+9. **Universal Unsigned Zero & Finite Numeric Totality:** Zero (`0` and `0.0`) is the unique unsigned additive identity across `:Int`, `:TimeEpoch`, and `:Float` (`#size 32`, default 64-bit, and `#exact`). Hardware register sentinels (`NaN`, `+Infinity`, `-Infinity`, `-0.0`, and signed integer `-0` / `-0x0` / `-0b0` / `-0o0`, as well as continuous `:Float` subnormal values rounding to `±0.0`) are unrepresentable across surface syntax, Canonical IR, `StvnMapper`, and `.stvn_b` wire codecs, preserving Leibniz's Law of Substitution of Equals across interval bounds, `#equatable`, and `#comparable`. Out-of-band domain events such as sensor saturation, division-by-zero faults, directional approach limits, RFC 8259 JSON `-0.0` preservation, or bit-exact FPU NaN payload diagnostics must be modeled explicitly via algebraic coproducts (`:Union` / `:Either` / `:Option`) or products (`:Tuple`), including the canonical Standard Library Prelude bridge packages `:org/stvnadore/prelude/ieee754` and `:org/stvnadore/prelude/ieee754/bits` (§ 11.1–§ 11.3).
 
 ### 7.2 Container Cardinality Fault Isolation ($M == N$)
 
@@ -1922,7 +1925,7 @@ When Operation 2 presentation serializers (`AstPrettyPrinter` and `AstCompactPri
 
 1. **Transitive `:Option` Tag Preservation:** An enclosing `:Option` (`#Some` / `#S`) MUST retain its explicit tag whenever its child's emitted surface begins with `#None` / `#N` or `#Some` / `#S` across any chain of intermediate elided `:Either` or `:Union` constructors (for example, `Some(Right(None))` on `:Option(:Either(:String :Option(:Int)))` emits `#Some #None` in pretty form and `#S #N` in compact form).
 2. **Enclosing `:Either` & `:Union` Hijack Prevention:** An enclosing `:Either` (`#Right` / `#R`) MUST retain its explicit tag whenever its child's emitted surface begins with `#Left` / `#L` or `#Right` / `#R`. An enclosing `:Union` (`#<k>`) MUST retain its explicit tag whenever its child's emitted surface begins with any union branch tag `#<m>`.
-3. **Unwrapped Leaf & Head-Token Disjointness:** Sibling branch capture tests on `:Either` (`leftSchema`) and `:Union` (all branches $j \ne k - 1$) MUST inspect the child's unwrapped terminal `StvnValue` leaf (or retained surface tag chain) and style-specific head token, unfolding guarded recursive nominal back-edges cycle-safely.
+3. **Unwrapped Leaf, Element-Wise Tuple & Head-Token Disjointness:** Sibling branch capture tests on `:Either` (`leftSchema`) and `:Union` (all branches $j \ne k - 1$) MUST inspect the child's unwrapped terminal `StvnValue` leaf (or retained surface tag chain) and style-specific head token, unfolding guarded recursive nominal back-edges cycle-safely. When comparing a `StvnTuple` value against a sibling `TupleSchema` branch, capture evaluation checks both arity equality and element-wise bottom-up surface capture across all tuple slots—eliding branch tags when disjoint `EnumSubsetSchema` discriminators distinguish same-arity tuples (such as `(#QUIET_NAN #POSITIVE 0)` vs. `(#SIGNALING_NAN #NEGATIVE 1)` on `:Ieee754BitExact64`), while retaining outer branch tags whenever nested sum surfaces (such as `#1 (#None)` on `:Union(:Tuple(:Option(:Int)) :Tuple(:Option(:String)))`) can be captured by multiple branches.
 
 ```stvn
 {
@@ -2319,7 +2322,7 @@ All STVN binary encoders (`StvnBinaryEncoder`), full-IR decoders (`StvnBinaryDec
 
 ### 11.1 Canonical Prelude Definitions
 
-The runtime environment pre-registers the canonical prelude under `:org/stvnadore/prelude/` and `:org/stvnadore/prelude/meta/`:
+The runtime environment pre-registers the canonical prelude across four reserved packages (`47` nominal types and `8` regex constants total): `:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, and `:org/stvnadore/prelude/ieee754/bits`:
 
 > **Note on Authored `[REGEX]` Fence Tags in Prelude Source:** The canonical Prelude source file (`prelude.stvn_core.stvn_d`) uses authored `[REGEX]` fence tags on its four backslash-bearing patterns (preserved verbatim by Operation 1 `StvnSourceFormatter`). When Prelude schemas or constants are projected from Pure-IR by Operation 2 (`AstPrettyPrinter`, `AstCompactPrinter`, or `CanonicalStvnWriter`), those fenced patterns emit universal `[RAW]`.
 
@@ -2332,8 +2335,8 @@ The runtime environment pre-registers the canonical prelude under `:org/stvnador
   }
   //File:        prelude.stvn_core.stvn_d
   //Description: Made available implicitly in every .stvn* file
-  //Version:     2.0.0
-  //Date:        2026.10.14
+  //Version:     2.0.1
+  //Date:        2026.12.14
   :defs {
     :package :org/stvnadore/prelude {
       #UUID_LOWER_CASE_REGEX :String "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -2390,13 +2393,126 @@ The runtime environment pre-registers the canonical prelude under `:org/stvnador
       :StvnDocumentMeta :Tuple(:Option(:StvnPosixId64) :Option(:StvnPosixId64) :StvnDocumentKind)
       :StvnCatalogMeta :Tuple(:StvnPosixId64 :StvnPosixId64 :StvnDocumentKind)
     }
+
+    :package :org/stvnadore/prelude/ieee754 {
+      :FiniteFloat32 { #size 32 } :Float
+      :FiniteFloat64 :Float
+
+      :Ieee754Alt          :Enum[#NEGATIVE_INFINITY #NEGATIVE_ZERO #POSITIVE_INFINITY #NAN]
+      :Ieee754NonFiniteAlt { #filterExcl [#NEGATIVE_ZERO] } :Ieee754Alt
+      :JsonRfc8259Alt      { #filterIncl [#NEGATIVE_ZERO] } :Ieee754Alt
+
+      :Ieee754Float32          { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754Alt)
+      :Ieee754Float64          { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754Alt)
+      :Ieee754NonFiniteFloat32 { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonFiniteAlt)
+      :Ieee754NonFiniteFloat64 { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonFiniteAlt)
+      :JsonRfc8259Float32      { #comparable #FALSE } :Union(:FiniteFloat32 :JsonRfc8259Alt)
+      :JsonRfc8259Float64      { #comparable #FALSE } :Union(:FiniteFloat64 :JsonRfc8259Alt)
+    }
+
+    :package :org/stvnadore/prelude/ieee754/bits {
+      :use [ :org/stvnadore/prelude/ieee754 { #strip } ]
+
+      :Ieee754Sign      :Enum[#POSITIVE #NEGATIVE]
+      :Ieee754NanKind   :Enum[#QUIET_NAN #SIGNALING_NAN]
+      :QuietNanTag      { #filterIncl [#QUIET_NAN] } :Ieee754NanKind
+      :SignalingNanTag  { #filterIncl [#SIGNALING_NAN] } :Ieee754NanKind
+      :Ieee754NonNanAlt { #filterExcl [#NAN] } :Ieee754Alt
+
+      :QuietNanPayload32     { #unsigned #size 22 } :Int
+      :SignalingNanPayload32 { #unsigned #size 22 #minIncl 1 } :Int
+      :QuietNan32            :Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload32)
+      :SignalingNan32        :Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload32)
+      :Ieee754BitExact32     { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonNanAlt :QuietNan32 :SignalingNan32)
+
+      :QuietNanPayload64     { #unsigned #size 51 } :Int
+      :SignalingNanPayload64 { #unsigned #size 51 #minIncl 1 } :Int
+      :QuietNan64            :Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload64)
+      :SignalingNan64        :Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload64)
+      :Ieee754BitExact64     { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonNanAlt :QuietNan64 :SignalingNan64)
+    }
   }
 }
 ```
 
 ### 11.2 Prelude Ingestion & Alias Discipline
 
-Prelude types reside in `:org/stvnadore/prelude/` and are implicitly ingested into every document scope. Bare unqualified type references (such as `:Port`) trigger `ERR_UNKNOWN_TYPE` unless explicitly declared or aliased.
+Prelude symbols reside across `:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, and `:org/stvnadore/prelude/ieee754/bits`, and are implicitly available by fully qualified identifier in every `.stvn*` compilation unit. Bare unqualified type references (such as `:Port` or `:JsonRfc8259Float64`) trigger `ERR_UNKNOWN_TYPE` (`E030`) unless explicitly projected via `:use` (`{ #strip }` or `{ :Orig :Local }`) or rebranded in `:defs`. All `47` Prelude nominal types have pairwise disjoint short names, so importing all four Prelude packages simultaneously with `{ #strip }` produces zero `E006` (`ERR_NAMESPACE_COLLISION`) diagnostics, while direct-package `:use` isolation (§ 3.9 Invariant 7) guarantees that importing a parent Prelude package never leaks symbols from child sub-packages.
+
+### 11.3 Two-Tier IEEE-754 & RFC 8259 JSON Interchange Profiles
+
+While core `:Float` enforces the Universal Unsigned Zero & Finite Numeric Totality Invariant (§ 5.1.3, § 7.1 Item 9), external serialization protocols and hardware telemetry formats require explicit algebraic representations of IEEE-754 special states. The two IEEE-754 Prelude sub-packages partition these requirements into four orthogonal profiles without relaxing lexical `-0.0` rejection (`E009`):
+
+| Profile (`32` / `64`) | Package | Permitted Out-of-Band States | Primary Interchange Target | Default Traits (`#equatable` / `#comparable`) |
+|:---|:---|:---|:---|:---|
+| `:JsonRfc8259Float32` / `:JsonRfc8259Float64` | `:org/stvnadore/prelude/ieee754` | `#NEGATIVE_ZERO` only (`#NAN`, `#POSITIVE_INFINITY`, `#NEGATIVE_INFINITY` rejected with `E012`) | Strict RFC 8259 JSON number tokens (preserving `-0.0` vs. `0.0`) | `#FALSE` / `#FALSE` |
+| `:Ieee754NonFiniteFloat32` / `:Ieee754NonFiniteFloat64` | `:org/stvnadore/prelude/ieee754` | `#NEGATIVE_INFINITY`, `#POSITIVE_INFINITY`, `#NAN` (`#NEGATIVE_ZERO` rejected with `E012`) | Canonical unsigned-zero mathematics with explicit overflow and NaN sentinels (SQL ` double precision`, scientific CSV) | `#FALSE` / `#FALSE` |
+| `:Ieee754Float32` / `:Ieee754Float64` | `:org/stvnadore/prelude/ieee754` | `#NEGATIVE_INFINITY`, `#NEGATIVE_ZERO`, `#POSITIVE_INFINITY`, `#NAN` (collapsed quiet/signaling NaN) | YAML 1.2, MessagePack, CBOR, Protocol Buffers, and general IEEE-754 interchange | `#FALSE` / `#FALSE` |
+| `:Ieee754BitExact32` / `:Ieee754BitExact64` | `:org/stvnadore/prelude/ieee754/bits` | `#NEGATIVE_INFINITY`, `#NEGATIVE_ZERO`, `#POSITIVE_INFINITY`, plus bit-exact `:QuietNan32`/`64` and `:SignalingNan32`/`64` 3-tuples | Lossless $2^{32}$ / $2^{64}$ IEEE-754 bit-pattern preservation (WASM, FPU fault telemetry, debugger dumps) | `#FALSE` / `#FALSE` *(standalone `:QuietNan*` and `:SignalingNan*` tuples derive `#TRUE` / `#TRUE`)* |
+
+**Exact $2^{32}$ and $2^{64}$ IEEE-754 State-Partition Bijections:**
+
+In IEEE-754 `binary32` ($1$ sign bit, $8$ exponent bits, $23$ trailing significand bits), exponent bit patterns `0..254` ($255$ patterns) encode finite numbers (with `0.0` unique and `-0.0` moved to `:Ieee754NonNanAlt`), while exponent `255` (`0xFF`) encodes $\pm\infty$ (mantissa $0$), quiet NaNs (leading mantissa bit $1$, $22$-bit unsigned payload $\in [0, 2^{22})$), and signaling NaNs (leading mantissa bit $0$, $22$-bit unsigned payload $\in [1, 2^{22})$, where `#minIncl 1` makes the all-zero $\pm\infty$ collision state unrepresentable at compile time):
+
+$$|\text{FiniteFloat32}| + |\text{Ieee754NonNanAlt}| + |\text{QuietNan32}| + |\text{SignalingNan32}| = (2 \times 255 \times 2^{23} - 1) + 3 + (2 \times 2^{22}) + 2 \times (2^{22} - 1) = 4{,}278{,}190{,}079 + 3 + 8{,}388{,}608 + 8{,}388{,}606 = 4{,}294{,}967{,}296 = 2^{32}$$
+
+Analogously, in IEEE-754 `binary64` ($1$ sign bit, $11$ exponent bits with $2047$ finite patterns `0..2046`, $52$ trailing significand bits, and $51$-bit NaN payloads):
+
+$$|\text{FiniteFloat64}| + |\text{Ieee754NonNanAlt}| + |\text{QuietNan64}| + |\text{SignalingNan64}| = (2 \times 2047 \times 2^{52} - 1) + 3 + (2 \times 2^{51}) + 2 \times (2^{51} - 1) = 18{,}437{,}736{,}874{,}454{,}810{,}623 + 3 + 4{,}503{,}599{,}627{,}370{,}496 + 4{,}503{,}599{,}627{,}370{,}494 = 18{,}446{,}744{,}073{,}709{,}551{,}616 = 2^{64}$$
+
+```stvn
+//File: ieee754_interchange_showcase.stvn
+{
+  :meta {
+    #name "ieee754_interchange_showcase"
+    #kind #BODY
+  }
+  :defs {
+    :use [
+      :org/stvnadore/prelude/ieee754 { #strip }
+      :org/stvnadore/prelude/ieee754/bits { #strip }
+    ]
+
+    #STD_TEMP    :FiniteFloat64 20.0
+    #CANON_QNAN  :QuietNan64 ( #QUIET_NAN #POSITIVE 0 )
+
+    :JsonNull    :Enum[#NULL]
+    :JsonValue   :Union(
+      :JsonNull
+      :Boolean
+      :JsonRfc8259Float64
+      :String
+      :Seq(:JsonValue)
+      :Map(:String :JsonValue)
+    )
+
+    :InterchangeEnvelope :Tuple(
+      :JsonValue
+      :Seq(:Ieee754BitExact64)
+      :Set(:QuietNan64)
+    )
+  }
+  :type :InterchangeEnvelope
+  :body (
+    {
+      [ "nullSlot" #NULL ]
+      [ "unsignedZero" 0.0 ]
+      [ "negativeZero" #NEGATIVE_ZERO ]
+      [ "ambientTemp" #STD_TEMP ]
+    }
+    [
+      #STD_TEMP
+      #NEGATIVE_INFINITY
+      #CANON_QNAN
+      ( #SIGNALING_NAN #NEGATIVE 2251799813685247 )
+    ]
+    [
+      #CANON_QNAN
+      ( #QUIET_NAN #NEGATIVE 42 )
+    ]
+  )
+}
+```
 
 ---
 

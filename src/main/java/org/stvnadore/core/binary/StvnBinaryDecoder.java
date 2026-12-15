@@ -1756,19 +1756,78 @@ public final class StvnBinaryDecoder {
       return;
     }
     if (schema instanceof StvnSchema.UnionSchema unionSchema) {
-      Set<String> layoutCategories = new LinkedHashSet<>();
-      for (StvnSchema variant : unionSchema.branchSchemas()) {
-        String category = getLayoutCategory(variant);
-        if (!layoutCategories.add(category)) {
-          throw new StvnSerializationException(
-              "Union distinctness violation: Overlapping layout category '" + category + "' in Union: "
-                  + unionSchema.aliasName().orElse(StvnVocabulary.TYPE_UNION));
+      List<StvnSchema> branches = unionSchema.branchSchemas();
+      for (int i = 0; i < branches.size(); i++) {
+        for (int j = i + 1; j < branches.size(); j++) {
+          if (!areUnionBranchesLayoutDisjoint(branches.get(i), branches.get(j), new LinkedHashSet<>(), 0)) {
+            String category = getLayoutCategory(branches.get(j));
+            throw new StvnSerializationException(
+                "Union distinctness violation: Overlapping layout category '" + category + "' in Union: "
+                    + unionSchema.aliasName().orElse(StvnVocabulary.TYPE_UNION));
+          }
         }
       }
     }
     for (StvnSchema child : extractChildSchemas(schema)) {
       validateUnionDistinctness(child, visited);
     }
+  }
+
+  private static boolean areUnionBranchesLayoutDisjoint(
+      StvnSchema a,
+      StvnSchema b,
+      Set<String> visitedPairs,
+      int depth
+  ) {
+    if (a == b || (a.aliasName().isPresent() && a.aliasName().equals(b.aliasName()))) {
+      return false;
+    }
+    if (a.aliasName().isPresent() && b.aliasName().isPresent()) {
+      String first = a.aliasName().get();
+      String second = b.aliasName().get();
+      String pairKey = first.compareTo(second) <= 0 ? first + "|" + second : second + "|" + first;
+      if (!visitedPairs.add(pairKey)) {
+        return true;
+      }
+    }
+    if (depth > 0 && (isNestedSumSchema(a) || isNestedSumSchema(b))) {
+      return false;
+    }
+    String catA = getLayoutCategory(a);
+    String catB = getLayoutCategory(b);
+    if (!catA.equals(catB)) {
+      return true;
+    }
+    if ("ENUM".equals(catA)) {
+      List<String> varsA = a instanceof StvnSchema.EnumSchema ea
+          ? ea.rootVariants()
+          : ((StvnSchema.EnumSubsetSchema) a).activeVariants();
+      List<String> varsB = b instanceof StvnSchema.EnumSchema eb
+          ? eb.rootVariants()
+          : ((StvnSchema.EnumSubsetSchema) b).activeVariants();
+      return Collections.disjoint(varsA, varsB);
+    }
+    if ("TUPLE".equals(catA)) {
+      List<StvnSchema> fieldsA = ((StvnSchema.TupleSchema) a).fieldSchemas();
+      List<StvnSchema> fieldsB = ((StvnSchema.TupleSchema) b).fieldSchemas();
+      if (fieldsA.size() != fieldsB.size()) {
+        return true;
+      }
+      for (int k = 0; k < fieldsA.size(); k++) {
+        if (areUnionBranchesLayoutDisjoint(
+            fieldsA.get(k), fieldsB.get(k), new LinkedHashSet<>(visitedPairs), depth + 1)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    return false;
+  }
+
+  private static boolean isNestedSumSchema(StvnSchema schema) {
+    return schema instanceof StvnSchema.OptionSchema
+        || schema instanceof StvnSchema.EitherSchema
+        || schema instanceof StvnSchema.UnionSchema;
   }
 
   private static String getLayoutCategory(StvnSchema schema) {

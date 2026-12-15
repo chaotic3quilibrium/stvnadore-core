@@ -1,0 +1,227 @@
+{
+  :meta {
+    #name "ieee754_and_json_prelude_bridge"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":QuietNanCatalog64" ( ":Set(:org/stvnadore/prelude/ieee754/bits/QuietNan64)" ":QuietNanCatalog64" ( #TRUE #FALSE ) ) ]
+      [ ":BridgeVerificationEnvelope" ( ":Tuple(:org/stvnadore/prelude/ieee754/FiniteFloat32 :org/stvnadore/prelude/ieee754/FiniteFloat64 :Seq(:org/stvnadore/prelude/ieee754/JsonRfc8259Float32):Seq(:org/stvnadore/prelude/ieee754/JsonRfc8259Float64):Seq(:org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat32):Seq(:org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat64):Seq(:org/stvnadore/prelude/ieee754/Ieee754Float32):Seq(:org/stvnadore/prelude/ieee754/Ieee754Float64):Seq(:org/stvnadore/prelude/ieee754/bits/Ieee754BitExact32):Seq(:org/stvnadore/prelude/ieee754/bits/Ieee754BitExact64):QuietNanCatalog64)" ":BridgeVerificationEnvelope" ( #FALSE #FALSE ) ) ]
+      [ "<:type>" ( ":Tuple(:org/stvnadore/prelude/ieee754/FiniteFloat32 :org/stvnadore/prelude/ieee754/FiniteFloat64 :Seq(:org/stvnadore/prelude/ieee754/JsonRfc8259Float32):Seq(:org/stvnadore/prelude/ieee754/JsonRfc8259Float64):Seq(:org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat32):Seq(:org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat64):Seq(:org/stvnadore/prelude/ieee754/Ieee754Float32):Seq(:org/stvnadore/prelude/ieee754/Ieee754Float64):Seq(:org/stvnadore/prelude/ieee754/bits/Ieee754BitExact32):Seq(:org/stvnadore/prelude/ieee754/bits/Ieee754BitExact64):QuietNanCatalog64)" ":BridgeVerificationEnvelope" ( #FALSE #FALSE ) ) ]
+    }
+    #14 [
+      #3 1.5
+      #3 20.0
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 1.5
+        )
+        #13 ( 1
+          #3 -42.25
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_ZERO" 1 )
+        )
+      ]
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 20.0
+        )
+        #13 ( 1
+          #3 -273.15
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_ZERO" 1 )
+        )
+      ]
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 1.5
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_INFINITY" 0 )
+        )
+        #13 ( 2
+          #8 ( "#POSITIVE_INFINITY" 2 )
+        )
+        #13 ( 2
+          #8 ( "#NAN" 3 )
+        )
+      ]
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 20.0
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_INFINITY" 0 )
+        )
+        #13 ( 2
+          #8 ( "#POSITIVE_INFINITY" 2 )
+        )
+        #13 ( 2
+          #8 ( "#NAN" 3 )
+        )
+      ]
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 1.5
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_INFINITY" 0 )
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_ZERO" 1 )
+        )
+        #13 ( 2
+          #8 ( "#POSITIVE_INFINITY" 2 )
+        )
+        #13 ( 2
+          #8 ( "#NAN" 3 )
+        )
+      ]
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 20.0
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_INFINITY" 0 )
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_ZERO" 1 )
+        )
+        #13 ( 2
+          #8 ( "#POSITIVE_INFINITY" 2 )
+        )
+        #13 ( 2
+          #8 ( "#NAN" 3 )
+        )
+      ]
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 1.5
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_INFINITY" 0 )
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_ZERO" 1 )
+        )
+        #13 ( 2
+          #8 ( "#POSITIVE_INFINITY" 2 )
+        )
+        #13 ( 3
+          #14 [
+            #8 ( "#QUIET_NAN" 0 )
+            #8 ( "#POSITIVE" 0 )
+            #2 ( 0 22 #TRUE )
+          ]
+        )
+        #13 ( 3
+          #14 [
+            #8 ( "#QUIET_NAN" 0 )
+            #8 ( "#NEGATIVE" 1 )
+            #2 ( 4194303 22 #TRUE )
+          ]
+        )
+        #13 ( 4
+          #14 [
+            #8 ( "#SIGNALING_NAN" 1 )
+            #8 ( "#POSITIVE" 0 )
+            #2 ( 1 22 #TRUE )
+          ]
+        )
+        #13 ( 4
+          #14 [
+            #8 ( "#SIGNALING_NAN" 1 )
+            #8 ( "#NEGATIVE" 1 )
+            #2 ( 4194303 22 #TRUE )
+          ]
+        )
+      ]
+      #15 [
+        #13 ( 1
+          #3 0.0
+        )
+        #13 ( 1
+          #3 20.0
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_INFINITY" 0 )
+        )
+        #13 ( 2
+          #8 ( "#NEGATIVE_ZERO" 1 )
+        )
+        #13 ( 2
+          #8 ( "#POSITIVE_INFINITY" 2 )
+        )
+        #13 ( 3
+          #14 [
+            #8 ( "#QUIET_NAN" 0 )
+            #8 ( "#POSITIVE" 0 )
+            #2 ( 0 51 #TRUE )
+          ]
+        )
+        #13 ( 3
+          #14 [
+            #8 ( "#QUIET_NAN" 0 )
+            #8 ( "#NEGATIVE" 1 )
+            #2 ( 2251799813685247 51 #TRUE )
+          ]
+        )
+        #13 ( 4
+          #14 [
+            #8 ( "#SIGNALING_NAN" 1 )
+            #8 ( "#POSITIVE" 0 )
+            #2 ( 1 51 #TRUE )
+          ]
+        )
+        #13 ( 4
+          #14 [
+            #8 ( "#SIGNALING_NAN" 1 )
+            #8 ( "#NEGATIVE" 1 )
+            #2 ( 2251799813685247 51 #TRUE )
+          ]
+        )
+      ]
+      #16 [
+        #14 [
+          #8 ( "#QUIET_NAN" 0 )
+          #8 ( "#POSITIVE" 0 )
+          #2 ( 0 51 #TRUE )
+        ]
+        #14 [
+          #8 ( "#QUIET_NAN" 0 )
+          #8 ( "#NEGATIVE" 1 )
+          #2 ( 2251799813685247 51 #TRUE )
+        ]
+      ]
+    ]
+  )
+}

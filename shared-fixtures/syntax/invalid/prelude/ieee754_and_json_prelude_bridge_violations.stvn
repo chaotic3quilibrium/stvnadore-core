@@ -1,0 +1,44 @@
+// @spec: SPEC-11-IEEE754-AND-JSON-PRELUDE-BRIDGE
+// @case: Negative - Compile-time illegal-state rejection across IEEE-754 and RFC 8259 JSON Prelude bridge types
+{
+  :meta {
+    #name "ieee754_and_json_prelude_bridge_violations"
+    #kind #BODY
+  }
+  :defs {
+    :use [
+      :org/stvnadore/prelude/ieee754 { #strip }
+      :org/stvnadore/prelude/ieee754/bits { #strip }
+    ]
+    #RAW_F64        :Float 1.5
+    :IllegalIeeeSet :Set(:Ieee754Float64)
+  }
+  :type :Tuple(
+    :IllegalIeeeSet
+    :JsonRfc8259Float64
+    :JsonRfc8259Float64
+    :Ieee754NonFiniteFloat64
+    :Ieee754NonNanAlt
+    :SignalingNan32
+    :Ieee754BitExact64
+    :QuietNan32
+    :Ieee754BitExact64
+    :JsonRfc8259Float64
+    :Ieee754Float64
+    :Ieee754Float64
+  )
+  :body (
+    []
+    #NAN
+    #2 #POSITIVE_INFINITY
+    #NEGATIVE_ZERO
+    #NAN
+    (#SIGNALING_NAN #POSITIVE 0)
+    (#SIGNALING_NAN #POSITIVE 0)
+    (#QUIET_NAN #NEGATIVE 4194304)
+    (#SIGNALING_NAN #NEGATIVE 2251799813685248)
+    -0.0
+    -0.0
+    #RAW_F64
+  )
+}

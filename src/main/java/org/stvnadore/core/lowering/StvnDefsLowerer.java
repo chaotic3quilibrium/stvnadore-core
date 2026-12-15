@@ -3998,7 +3998,7 @@ public final class StvnDefsLowerer {
         for (var entry : availableTypeFqnis.entrySet()) {
           String fqni = entry.getKey();
           String origin = entry.getValue();
-          if (fqni.equals(target) || fqni.startsWith(target + "/")) {
+          if (isDirectPackageMember(fqni, target)) {
             String stripped = sliceTerminal(fqni);
             boolean matchedExplicitAlias = false;
             for (var binding : typeAliasBindings) {
@@ -4041,7 +4041,7 @@ public final class StvnDefsLowerer {
         for (var entry : availableConstFqnis.entrySet()) {
           String fqni = entry.getKey();
           String origin = entry.getValue();
-          if (fqni.equals(constTarget) || fqni.startsWith(constTarget + "/")) {
+          if (isDirectPackageMember(fqni, constTarget)) {
             String stripped = sliceTerminal(fqni);
             boolean matchedExplicitAlias = false;
             for (var binding : constAliasBindings) {
@@ -4114,6 +4114,14 @@ public final class StvnDefsLowerer {
       }
 
       return new ScopeFrame(Optional.ofNullable(packagePrefix), resolvedTypes, resolvedConsts);
+    }
+
+    private static boolean isDirectPackageMember(String fqni, String packagePrefix) {
+      int prefixLen = packagePrefix.length();
+      return fqni.length() > prefixLen + 1
+          && fqni.startsWith(packagePrefix)
+          && fqni.charAt(prefixLen) == '/'
+          && fqni.indexOf('/', prefixLen + 1) == -1;
     }
 
     ScopeFrame scopeForSite(@Nullable ParserRuleContext site) {

@@ -1,0 +1,72 @@
+// @spec: SPEC-11-IEEE754-AND-JSON-PRELUDE-BRIDGE
+// @case: Positive - Two-tier IEEE-754 and RFC 8259 JSON Prelude bridge profiles, Law 1/Law 2 constants, and 2^32 / 2^64 NaN boundaries
+{
+  :meta {
+    #name "ieee754_and_json_prelude_bridge"
+    #kind #BODY
+  }
+  :defs {
+    :use [
+      :org/stvnadore/prelude/ieee754 { #strip }
+      :org/stvnadore/prelude/ieee754/bits { #strip }
+    ]
+
+    #STD_F32      :FiniteFloat32 1.5
+    #STD_F64      :FiniteFloat64 20.0
+    #CANON_QNAN32 :QuietNan32 (#QUIET_NAN #POSITIVE 0)
+    #CANON_QNAN64 :QuietNan64 (#QUIET_NAN #POSITIVE 0)
+
+    :QuietNanCatalog64 :Set(:QuietNan64)
+
+    :BridgeVerificationEnvelope :Tuple(
+      :FiniteFloat32
+      :FiniteFloat64
+      :Seq(:JsonRfc8259Float32)
+      :Seq(:JsonRfc8259Float64)
+      :Seq(:Ieee754NonFiniteFloat32)
+      :Seq(:Ieee754NonFiniteFloat64)
+      :Seq(:Ieee754Float32)
+      :Seq(:Ieee754Float64)
+      :Seq(:Ieee754BitExact32)
+      :Seq(:Ieee754BitExact64)
+      :QuietNanCatalog64
+    )
+  }
+  :type :BridgeVerificationEnvelope
+  :body (
+    #STD_F32
+    #STD_F64
+    [0.0 #STD_F32 -42.25 #NEGATIVE_ZERO]
+    [0.0 #STD_F64 -273.15 #NEGATIVE_ZERO]
+    [0.0 #STD_F32 #NEGATIVE_INFINITY #POSITIVE_INFINITY #NAN]
+    [0.0 #STD_F64 #NEGATIVE_INFINITY #POSITIVE_INFINITY #NAN]
+    [0.0 #STD_F32 #NEGATIVE_INFINITY #NEGATIVE_ZERO #POSITIVE_INFINITY #NAN]
+    [0.0 #STD_F64 #NEGATIVE_INFINITY #NEGATIVE_ZERO #POSITIVE_INFINITY #NAN]
+    [
+      0.0
+      #STD_F32
+      #NEGATIVE_INFINITY
+      #NEGATIVE_ZERO
+      #POSITIVE_INFINITY
+      #CANON_QNAN32
+      (#QUIET_NAN #NEGATIVE 4194303)
+      (#SIGNALING_NAN #POSITIVE 1)
+      (#SIGNALING_NAN #NEGATIVE 4194303)
+    ]
+    [
+      0.0
+      #STD_F64
+      #NEGATIVE_INFINITY
+      #NEGATIVE_ZERO
+      #POSITIVE_INFINITY
+      #CANON_QNAN64
+      (#QUIET_NAN #NEGATIVE 2251799813685247)
+      (#SIGNALING_NAN #POSITIVE 1)
+      (#SIGNALING_NAN #NEGATIVE 2251799813685247)
+    ]
+    [
+      #CANON_QNAN64
+      (#QUIET_NAN #NEGATIVE 2251799813685247)
+    ]
+  )
+}

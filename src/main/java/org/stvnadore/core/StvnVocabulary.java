@@ -700,6 +700,18 @@ public final class StvnVocabulary {
   /** Canonical FQNI for polyglot code identifier regex constant ({@code #org/stvnadore/prelude/POLYGLOT_CODE_ID_REGEX}). */
   public static final String PRELUDE_CONST_POLYGLOT_CODE_ID_REGEX = "#org/stvnadore/prelude/POLYGLOT_CODE_ID_REGEX";
 
+  /** Canonical package path for the root standard library prelude ({@code :org/stvnadore/prelude}). */
+  public static final String PRELUDE_PACKAGE = ":org/stvnadore/prelude";
+
+  /** Canonical package path for the meta-circular document identity prelude ({@code :org/stvnadore/prelude/meta}). */
+  public static final String PRELUDE_META_PACKAGE = ":org/stvnadore/prelude/meta";
+
+  /** Canonical package path for the IEEE-754 and RFC 8259 JSON interchange prelude ({@code :org/stvnadore/prelude/ieee754}). */
+  public static final String PRELUDE_IEEE754_PACKAGE = ":org/stvnadore/prelude/ieee754";
+
+  /** Canonical package path for the bit-exact IEEE-754 NaN payload prelude ({@code :org/stvnadore/prelude/ieee754/bits}). */
+  public static final String PRELUDE_IEEE754_BITS_PACKAGE = ":org/stvnadore/prelude/ieee754/bits";
+
   /** Canonical FQNI for 64-character document POSIX identifiers ({@code :org/stvnadore/prelude/meta/StvnPosixId64}). */
   public static final String META_TYPE_POSIX_ID_64 = ":org/stvnadore/prelude/meta/StvnPosixId64";
 
@@ -711,6 +723,84 @@ public final class StvnVocabulary {
 
   /** Canonical FQNI for authoritative catalog metadata tuple ({@code :org/stvnadore/prelude/meta/StvnCatalogMeta}). */
   public static final String META_TYPE_CATALOG_META = ":org/stvnadore/prelude/meta/StvnCatalogMeta";
+
+  /** Canonical FQNI for 32-bit finite IEEE-754 float brand ({@code :org/stvnadore/prelude/ieee754/FiniteFloat32}). */
+  public static final String PRELUDE_TYPE_FINITE_FLOAT32 = ":org/stvnadore/prelude/ieee754/FiniteFloat32";
+
+  /** Canonical FQNI for 64-bit finite IEEE-754 float brand ({@code :org/stvnadore/prelude/ieee754/FiniteFloat64}). */
+  public static final String PRELUDE_TYPE_FINITE_FLOAT64 = ":org/stvnadore/prelude/ieee754/FiniteFloat64";
+
+  /** Canonical FQNI for coarse IEEE-754 sentinel enum ({@code :org/stvnadore/prelude/ieee754/Ieee754Alt}). */
+  public static final String PRELUDE_TYPE_IEEE754_ALT = ":org/stvnadore/prelude/ieee754/Ieee754Alt";
+
+  /** Canonical FQNI for non-finite IEEE-754 sentinel subset ({@code :org/stvnadore/prelude/ieee754/Ieee754NonFiniteAlt}). */
+  public static final String PRELUDE_TYPE_IEEE754_NON_FINITE_ALT = ":org/stvnadore/prelude/ieee754/Ieee754NonFiniteAlt";
+
+  /** Canonical FQNI for RFC 8259 JSON negative-zero sentinel subset ({@code :org/stvnadore/prelude/ieee754/JsonRfc8259Alt}). */
+  public static final String PRELUDE_TYPE_JSON_RFC8259_ALT = ":org/stvnadore/prelude/ieee754/JsonRfc8259Alt";
+
+  /** Canonical FQNI for 32-bit coarse IEEE-754 interchange union ({@code :org/stvnadore/prelude/ieee754/Ieee754Float32}). */
+  public static final String PRELUDE_TYPE_IEEE754_FLOAT32 = ":org/stvnadore/prelude/ieee754/Ieee754Float32";
+
+  /** Canonical FQNI for 64-bit coarse IEEE-754 interchange union ({@code :org/stvnadore/prelude/ieee754/Ieee754Float64}). */
+  public static final String PRELUDE_TYPE_IEEE754_FLOAT64 = ":org/stvnadore/prelude/ieee754/Ieee754Float64";
+
+  /** Canonical FQNI for 32-bit unsigned-zero non-finite IEEE-754 union ({@code :org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat32}). */
+  public static final String PRELUDE_TYPE_IEEE754_NON_FINITE_FLOAT32 = ":org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat32";
+
+  /** Canonical FQNI for 64-bit unsigned-zero non-finite IEEE-754 union ({@code :org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat64}). */
+  public static final String PRELUDE_TYPE_IEEE754_NON_FINITE_FLOAT64 = ":org/stvnadore/prelude/ieee754/Ieee754NonFiniteFloat64";
+
+  /** Canonical FQNI for 32-bit RFC 8259 JSON float interchange union ({@code :org/stvnadore/prelude/ieee754/JsonRfc8259Float32}). */
+  public static final String PRELUDE_TYPE_JSON_RFC8259_FLOAT32 = ":org/stvnadore/prelude/ieee754/JsonRfc8259Float32";
+
+  /** Canonical FQNI for 64-bit RFC 8259 JSON float interchange union ({@code :org/stvnadore/prelude/ieee754/JsonRfc8259Float64}). */
+  public static final String PRELUDE_TYPE_JSON_RFC8259_FLOAT64 = ":org/stvnadore/prelude/ieee754/JsonRfc8259Float64";
+
+  /** Canonical FQNI for IEEE-754 sign-bit enum ({@code :org/stvnadore/prelude/ieee754/bits/Ieee754Sign}). */
+  public static final String PRELUDE_TYPE_IEEE754_SIGN = ":org/stvnadore/prelude/ieee754/bits/Ieee754Sign";
+
+  /** Canonical FQNI for IEEE-754 NaN quiet/signaling kind enum ({@code :org/stvnadore/prelude/ieee754/bits/Ieee754NanKind}). */
+  public static final String PRELUDE_TYPE_IEEE754_NAN_KIND = ":org/stvnadore/prelude/ieee754/bits/Ieee754NanKind";
+
+  /** Canonical FQNI for singleton quiet-NaN discriminator tag subset ({@code :org/stvnadore/prelude/ieee754/bits/QuietNanTag}). */
+  public static final String PRELUDE_TYPE_QUIET_NAN_TAG = ":org/stvnadore/prelude/ieee754/bits/QuietNanTag";
+
+  /** Canonical FQNI for singleton signaling-NaN discriminator tag subset ({@code :org/stvnadore/prelude/ieee754/bits/SignalingNanTag}). */
+  public static final String PRELUDE_TYPE_SIGNALING_NAN_TAG = ":org/stvnadore/prelude/ieee754/bits/SignalingNanTag";
+
+  /** Canonical FQNI for non-NaN IEEE-754 sentinel subset ({@code :org/stvnadore/prelude/ieee754/bits/Ieee754NonNanAlt}). */
+  public static final String PRELUDE_TYPE_IEEE754_NON_NAN_ALT = ":org/stvnadore/prelude/ieee754/bits/Ieee754NonNanAlt";
+
+  /** Canonical FQNI for 22-bit unsigned quiet-NaN payload integer ({@code :org/stvnadore/prelude/ieee754/bits/QuietNanPayload32}). */
+  public static final String PRELUDE_TYPE_QUIET_NAN_PAYLOAD32 = ":org/stvnadore/prelude/ieee754/bits/QuietNanPayload32";
+
+  /** Canonical FQNI for non-zero 22-bit unsigned signaling-NaN payload integer ({@code :org/stvnadore/prelude/ieee754/bits/SignalingNanPayload32}). */
+  public static final String PRELUDE_TYPE_SIGNALING_NAN_PAYLOAD32 = ":org/stvnadore/prelude/ieee754/bits/SignalingNanPayload32";
+
+  /** Canonical FQNI for 32-bit quiet-NaN product tuple ({@code :org/stvnadore/prelude/ieee754/bits/QuietNan32}). */
+  public static final String PRELUDE_TYPE_QUIET_NAN32 = ":org/stvnadore/prelude/ieee754/bits/QuietNan32";
+
+  /** Canonical FQNI for 32-bit signaling-NaN product tuple ({@code :org/stvnadore/prelude/ieee754/bits/SignalingNan32}). */
+  public static final String PRELUDE_TYPE_SIGNALING_NAN32 = ":org/stvnadore/prelude/ieee754/bits/SignalingNan32";
+
+  /** Canonical FQNI for 32-bit bit-exact IEEE-754 bijection union ({@code :org/stvnadore/prelude/ieee754/bits/Ieee754BitExact32}). */
+  public static final String PRELUDE_TYPE_IEEE754_BIT_EXACT32 = ":org/stvnadore/prelude/ieee754/bits/Ieee754BitExact32";
+
+  /** Canonical FQNI for 51-bit unsigned quiet-NaN payload integer ({@code :org/stvnadore/prelude/ieee754/bits/QuietNanPayload64}). */
+  public static final String PRELUDE_TYPE_QUIET_NAN_PAYLOAD64 = ":org/stvnadore/prelude/ieee754/bits/QuietNanPayload64";
+
+  /** Canonical FQNI for non-zero 51-bit unsigned signaling-NaN payload integer ({@code :org/stvnadore/prelude/ieee754/bits/SignalingNanPayload64}). */
+  public static final String PRELUDE_TYPE_SIGNALING_NAN_PAYLOAD64 = ":org/stvnadore/prelude/ieee754/bits/SignalingNanPayload64";
+
+  /** Canonical FQNI for 64-bit quiet-NaN product tuple ({@code :org/stvnadore/prelude/ieee754/bits/QuietNan64}). */
+  public static final String PRELUDE_TYPE_QUIET_NAN64 = ":org/stvnadore/prelude/ieee754/bits/QuietNan64";
+
+  /** Canonical FQNI for 64-bit signaling-NaN product tuple ({@code :org/stvnadore/prelude/ieee754/bits/SignalingNan64}). */
+  public static final String PRELUDE_TYPE_SIGNALING_NAN64 = ":org/stvnadore/prelude/ieee754/bits/SignalingNan64";
+
+  /** Canonical FQNI for 64-bit bit-exact IEEE-754 bijection union ({@code :org/stvnadore/prelude/ieee754/bits/Ieee754BitExact64}). */
+  public static final String PRELUDE_TYPE_IEEE754_BIT_EXACT64 = ":org/stvnadore/prelude/ieee754/bits/Ieee754BitExact64";
 
   // ============================================================================
   // 13. CANONICAL COMPILER IR SUBSTRATE IDENTIFIERS

@@ -20,19 +20,13 @@ import java.util.Set;
 
 /**
  * Static registry for standard library types and constants implicitly available via
- * {@code :org/stvnadore/prelude} across all STVN 2.0.0 compilation units.
+ * {@code :org/stvnadore/prelude/*} across all STVN compilation units.
  * <p>
  * Exposes the lowered, immutable {@link StvnDocument} and {@link StvnDefsCatalog}
- * containing {@code :org/stvnadore/prelude/UuidLowerCase}, {@code :org/stvnadore/prelude/UuidMixedCase},
- * {@code :org/stvnadore/prelude/Ulid}, {@code :org/stvnadore/prelude/Sha256LowerCase},
- * {@code :org/stvnadore/prelude/Sha256MixedCase}, {@code :org/stvnadore/prelude/SemVer},
- * {@code :org/stvnadore/prelude/EmailLowerCase}, {@code :org/stvnadore/prelude/EmailMixedCase},
- * {@code :org/stvnadore/prelude/IPv4}, {@code :org/stvnadore/prelude/Port},
- * {@code :org/stvnadore/prelude/Percentage}, {@code :org/stvnadore/prelude/Probability},
- * {@code :org/stvnadore/prelude/Currency}, {@code :org/stvnadore/prelude/Latitude},
- * {@code :org/stvnadore/prelude/Longitude}, {@code :org/stvnadore/prelude/PosixId},
- * {@code :org/stvnadore/prelude/PolyglotCodeId}, and the meta-circular identity types under
- * {@code :org/stvnadore/prelude/meta}.
+ * spanning {@code :org/stvnadore/prelude} (17 domain types and 8 regex constants),
+ * {@code :org/stvnadore/prelude/meta} (4 meta-circular identity types),
+ * {@code :org/stvnadore/prelude/ieee754} (11 IEEE-754 and RFC 8259 JSON interchange types), and
+ * {@code :org/stvnadore/prelude/ieee754/bits} (15 bit-exact IEEE-754 NaN payload types).
  *
  * @since 1.0.0
  */
@@ -40,7 +34,7 @@ import java.util.Set;
 public final class StvnPrelude {
 
   /**
-   * The canonical STVN 2.0.0 source string defining the standard library prelude schema ({@code .stvn_d}).
+   * The canonical STVN source string defining the standard library prelude schema ({@code .stvn_d}).
    */
   public static final String PRELUDE_STVN_D = """
       {
@@ -49,6 +43,10 @@ public final class StvnPrelude {
           #domain "stvn_core"
           #kind #DEFS
         }
+        //File:        prelude.stvn_core.stvn_d
+        //Description: Made available implicitly in every .stvn* file
+        //Version:     2.0.1
+        //Date:        2026.12.14
         :defs {
           :package :org/stvnadore/prelude {
             #UUID_LOWER_CASE_REGEX :String "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -104,6 +102,44 @@ public final class StvnPrelude {
             :StvnDocumentKind :Enum[#BODY #DEFS #BODY_INCLUDE #DEFS_INCLUDE]
             :StvnDocumentMeta :Tuple(:Option(:StvnPosixId64) :Option(:StvnPosixId64) :StvnDocumentKind)
             :StvnCatalogMeta :Tuple(:StvnPosixId64 :StvnPosixId64 :StvnDocumentKind)
+          }
+
+          :package :org/stvnadore/prelude/ieee754 {
+            :FiniteFloat32 { #size 32 } :Float
+            :FiniteFloat64 :Float
+
+            :Ieee754Alt          :Enum[#NEGATIVE_INFINITY #NEGATIVE_ZERO #POSITIVE_INFINITY #NAN]
+            :Ieee754NonFiniteAlt { #filterExcl [#NEGATIVE_ZERO] } :Ieee754Alt
+            :JsonRfc8259Alt      { #filterIncl [#NEGATIVE_ZERO] } :Ieee754Alt
+
+            :Ieee754Float32          { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754Alt)
+            :Ieee754Float64          { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754Alt)
+            :Ieee754NonFiniteFloat32 { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonFiniteAlt)
+            :Ieee754NonFiniteFloat64 { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonFiniteAlt)
+            :JsonRfc8259Float32      { #comparable #FALSE } :Union(:FiniteFloat32 :JsonRfc8259Alt)
+            :JsonRfc8259Float64      { #comparable #FALSE } :Union(:FiniteFloat64 :JsonRfc8259Alt)
+          }
+
+          :package :org/stvnadore/prelude/ieee754/bits {
+            :use [ :org/stvnadore/prelude/ieee754 { #strip } ]
+
+            :Ieee754Sign      :Enum[#POSITIVE #NEGATIVE]
+            :Ieee754NanKind   :Enum[#QUIET_NAN #SIGNALING_NAN]
+            :QuietNanTag      { #filterIncl [#QUIET_NAN] } :Ieee754NanKind
+            :SignalingNanTag  { #filterIncl [#SIGNALING_NAN] } :Ieee754NanKind
+            :Ieee754NonNanAlt { #filterExcl [#NAN] } :Ieee754Alt
+
+            :QuietNanPayload32     { #unsigned #size 22 } :Int
+            :SignalingNanPayload32 { #unsigned #size 22 #minIncl 1 } :Int
+            :QuietNan32            :Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload32)
+            :SignalingNan32        :Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload32)
+            :Ieee754BitExact32     { #comparable #FALSE } :Union(:FiniteFloat32 :Ieee754NonNanAlt :QuietNan32 :SignalingNan32)
+
+            :QuietNanPayload64     { #unsigned #size 51 } :Int
+            :SignalingNanPayload64 { #unsigned #size 51 #minIncl 1 } :Int
+            :QuietNan64            :Tuple(:QuietNanTag :Ieee754Sign :QuietNanPayload64)
+            :SignalingNan64        :Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload64)
+            :Ieee754BitExact64     { #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonNanAlt :QuietNan64 :SignalingNan64)
           }
         }
       }""";
@@ -164,7 +200,8 @@ public final class StvnPrelude {
 
   /**
    * Returns {@code true} if {@code targetPackage} matches a package declared in the Standard Library
-   * Prelude ({@code :org/stvnadore/prelude} or {@code :org/stvnadore/prelude/meta}).
+   * Prelude ({@code :org/stvnadore/prelude}, {@code :org/stvnadore/prelude/meta},
+   * {@code :org/stvnadore/prelude/ieee754}, or {@code :org/stvnadore/prelude/ieee754/bits}).
    *
    * @param targetPackage typic package target from a {@code :use} statement
    * @return {@code true} if the package exists in the Prelude catalog
@@ -172,6 +209,17 @@ public final class StvnPrelude {
    */
   public static boolean isPreludePackageTarget(String targetPackage) {
     return DECLARED_PRELUDE_PACKAGES.contains(targetPackage);
+  }
+
+  /**
+   * Returns the immutable, declaration-ordered set of authoritative Standard Library Prelude
+   * package paths.
+   *
+   * @return immutable set of declared Prelude package paths
+   * @since 2.0.1
+   */
+  public static Set<String> declaredPreludePackages() {
+    return DECLARED_PRELUDE_PACKAGES;
   }
 
   private static Set<String> extractDeclaredPreludePackages(StvnDefsCatalog catalog) {

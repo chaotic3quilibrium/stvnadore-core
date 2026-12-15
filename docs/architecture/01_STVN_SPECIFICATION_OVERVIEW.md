@@ -2,7 +2,7 @@
 
 - **Document ID**: `STVN-SPEC-01`
 - **Status**: Canonical Specification
-- **Version**: 2.0.0
+- **Version**: 2.0.1
 - **Compliance**: Mandatory across all STVN parsers, compilers, and IDE integrations.
 
 ---
@@ -144,7 +144,7 @@ STVN natively supports arbitrary bit-width integers ($s \ge 1$, open upper bound
 * **Symbolic $2^s$ Capacity Verification**: Semantic validators verify $s$-bit capacity symbolically via `BigInteger.bitLength()` in $O(1)$ space without materializing $2^s$.
 * **High-Bit Binary Masking**: Binary decoders allocate $B = \lceil s/8 \rceil$ bytes and verify that unused upper bits in containment bytes are zero. If any unused high bit is set to 1, decoders reject the buffer immediately with `StvnCorruptedBitPatternException`.
 * **Exact Decimals (`{ #exact } :Float`)**: Preserves arbitrary-precision `BigDecimal` representations without IEEE-754 floating-point rounding hazards.
-* **Universal Unsigned Zero & Finite Numeric Domain**: Prohibits `NaN`, `±Infinity`, `-0.0`, continuous `:Float` subnormal underflow to `±0.0`, and signed integer `-0` / `-0x0` / `-0b0` / `-0o0` across all text, Pure-IR, `StvnMapper`, and `.stvn_b` wire boundaries.
+* **Universal Unsigned Zero & Finite Numeric Domain**: Prohibits `NaN`, `±Infinity`, `-0.0`, continuous `:Float` subnormal underflow to `±0.0`, and signed integer `-0` / `-0x0` / `-0b0` / `-0o0` across all text, Pure-IR, `StvnMapper`, and `.stvn_b` wire boundaries, while providing `26` opt-in algebraic interchange types in Standard Library Prelude packages `:org/stvnadore/prelude/ieee754` and `:org/stvnadore/prelude/ieee754/bits` for RFC 8259 JSON `#NEGATIVE_ZERO`, IEEE-754 sentinels, and bit-exact $2^{32}$ / $2^{64}$ quiet/signaling NaN payload tuples.
 
 ---
 
