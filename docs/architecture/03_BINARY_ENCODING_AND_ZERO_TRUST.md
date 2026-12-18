@@ -2,7 +2,7 @@
 
 - **Document ID**: `STVN-SPEC-03`
 - **Status**: Canonical Specification
-- **Version**: 2.0.0
+- **Version**: 2.0.1
 - **Compliance**: Mandatory across all STVN binary encoders, decoders, zero-copy readers, and wire protocol bindings.
 
 ---

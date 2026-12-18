@@ -172,7 +172,7 @@
       * [TRAP 13: Non-Monotonic Enum Subset Filtering & Root Order Violations (`E014` / `E015`)](#trap-13-non-monotonic-enum-subset-filtering--root-order-violations-e014--e015)
       * [TRAP 14: Direct Unambiguous Payload Inference Violations (`E023` / `E024`)](#trap-14-direct-unambiguous-payload-inference-violations-e023--e024)
     * [C.2 Standard Compiler Diagnostic Codes](#c2-standard-compiler-diagnostic-codes)
-    * [C.3 Normative STVN 2.0.0 Diagnostic Codes](#c3-normative-stvn-200-diagnostic-codes)
+    * [C.3 Normative STVN 2.0.1 Diagnostic Codes](#c3-normative-stvn-201-diagnostic-codes)
     * [C.4 Discrete Half-Open Interval Semantics ($[minIncl, maxExcl)$)](#c4-discrete-half-open-interval-semantics-minincl-maxexcl)
   * [Appendix D: Reference Java-Target ANTLR4 Grammars](#appendix-d-reference-java-target-antlr4-grammars)
     * [D.1 Implementation & Portability Notice](#d1-implementation--portability-notice)
@@ -195,7 +195,6 @@
     * [G.1 Transitive Reachability Invariant](#g1-transitive-reachability-invariant)
     * [G.2 Universal Alias Desugaring](#g2-universal-alias-desugaring)
     * [G.3 Dead-Code Pruning & Topological Order](#g3-dead-code-pruning--topological-order)
-
 <!-- TOC -->
 
 ---
@@ -2336,7 +2335,7 @@ The runtime environment pre-registers the canonical prelude across four reserved
   //File:        prelude.stvn_core.stvn_d
   //Description: Made available implicitly in every .stvn* file
   //Version:     2.0.1
-  //Date:        2026.12.14
+  //Date:        2026.12.18
   :defs {
     :package :org/stvnadore/prelude {
       #UUID_LOWER_CASE_REGEX :String "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -3446,7 +3445,7 @@ STVN compilers and tooling MUST report diagnostic codes adhering to the standard
 | `W002`          | `DOCUMENT_DOMAIN_OMITTED`                                                             | Semantic           | Warning  | Domain omission asymmetry between filename stem slot 1 and `:meta`: either a lexically valid, POSIX-valid, non-reserved `#domain` is omitted from a 1-stem filename (`WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME`, suppressed on `E038` or POSIX/lexical errors), or a 2-stem user filename (`<name>.<domain>.<ext>`) omits `#domain` in `:meta` / binary Byte 5 (`WARN_DOCUMENT_DOMAIN_OMITTED_IN_META`).                                                                                                                                                                                                                                                                                                                                                        |
 | `W003`          | `WARN_REDUNDANT_METADATA_FACET`                                                       | Semantic           | Warning  | Metadata facet declaration is tautological or redundant across intrinsic root defaults (`#size 32`, `#size 64`, `#minSize 0`, `#maxSize 16777216`, `#preserveIndent #FALSE`, natural integer bit-width bounds, intrinsic `#equatable` / `#comparable` traits) or nominal-parent overrides (`:Child { ... } :Parent` restating ancestor traits, `:Int`/`:Float`/`:String`/`:TimeEpoch`/`:DateTime` bounds, `#preserveIndent`, `#regex`, or identity `#filterIncl [#A #B]`). Purged during semantic IR lowering (§ 6.1, § 9.2).                                                                                                                                                                                                                                   |
 
-### C.3 Normative STVN 2.0.0 Diagnostic Codes
+### C.3 Normative STVN 2.0.1 Diagnostic Codes
 
 The reference compiler emits canonical symbolic diagnostic strings defined in `DiagnosticBag.java`. Tooling and language servers must handle these normative codes:
 

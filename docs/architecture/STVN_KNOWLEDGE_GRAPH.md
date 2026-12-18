@@ -1,8 +1,22 @@
 # STVN 2.0.1 Exploratory Knowledge Graph & Cognitive Dissonance MindMap
 
 - **Canonical SSoT:** `docs/architecture/stvn_knowledge_graph.stvn_architecture.stvn`
-- **Governing Specifications:** `STVN_LANGUAGE_SPEC.md` (v2.0.1), `STVN-VOP-MANIFESTO.md` (v1.0.0), `STVN_REPOSITORY_SPEC.md` (v2.0.0)
+- **Governing Specifications:** `STVN_LANGUAGE_SPEC.md` (v2.0.1), `STVN-VOP-MANIFESTO.md` (v1.0.0), `STVN_REPOSITORY_SPEC.md` (v2.0.1)
 - **Graph Cardinality:** 102 Nodes (`20 DISSONANCE`, `34 SPEC`, `23 GOAL`, `25 HAZARD`) & 82 Directed Causal Edges
+
+---
+
+**Table of Contents**
+
+<!-- TOC -->
+* [STVN 2.0.1 Exploratory Knowledge Graph & Cognitive Dissonance MindMap](#stvn-201-exploratory-knowledge-graph--cognitive-dissonance-mindmap)
+  * [0. Lens 0: Master Ecosystem Topology](#0-lens-0-master-ecosystem-topology)
+  * [1. Lens 1: The Skeptic (`#LENS_SKEPTIC`)](#1-lens-1-the-skeptic-lens_skeptic)
+  * [2. Lens 2: The Data Engineer (`#LENS_DATA_ENGINEER`)](#2-lens-2-the-data-engineer-lens_data_engineer)
+  * [3. Lens 3: Zero-Trust & Regulatory Audit (`#LENS_ZERO_TRUST`)](#3-lens-3-zero-trust--regulatory-audit-lens_zero_trust)
+  * [4. Lens 4: The VOP Purist (`#LENS_VOP_PURIST`)](#4-lens-4-the-vop-purist-lens_vop_purist)
+  * [5. Lens 5: The Day-1 Practitioner (`#LENS_PRACTITIONER`)](#5-lens-5-the-day-1-practitioner-lens_practitioner)
+<!-- TOC -->
 
 ---
 

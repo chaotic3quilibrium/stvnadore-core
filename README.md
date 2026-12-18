@@ -11,7 +11,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
 
 ---
 
-- Version: 2.0.1 - 2026.12.14
+- Version: 2.0.1 - 2026.12.18
 
 ---
 
@@ -434,7 +434,7 @@ Please email: <jim.oflaherty.jr+scrml@gmail.com>, letting us know what license y
 
 ## v2.0.1
 
-- 2026.12.14
+- 2026.12.18
 - Enforced the Universal Unsigned Zero & Finite Numeric Domain Invariant across `:Int`, `:TimeEpoch`, and `:Float` (`0` and `0.0` unique unsigned additive identities; lexical `-0`, `-0.0`, and zero-tie subnormal underflow rejected with `E009`)
 - Expanded the Standard Library Prelude (`prelude.stvn_core.stvn_d`) with two orthogonal interchange packages (`:org/stvnadore/prelude/ieee754` and `:org/stvnadore/prelude/ieee754/bits`, `26` new nominal types, `47` Prelude nominal types total) covering RFC 8259 JSON (`:JsonRfc8259Float32` / `:JsonRfc8259Float64`), unsigned-zero non-finite IEEE-754 (`:Ieee754NonFiniteFloat32` / `:Ieee754NonFiniteFloat64`), collapsed IEEE-754 (`:Ieee754Float32` / `:Ieee754Float64`), and lossless $2^{32}$ / $2^{64}$ bit-exact NaN payload tuples (`:Ieee754BitExact32` / `:Ieee754BitExact64`)
 - Hardened direct-package `:use` symbol isolation across `#strip` and explicit alias blocks, element-wise `HAPPY_PATH_INFERRED` sum-tag elision on discriminated tuple union branches, and Strategy `0x08` self-describing union distinctness verification
