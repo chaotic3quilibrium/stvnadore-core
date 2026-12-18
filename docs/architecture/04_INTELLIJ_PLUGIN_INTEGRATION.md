@@ -2,7 +2,7 @@
 
 - **Document ID**: `STVN-SPEC-04`
 - **Status**: Canonical Specification
-- **Version**: 2.0.0
+- **Version**: 2.0.1
 - **Compliance**: Mandatory across all STVN IDE plugins, language server protocols, and editor integrations.
 
 ---
@@ -13,7 +13,7 @@
 * [STVN Architectural Specification 04: IntelliJ Platform Integration](#stvn-architectural-specification-04-intellij-platform-integration)
   * [1. PSI & Grammar Architecture](#1-psi--grammar-architecture)
   * [2. Canonical IR & PSI Bridge](#2-canonical-ir--psi-bridge)
-  * [3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.0` GA)](#3-vop-hermetic-projection-canonicalization--namespace-browser-200-ga)
+  * [3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.1` GA)](#3-vop-hermetic-projection-canonicalization--namespace-browser-201-ga)
   * [4. Non-Blocking Event Dispatch Thread (EDT) Discipline](#4-non-blocking-event-dispatch-thread-edt-discipline)
   * [5. Sub-Token Diagnostic Precision & Structural Immunity](#5-sub-token-diagnostic-precision--structural-immunity)
   * [6. Interactive Scaffolding & Auto-Healing](#6-interactive-scaffolding--auto-healing)
@@ -43,7 +43,7 @@ The plugin bridges IntelliJ PSI elements with core `org.stvnadore.core.ir` immut
 
 ---
 
-## 3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.0` GA)
+## 3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.1` GA)
 
 `StvnVopProjectionService` and the `STVN >` editor/project context menu (`StvnEditorPopupMenuGroup`, `16` active `<actions>` registrations in `META-INF/plugin.xml`) provide deterministic workspace projection and module inspection:
 1. **Extract Hermetic Schema (`.stvn_d` — `#DEFS` Only):** Traverses transitive `:include` graphs, purges `W003` tautologies, and copies or exports a flattened `#DEFS` schema in **Pretty** or **Compact CAS** format (also bound under **Build | Export Hermetic STVN Schema (`.stvn_d`, Compact CAS)** via `StvnBuildExportSchemaCompactCasAction` for offline and CI/CD repository staging).
@@ -58,7 +58,7 @@ The plugin bridges IntelliJ PSI elements with core `org.stvnadore.core.ir` immut
 To maintain IDE responsiveness and prevent UI freezes:
 * **Background Type Checking**: `StvnExternalAnnotator` runs STVN compilation and Canonical IR lowering off the EDT in a background daemon thread (`doAnnotate()`), applying `AnnotationHolder` visual markers during the EDT pass (`apply()`).
 * **Non-Blocking Projections & Popups**: Hermetic file extraction, `ReadAction.nonBlocking` namespace closure computation, and `STVN Available Packages` workspace scanning execute off the EDT (`ActionUpdateThread.BGT`), committing VFS/Document writes strictly on the EDT inside `WriteCommandAction`.
-* **`2.0.0` GA vs. `2.1.0` Remote Publishing Boundary (`US-PUB-00`)**: Direct IDE HTTP schema repository publishing (`PublishSchemaAction` and `Settings | Tools | STVN Schema Registries`) is intentionally unregistered in `2.0.0` GA and scheduled for `2.1.0`; in `2.0.0` GA, developers export canonical `.stvn_d` Compact CAS preimages via **Extract Hermetic Schema** for offline or CI/CD publication to `stvnadore-repository`.
+* **`2.0.1` GA vs. `2.1.0` Remote Publishing Boundary (`US-PUB-00`)**: Direct IDE HTTP schema repository publishing (`PublishSchemaAction` and `Settings | Tools | STVN Schema Registries`) is intentionally unregistered in `2.0.1` GA and scheduled for `2.1.0`; in `2.0.1` GA, developers export canonical `.stvn_d` Compact CAS preimages via **Extract Hermetic Schema** for offline or CI/CD publication to `stvnadore-repository`.
 
 ---
 

@@ -2,7 +2,7 @@
 
 - **Document ID**: `STVN-SPEC-02`
 - **Status**: Canonical Specification
-- **Version**: 2.0.0
+- **Version**: 2.0.1
 - **Compliance**: Mandatory across all STVN repository servers, storage backends, and deployment topologies.
 
 ---
