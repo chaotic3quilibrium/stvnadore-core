@@ -38,8 +38,10 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -114,6 +116,57 @@ public final class StvnCompiler {
       StvnParserConfig config
   ) {
     return compileTextInternal(input, docPath, config).result();
+  }
+
+  /**
+   * Compiles a root STVN document and any transitively included {@code .stvn_d}/{@code .stvn_di}
+   * modules strictly from an in-memory virtual workspace map without performing filesystem I/O.
+   *
+   * @param workspace      map of virtual file paths to raw UTF-8 STVN contents
+   * @param entryPointPath the virtual path of the root document inside {@code workspace}
+   * @return the monadic compilation result enclosing the lowered IR document and accumulated diagnostics
+   * @throws IllegalArgumentException if {@code entryPointPath} is absent from {@code workspace}
+   * @since 2.1.0
+   */
+  public static StvnCompilationResult<StvnDocument> compileInWorkspace(
+      Map<String, String> workspace,
+      String entryPointPath
+  ) {
+    return compileInWorkspace(workspace, entryPointPath, StvnParserConfig.DEFAULT);
+  }
+
+  /**
+   * Compiles a root STVN document and any transitively included {@code .stvn_d}/{@code .stvn_di}
+   * modules strictly from an in-memory virtual workspace map using the supplied {@link StvnParserConfig}.
+   *
+   * @param workspace      map of virtual file paths to raw UTF-8 STVN contents
+   * @param entryPointPath the virtual path of the root document inside {@code workspace}
+   * @param config         the parser configuration specifying diagnostics threshold and strictness
+   * @return the monadic compilation result enclosing the lowered IR document and accumulated diagnostics
+   * @throws IllegalArgumentException if {@code entryPointPath} is absent from {@code workspace}
+   * @since 2.1.0
+   */
+  public static StvnCompilationResult<StvnDocument> compileInWorkspace(
+      Map<String, String> workspace,
+      String entryPointPath,
+      StvnParserConfig config
+  ) {
+    Map<String, String> normalizedWorkspace = new LinkedHashMap<>();
+    for (var entry : workspace.entrySet()) {
+      normalizedWorkspace.put(StvnSchemaFlattener.normalizePath(entry.getKey()), entry.getValue());
+    }
+    String normEntry = StvnSchemaFlattener.normalizePath(entryPointPath);
+    if (!normalizedWorkspace.containsKey(normEntry)) {
+      throw new IllegalArgumentException("Entry point path not found in workspace: " + entryPointPath);
+    }
+    String rootSource = normalizedWorkspace.get(normEntry);
+    return compileTextInternal(
+        rootSource,
+        normEntry,
+        config,
+        false,
+        Optional.of(normalizedWorkspace)
+    ).result();
   }
 
   /**
@@ -336,7 +389,7 @@ public final class StvnCompiler {
       @Nullable String docPath,
       StvnParserConfig config
   ) {
-    return compileTextInternal(input, docPath, config, false);
+    return compileTextInternal(input, docPath, config, false, Optional.empty());
   }
 
   private static TextCompilationOutcome compileTextInternal(
@@ -344,6 +397,16 @@ public final class StvnCompiler {
       @Nullable String docPath,
       StvnParserConfig config,
       boolean embeddedBinaryDefsMode
+  ) {
+    return compileTextInternal(input, docPath, config, embeddedBinaryDefsMode, Optional.empty());
+  }
+
+  private static TextCompilationOutcome compileTextInternal(
+      String input,
+      @Nullable String docPath,
+      StvnParserConfig config,
+      boolean embeddedBinaryDefsMode,
+      Optional<Map<String, String>> normalizedWorkspace
   ) {
     Objects.requireNonNull(input, "input must not be null");
     Objects.requireNonNull(config, "config must not be null");
@@ -419,9 +482,25 @@ public final class StvnCompiler {
       // Pass 2: Stateless metadata, definitions catalog, and root schema lowering
       StvnDefsLowerer.DefsLoweringResult defsRes;
       try {
-        defsRes = embeddedBinaryDefsMode
-            ? StvnDefsLowerer.lowerEmbeddedBinaryDefs(docCtx, docPath, config, diagnosticBag, unitHasHeaderOrDefsSyntaxError)
-            : StvnDefsLowerer.lowerDocumentHeaderAndDefs(docCtx, docPath, config, diagnosticBag, unitHasHeaderOrDefsSyntaxError);
+        if (embeddedBinaryDefsMode) {
+          defsRes = StvnDefsLowerer.lowerEmbeddedBinaryDefs(
+              docCtx, docPath, config, diagnosticBag, unitHasHeaderOrDefsSyntaxError
+          );
+        } else if (normalizedWorkspace.isPresent()) {
+          String virtualEntry = docPath != null ? docPath : "<in-memory>";
+          defsRes = StvnDefsLowerer.lowerDocumentInWorkspace(
+              docCtx,
+              virtualEntry,
+              normalizedWorkspace.get(),
+              config,
+              diagnosticBag,
+              unitHasHeaderOrDefsSyntaxError
+          );
+        } else {
+          defsRes = StvnDefsLowerer.lowerDocumentHeaderAndDefs(
+              docCtx, docPath, config, diagnosticBag, unitHasHeaderOrDefsSyntaxError
+          );
+        }
       } catch (Throwable t) {
         mapUnexpectedLoweringException(t, input, diagnosticBag);
         return new TextCompilationOutcome(StvnCompilationResult.failure(diagnosticBag.toList()), Optional.empty(), false);

@@ -1,0 +1,25 @@
+{
+  // Modular root schema flattened and pretty-projected into checkout_root.commerce.stvn_d
+  :meta {
+    #name "checkout_root"
+    #domain "commerce"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :include [ "common_money.commerce.stvn_di" ]
+    :use [
+      :org/stvnadore/prelude { #strip }
+      :org/example/money { #strip }
+    ]
+
+    :CartId      :UuidLowerCase
+    :ItemLabel   { #minSize 1 #maxSize 128 } :String
+    :CartLine    :Tuple(:ItemLabel :MoneyAmount)
+    :CartLineSeq { #minSize 1 #maxSize 64 } :Seq(:CartLine)
+    :CheckoutSession :Tuple(
+      :CartId
+      :CartLineSeq
+      :MoneyAmount
+    )
+  }
+}

@@ -47,7 +47,8 @@ public class StvnFixtureDocumentIdentityConformanceTest {
       String fileName = file.getFileName().toString();
       boolean isIrSnapshot = fileName.endsWith(".stvn_ir.stvn_i");
       boolean isSystem = fileName.contains(".stvn_ir.")
-          || fileName.contains(".stvn_core.");
+          || fileName.contains(".stvn_core.")
+          || fileName.contains(".stvn_repo.");
       var config = isSystem ? StvnParserConfig.SYSTEM : StvnParserConfig.DEFAULT;
       String content = Files.readString(file);
       var result = StvnCompiler.compile(content, file.toString(), config);

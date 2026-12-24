@@ -9,12 +9,12 @@
   }
   :type :ErrorContract
   :body [
-    ( #E002 #STVN_SYNTAX_ERROR #ERROR 8 32 357 358 "STVN Syntax Error: unexpected token '}'" )
-    ( #E025 #FENCE_DELIMITER_MISMATCH #ERROR 13 5 477 481 "Rule STR-04 violation" )
-    ( #E025 #FENCE_DELIMITER_MISMATCH #ERROR 16 5 515 521 "Rule STR-04 violation" )
+    ( #E002 #STVN_SYNTAX_ERROR #ERROR 8 32 357 358 "STVN Syntax Error: unexpected token '}'; expected <value>" )
+    ( #E025 #FENCE_DELIMITER_MISMATCH #ERROR 13 5 477 481 "STVN Syntax Error: Rule STR-04 violation: Unfenced block strings are prohibited; multi-line strings must use fenced syntax \"\"\"[TAG]" )
+    ( #E025 #FENCE_DELIMITER_MISMATCH #ERROR 16 5 515 521 "STVN Syntax Error: Rule STR-04 violation: Fenced string delimiter tag must not be empty" )
     ( #E008 #INCOMPATIBLE_METADATA_TYPE #ERROR 8 32 357 358 "Constraint violation (:IsolatedBrokenNum): facet '#size' requires an integer literal, got ''" )
     ( #E028 #ERR_TYPE_MISMATCH #ERROR 19 5 558 564 "Type mismatch: expected scalar :Boolean, found scalar :String literal" )
-    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 20 5 569 573 "Constraint violation (:HealthyRoute): String length 2 violates #minSize constraint (4)" )
-    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 21 5 578 590 "Constraint violation (:FixedFive): Fixed string must be exactly 5 characters long, got 10" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 20 5 569 573 "Constraint violation (:HealthyRoute): String length 2 violates #minSize constraint (4) (Size 2 outside allowable range [4, 8])" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 21 5 578 590 "Constraint violation (:FixedFive): Fixed string must be exactly 5 characters long, got 10 (Size 10 outside allowable range [5, 5])" )
   ]
 }

@@ -2,7 +2,7 @@
 
 - **Document ID**: `STVN-SPEC-03`
 - **Status**: Canonical Specification
-- **Version**: 2.0.1
+- **Version**: 2.1.0
 - **Compliance**: Mandatory across all STVN binary encoders, decoders, zero-copy readers, and wire protocol bindings.
 
 ---
@@ -122,8 +122,8 @@ When Byte 4 Bit 7 (`0x80`) is set:
 ## 3. Zero-Trust Security Enforcement (Strategy `0x07`)
 
 When decoding an STVN binary payload marked with Strategy `0x07` (`ExplicitSha256`):
-1. `StvnBinaryDecoder.open()` reads the header and extracts the embedded 32-byte SHA-256 digest.
-2. The decoder computes the cryptographic SHA-256 digest of the local resolved `StvnSchema` using `StvnSchemaHasher.computeSha256(schema)`.
+1. `StvnBinaryDecoder.open()` reads the header, enforces mandatory Bit 7 CRC-32C trailer integrity (`controlByte = 0x87`), and extracts the embedded 32-byte SHA-256 digest.
+2. The decoder computes the cryptographic SHA-256 digest of the local resolved `StvnSchema` using `StvnSchemaHasher.computeSha256(schema)` (a per-`:Type` wire digest distinct from the file-level `StvnSchemaFlattener.flatten` Document CAS Hash). Remote consumers resolve unknown Strategy `0x07` and Strategy `0x06` digests autonomously via `GET /api/v1/schemas/wire-sha256/{typeHash}` and `GET /api/v1/schemas/wire-uuid/{uuid}`, while Pure-STVN repository control-plane frames (`:org/stvnadore/repo/v1/*`) resolve in `O(1)` memory via `StvnRepoApi.repoApiWireRegistry()`.
 3. If the computed digest does not match the embedded header digest byte-for-byte, the decoder immediately aborts and throws `PoisonedRegistryPayloadException`. Payload bytes are never read or deserialized.
 
 ### Zero-Trust Verification Pipeline

@@ -115,7 +115,7 @@ Under VOP Law 2 (`E008` / `ERR_INLINE_CONST_SCHEMA_PROHIBITED`), constants in `:
 
 STVN natively supports forward-slash (`/`) path-delimited identifiers across definition and value spaces without requiring complex package import hierarchies:
 
-* **Type Path Syntax:** `:net/http/Status`, `:org/example/telemetry/Header` *(Note: `:org/stvnadore/*` is reserved exclusively for the Standard Library Prelude under `E037` / `ERR_RESERVED_PACKAGE_PROHIBITED`.)*
+* **Type Path Syntax:** `:net/http/Status`, `:org/example/telemetry/Header` *(Note: `:org/stvnadore/*` is reserved exclusively for bundled runtime schemas — `:org/stvnadore/prelude/*` and `:org/stvnadore/repo/v1` — under `E037` / `ERR_RESERVED_PACKAGE_PROHIBITED`.)*
 * **Value Path Syntax:** `#net/http/OK`, `#net/http/NotFound`, `#status/v1/ACTIVE`
 
 The leading sigil attaches only to the first segment (e.g., `:net/http/Status`). Infix colons (e.g., `:net:http:Status`) are strictly prohibited. The compiler treats `:net/http/Status` and `:Status` as distinct, non-interchangeable nominal types.
@@ -147,7 +147,7 @@ STVN supports modular namespace organization inside single documents via `:packa
 
 * **LHS FQNI Expansion:** Definitions inside `:package :Prefix { ... }` automatically expand on the LHS to `:Prefix/Name` and `#Prefix/NAME`.
 * **Scope Isolation:** Directives in `:use` inside a package enclosure are isolated to that enclosure. Root `:defs` `:use` directives apply document-globally.
-* **Hermetic Standalone Document Tier (`.stvn`):** Flat payload documents (`.stvn`) prohibit `:include` statements to preserve hermetic runtime integrity.
+* **Hermetic Standalone Document Tier (`.stvn`, `.stvn_d`):** Flat payload and schema documents prohibit `:include` statements to preserve hermetic runtime integrity. Modular `.stvn_di` schema graphs project into human-readable 2-space hermetic `.stvn_d` schemas with verified SHA-256 preimage equivalence via `StvnSchemaFlattener.projectPrettySchema` and `StvnCatalogSchemaValidator.prepareForPublication`.
 
 ### 1.5 Single-Pass Lexing and Zero-Lookahead Disambiguation
 
@@ -580,7 +580,7 @@ The standard library prelude ([StvnPrelude.java](https://github.com/chaotic3quil
 | **`:org/stvnadore/prelude/ieee754/bits/SignalingNan64`** | `:Tuple` | `:Tuple(:SignalingNanTag :Ieee754Sign :SignalingNanPayload64)` |
 | **`:org/stvnadore/prelude/ieee754/bits/Ieee754BitExact64`** | `:Union` | `{ #comparable #FALSE } :Union(:FiniteFloat64 :Ieee754NonNanAlt :QuietNan64 :SignalingNan64)` |
 
-Bare unqualified references (such as `:Port` or `:JsonRfc8259Float64`) without an import trigger `E030` (`ERR_UNKNOWN_TYPE`). To use short lexical names without creating a new nominal brand, import prelude symbols via `:use [ :org/stvnadore/prelude { #strip } ]` (or selective `:use [ :org/stvnadore/prelude/ieee754 { :Ieee754Float64 :YamlFloat } ]`); direct-package `:use` isolation ensures parent package imports never leak nested child sub-packages, and all four Prelude packages have pairwise disjoint short names so simultaneous `{ #strip }` imports never collide. Declaring `:ServicePort :org/stvnadore/prelude/Port` inside `:defs` instead creates a distinct opaque nominal brand (`E027` / `ERR_INCOMPATIBLE_NOMINAL_TYPE` if mixed without explicit re-projection).
+Bare unqualified references (such as `:Port` or `:JsonRfc8259Float64`) without an import trigger `E030` (`ERR_UNKNOWN_TYPE`). To use short lexical names without creating a new nominal brand, import prelude symbols via `:use [ :org/stvnadore/prelude { #strip } ]` (or selective `:use [ :org/stvnadore/prelude/ieee754 { :Ieee754Float64 :YamlFloat } ]`), and import Pure-STVN repository control-plane types (`repo_api_v1.stvn_repo.stvn_d`, [StvnRepoApi.java](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/main/java/org/stvnadore/core/stdlib/StvnRepoApi.java)) via `:use [ :org/stvnadore/repo/v1 { #strip } ]`; direct-package `:use` isolation ensures parent package imports never leak nested child sub-packages or transitive Prelude imports, and all five bundled system packages (`83` nominal types total) have pairwise disjoint short names so simultaneous `{ #strip }` imports never collide. Declaring `:ServicePort :org/stvnadore/prelude/Port` inside `:defs` instead creates a distinct opaque nominal brand (`E027` / `ERR_INCOMPATIBLE_NOMINAL_TYPE` if mixed without explicit re-projection).
 
 ### 8.2 Security Considerations: Case-Explicit `:Sha256LowerCase` / `:Sha256MixedCase` Adoption
 

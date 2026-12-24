@@ -1,0 +1,37 @@
+{
+  :meta {
+    #name "repo_api_v1_schema_detail"
+    #kind #BODY
+  }
+  :defs {
+    :use [ :org/stvnadore/repo/v1 { #strip } ]
+  }
+  :type :SchemaDetail
+  :body (
+    (
+      "orders.commerce.stvn_d"
+      "commerce"
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      #None
+      "2026-12-24T12:00:00Z"
+      0
+    )
+    [ "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210" ]
+    [
+      (
+        ":OrderId"
+        #TYPE
+        #INT
+        #Some "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        #Some "018f4a7c-8b1e-8000-9a2b-3c4d5e6f7081"
+      )
+      (
+        "#DEFAULT_ORDER_ID"
+        #CONSTANT
+        #INT
+        #None
+        #None
+      )
+    ]
+  )
+}

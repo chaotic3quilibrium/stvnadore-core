@@ -200,7 +200,8 @@ public class SpecificationMarkdownSnippetTest {
       Path docPath = sharedTempDir.resolve(effectiveFilename);
       boolean isSystem = effectiveFilename.contains(".stvn_core.")
           || effectiveFilename.contains(".stvn_ir.")
-          || effectiveFilename.contains(".stvn_cas.");
+          || effectiveFilename.contains(".stvn_cas.")
+          || effectiveFilename.contains(".stvn_repo.");
       var config = isSystem ? StvnParserConfig.SYSTEM_STRICT : StvnParserConfig.STRICT;
       boolean allowW003 = rec.rawText().contains("// EXPECTED_W003");
 

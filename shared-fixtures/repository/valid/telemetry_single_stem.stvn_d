@@ -1,0 +1,12 @@
+{
+  :meta {
+    #name "telemetry_single_stem"
+    #domain "observability"
+    #kind #DEFS
+  }
+  :defs {
+    :MetricName  { #minSize 1 #maxSize 128 } :String
+    :SampleTicks { #ns } :TimeEpoch
+    :MetricPoint :Tuple(:MetricName :SampleTicks :Float)
+  }
+}

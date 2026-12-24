@@ -359,6 +359,45 @@ public record StvnDiagnostic(
   }
 
   /**
+   * Creates a dual-attributed diagnostic without an underlying {@link Throwable} cause so Tier 1
+   * callers remain free of {@code null} literals.
+   *
+   * @param message       the descriptive diagnostic message free of parser-generator jargon
+   * @param severity      the diagnostic severity classification
+   * @param line          the 1-based source line index, or {@code -1} if unlocated
+   * @param column        the 0-based character column offset, or {@code -1} if unlocated
+   * @param startOffset   the 0-based inclusive character start offset, or {@code -1} if unlocated
+   * @param endOffset     the 0-based exclusive character end offset, or {@code -1} if unlocated
+   * @param canonicalCode the normative canonical code ({@code E001}–{@code E040}, {@code W001}–{@code W003})
+   * @param symbolicId    the symbolic diagnostic identifier ({@code ERR_*} / {@code WARN_*})
+   * @return an immutable dual-attributed {@link StvnDiagnostic}
+   * @throws IllegalArgumentException if {@code canonicalCode} is not canonical or {@code symbolicId} is blank
+   * @since 2.1.0
+   */
+  public static StvnDiagnostic ofDual(
+      String message,
+      DiagnosticSeverity severity,
+      int line,
+      int column,
+      int startOffset,
+      int endOffset,
+      String canonicalCode,
+      String symbolicId
+  ) {
+    return ofDual(
+        message,
+        severity,
+        line,
+        column,
+        startOffset,
+        endOffset,
+        null,
+        canonicalCode,
+        symbolicId
+    );
+  }
+
+  /**
    * Returns the normative canonical specification code ({@code E001}–{@code E040},
    * {@code W001}–{@code W003}), equivalent to {@link #canonicalCode()}.
    *

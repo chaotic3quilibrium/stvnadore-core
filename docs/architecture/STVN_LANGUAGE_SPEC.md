@@ -1,8 +1,8 @@
 # STVN Language Specification
 
-- **Version:** 2.0.1
+- **Version:** 2.1.0
 - **Document ID:** `STVN-SPEC-LANG-02`
-- **Status:** Canonical Architecture Specification (2.0.1 General Availability)
+- **Status:** Canonical Architecture Specification (2.1.0 General Availability)
 - **Governing Standard:** Simplified Technical English (STE-01 through STE-07)
 - **Foundational Baseline:** `STVN-VOP-MANIFESTO.md` (Canonical Foundation v1.0.0)
 - **Companion Specifications:**
@@ -860,9 +860,9 @@ Like `:include [ includeElement+ ]`, a single `:use [ useElement+ ]` directive a
    The `:use` directive is strictly an in-memory lexical projection and symbol-aliasing mechanism. A `:use` directive **MUST NOT** perform filesystem I/O, external file resolution, or network loading.
 
 - **Hermetic Documents (`.stvn`, `.stvn_d`, `.stvn_b`, `.stvn_bd`):** The target package specified by `useTarget` **MUST** resolve exclusively to:
-    1. A package declared in the standard library prelude (`:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, or `:org/stvnadore/prelude/ieee754/bits`).
-    2. A non-reserved co-located `:package` enclosure that declares at least one `:Type` or `#CONST` symbol (Invariant 11), or a qualified `:defs` symbol prefix declared within the *same* `:defs` block (matching exact or parent hierarchical package prefixes). Targeting any package absent from the prelude catalog and non-empty local `:defs` declarations (including targeting an empty or `:use`-only `:package`) emits `ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT` (`E035`) pinned strictly to `useTarget`.
-- **Modular Documents (`.stvn_i`, `.stvn_di`):** In addition to the prelude catalog and non-reserved non-empty co-located `:defs` packages, `useTarget` may resolve to packages exported into the compilation unit by an explicit `:include` statement. When all `:include` directives succeed, targeting any package absent from the prelude catalog, non-empty local `:defs` declarations, and all `:include` modules (including targeting an empty or `:use`-only `:package`) **MUST** emit `ERR_UNDEFINED_TYPE` (`E030`) pinned strictly to `useTarget`. When one or more `:include` directives fail (`E005` or `E007`), Pass 2 suppresses cascading `E030` diagnostics on non-reserved external package targets (which a failed module might legitimately export), but **MUST ALWAYS** emit `ERR_UNDEFINED_TYPE` (`E030`) on syntactically valid `useTarget` paths inside the closed reserved runtime namespace (`:org/stvnadore` or `:org/stvnadore/*`, under non-system authority) that do not match an authoritative prelude package (`:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, or `:org/stvnadore/prelude/ieee754/bits`), because no user `:include` module can ever legally export `:org/stvnadore/*` (Invariant 8).
+    1. A zero-I/O bundled system package declared in the standard library prelude (`:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, or `:org/stvnadore/prelude/ieee754/bits`) or the bundled repository control-plane schema (`:org/stvnadore/repo/v1`).
+    2. A non-reserved co-located `:package` enclosure that declares at least one `:Type` or `#CONST` symbol (Invariant 11), or a qualified `:defs` symbol prefix declared within the *same* `:defs` block (matching exact or parent hierarchical package prefixes). Targeting any package absent from the bundled system catalogs and non-empty local `:defs` declarations (including targeting an empty or `:use`-only `:package`, or an unpopulated parent prefix such as `:org/stvnadore/repo`) emits `ERR_UNRESOLVED_PACKAGE_IN_HERMETIC_DOCUMENT` (`E035`) pinned strictly to `useTarget`.
+- **Modular Documents (`.stvn_i`, `.stvn_di`):** In addition to the bundled system catalogs and non-reserved non-empty co-located `:defs` packages, `useTarget` may resolve to packages exported into the compilation unit by an explicit `:include` statement. When all `:include` directives succeed, targeting any package absent from the bundled system catalogs, non-empty local `:defs` declarations, and all `:include` modules (including targeting an empty or `:use`-only `:package`) **MUST** emit `ERR_UNDEFINED_TYPE` (`E030`) pinned strictly to `useTarget`. When one or more `:include` directives fail (`E005` or `E007`), Pass 2 suppresses cascading `E030` diagnostics on non-reserved external package targets (which a failed module might legitimately export), but **MUST ALWAYS** emit `ERR_UNDEFINED_TYPE` (`E030`) on syntactically valid `useTarget` paths inside the closed reserved runtime namespace (`:org/stvnadore` or `:org/stvnadore/*`, under non-system authority) that do not match an authoritative bundled system package (`:org/stvnadore/prelude`, `:org/stvnadore/prelude/meta`, `:org/stvnadore/prelude/ieee754`, `:org/stvnadore/prelude/ieee754/bits`, or `:org/stvnadore/repo/v1`), because no user `:include` module can ever legally export `:org/stvnadore/*` (Invariant 8).
 - **Direct-Package Symbol Projection Isolation:** While `useTarget` package-existence validation accepts exact or parent hierarchical package prefixes, `:use` symbol projection (`{ #strip }` and explicit `{ :Orig :Local #ORIG #LOCAL }` alias bindings) binds **strictly direct members** of `useTarget` (whose canonical FQNI carries zero additional `'/'` path separators after `useTarget + "/"`). Importing a parent package (such as `:org/stvnadore/prelude` or `:org/stvnadore/prelude/ieee754`) never leaks symbols declared in nested sub-packages (`:org/stvnadore/prelude/meta` or `:org/stvnadore/prelude/ieee754/bits`).
 
 
@@ -2512,6 +2512,14 @@ $$|\text{FiniteFloat64}| + |\text{Ieee754NonNanAlt}| + |\text{QuietNan64}| + |\t
   )
 }
 ```
+
+### 11.4 Bundled Repository Control-Plane Schema (`repo_api_v1.stvn_repo.stvn_d`)
+
+Alongside the four Standard Library Prelude packages (`prelude.stvn_core.stvn_d`), compliant STVN `2.1.0` runtimes bundle the immutable repository control-plane schema `repo_api_v1.stvn_repo.stvn_d` (`#domain "stvn_repo"`, `#kind #DEFS`, package `:org/stvnadore/repo/v1`, exposed in Java via `org.stvnadore.core.stdlib.StvnRepoApi`):
+
+1. **Hermetic Control-Plane `:use` Resolution:** Hermetic `#BODY` control-plane payloads (`application/stvn`) and modular test contracts may import `:use [ :org/stvnadore/repo/v1 { #strip } ]` (or selective `{ :Orig :Local }` aliases) with zero filesystem or network I/O. Direct-package `:use` isolation (§ 3.9 Invariant 7) ensures `:org/stvnadore/repo/v1` never leaks transitive `:org/stvnadore/prelude/*` bindings into unqualified scope, and all `36` nominal types in `:org/stvnadore/repo/v1` are pairwise disjoint from all `47` Prelude nominal types (`83` distinct short names).
+2. **Pass 4 & Flattener Bundled-Symbol Exclusion:** Like `:org/stvnadore/prelude/*`, `:org/stvnadore/repo/v1/*` definitions are implicit runtime system types and are never inlined into user `:defs` sections during Pass 4 canonicalization (`StvnReachabilityAndCasVerifier`), presentation printing (`AstPrettyPrinter` / `AstCompactPrinter`), or user schema flattening (`StvnSchemaFlattener`). User documents remain barred from declaring `:package :org/stvnadore/*` (`E037`) or `#domain "stvn_*"` (`E038`).
+3. **Strategy `0x06` & `0x07` Pre-Built Wire Registry:** `StvnRepoApi.repoApiWireRegistry()` pre-indexes every `:org/stvnadore/repo/v1/*` nominal type (`:ServerHealth`, `:CatalogPage`, `:SchemaDetail`, `:DryRunVerdict`, `:SandboxRebindReceipt`, `:SandboxResetReceipt`, `:RepoErrorEnvelope`, etc.) by Strategy `0x06` UUIDv8 and Strategy `0x07` SHA-256 digest for `O(1)` zero-trust `0x87` (`application/stvn-bin`) decoding (`STVN-SPEC-02` § 4).
 
 ---
 

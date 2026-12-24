@@ -1,0 +1,17 @@
+{
+  :meta {
+    #name "orders"
+    #domain "valid_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateValidContract
+  :body (
+    "orders.commerce.stvn_d"
+    "commerce"
+    "5da5eff2b68b503cc7f21502aca46ad6411505a3cb90369ad6a4537c7ec8069f"
+[]
+  )
+}

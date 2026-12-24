@@ -1,6 +1,6 @@
 # STVN Core SDK (`stvnadore-core`)
 
-[![STVN Core SDK](https://img.shields.io/badge/STVN-2.0.1-blue.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md)
+[![STVN Core SDK](https://img.shields.io/badge/STVN-2.1.0-blue.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md)
 [![Java Version Compatibility](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/projects/jdk/21/)
 [![Build Verification Status](https://img.shields.io/badge/Tests-2,637%20Passed-green.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/src/test/java/org/stvnadore/core/)
 [![Null Safety](https://img.shields.io/badge/NullMarked-Tier%201%20Soundness-brightgreen.svg)](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/SOUNDNESS_BOUNDARIES.md)
@@ -11,7 +11,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
 
 ---
 
-- Version: 2.0.1 - 2026.12.18
+- Version: 2.1.0 - 2026.12.24
 
 ---
 
@@ -49,6 +49,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
     * [FYI, I'd prefer to move stvnadore-core to an Apache 2.0 license](#fyi-id-prefer-to-move-stvnadore-core-to-an-apache-20-license)
     * [I'm not looking to win the lottery, I just don't want to work for free](#im-not-looking-to-win-the-lottery-i-just-dont-want-to-work-for-free)
 * [Version History](#version-history)
+  * [v2.1.0](#v210)
   * [v2.0.1](#v201)
   * [v2.0.0](#v200)
 <!-- TOC -->
@@ -63,7 +64,7 @@ Add the following Maven dependency to your `pom.xml`:
 <dependency>
     <groupId>io.github.chaotic3quilibrium</groupId>
     <artifactId>stvnadore-core</artifactId>
-    <version>2.0.1</version>
+    <version>2.1.0</version>
 </dependency>
 ```
 
@@ -76,7 +77,7 @@ Add the following Maven dependency to your `pom.xml`:
 The formal specifications governing the STVN grammar, CAS topology, binary protocols, and IDE integration are located in `docs/architecture/`:
 
 1. [01_STVN_SPECIFICATION_OVERVIEW.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/01_STVN_SPECIFICATION_OVERVIEW.md) — Dual-track grammar, Canonical IR records, algebraic sum/product types, and arbitrary bit-widths.
-2. [02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md) — 2/64 filesystem CAS sharding, 2-element envelope framing, PostgreSQL/H2 3-table catalog DDL, and background projection sweeper.
+2. [02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md) — 2/64 filesystem CAS sharding, Pure-STVN `0x87` (`repo_api_v1.stvn_repo.stvn_d`) control-plane REST contracts, PostgreSQL/H2 3-table catalog & wire-hash DDL, `StvnCatalogSchemaValidator`, and `.stvn_di -> .stvn_d` pretty projection.
 3. [03_BINARY_ENCODING_AND_ZERO_TRUST.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/03_BINARY_ENCODING_AND_ZERO_TRUST.md) — Byte 4 1:3:4 control byte architecture, Strategy `0x07` zero-trust verification, and tripartite temporal binary layouts.
 4. [04_INTELLIJ_PLUGIN_INTEGRATION.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/04_INTELLIJ_PLUGIN_INTEGRATION.md) — Grammar-Kit PSI tree, EDT discipline, sub-token diagnostic annotator, VOP hermetic projection actions, and 3-scope Namespace Dependencies Browser.
 5. [SOUNDNESS_BOUNDARIES.md](https://github.com/chaotic3quilibrium/stvnadore-core/blob/main/docs/architecture/SOUNDNESS_BOUNDARIES.md) — Nullability invariants, Tier 1 soundness, and JSpecify 1.0.0 boundary definitions.
@@ -277,7 +278,7 @@ Data models represent pure, immutable values:
 
 * **Deterministic Sequenced Ordering**: Collections in the Canonical IR (`StvnSeq`, `StvnSet`, and `StvnMap` in `org.stvnadore.core.ir.StvnValue`) preserve deterministic insertion order using deeply immutable unmodifiable lists.
 * **Invertible Bidirectional Maps (`{ #invertible } :Map`)**: Enforces dual-set uniqueness: all keys must be unique **and** all values must be unique. Duplicate values trigger `E018` (`INVERTIBLE_MAP_DUPLICATE`).
-* **Content-Addressable Storage (CAS)**: `StvnCompiler.computeCasFingerprint(StvnDocument)` and `StvnCompiler.computeCasFingerprint(StvnValue)` compute deterministic 32-byte SHA-256 digests over canonical IR serializations, while `StvnSchemaFlattener.flatten` produces zero-bracket-padded hermetic `.stvn_d` preimages for `2/64` repository CAS storage.
+* **Content-Addressable Storage (CAS) & Pretty Projection**: `StvnCompiler.computeCasFingerprint(StvnDocument)` and `StvnCompiler.computeCasFingerprint(StvnValue)` compute deterministic 32-byte SHA-256 digests over canonical IR serializations, `StvnSchemaFlattener.flatten` produces zero-bracket-padded hermetic `.stvn_d` preimages for `2/64` repository CAS storage, `StvnSchemaFlattener.projectPrettySchema` projects modular `.stvn_di` graphs into CAS-invariant 2-space `.stvn_d` files, and `StvnCatalogSchemaValidator` + `StvnRepoApi` (`:org/stvnadore/repo/v1`) unify offline and server schema registry validation.
 
 ### 3. Arbitrary Bit-Width Numeric Systems
 
@@ -431,6 +432,13 @@ Please email: <jim.oflaherty.jr+scrml@gmail.com>, letting us know what license y
 ---
 
 # Version History
+
+## v2.1.0
+
+- 2026.12.24
+- Bundled normative repository control-plane schema `repo_api_v1.stvn_repo.stvn_d` (`:package :org/stvnadore/repo/v1`, `36` nominal types) and exposed Tier 1 `org.stvnadore.core.stdlib.StvnRepoApi` with pre-compiled `StvnDocument`/`StvnDefsCatalog`, 64-hex Document CAS Hash, `O(1)` Strategy `0x06`/`0x07` `StvnSchemaRegistry`, bijective `SymbolRootKind` mapper, and hermetic `#BODY` control-plane text formatting
+- Whitelisted zero-I/O `:use [ :org/stvnadore/repo/v1 { #strip } ]` resolution in hermetic and modular compilation units without leaking transitive Prelude symbols, while excluding `:org/stvnadore/repo/v1/*` from user `:defs` during Pass 4 canonicalization, presentation printing, and user schema flattening
+- Added shared Tier 1 `org.stvnadore.core.validation.StvnCatalogSchemaValidator` (`CatalogValidationOutcome`) and fine-grained `0`-based USV `StvnDocumentMeta` coordinate spans (`keywordSpan`, `nameValueSpan`, `domainValueSpan`, `kindFacetSpan`) enforcing 1:1 Perimeter, Gate 1, and Gate 2 validation (`E001`–`E040`, including `W001 -> E031` `#name` and `E033` `#domain` promotion) plus `StvnSchemaFlattener.projectPrettySchema` CAS-invariant `.stvn_di -> .stvn_d` projection
 
 ## v2.0.1
 

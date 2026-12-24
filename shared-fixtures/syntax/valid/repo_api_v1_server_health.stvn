@@ -1,0 +1,21 @@
+{
+  :meta {
+    #name "repo_api_v1_server_health"
+    #kind #BODY
+  }
+  :defs {
+    :use [ :org/stvnadore/repo/v1 { #strip } ]
+  }
+  :type :ServerHealth
+  :body (
+    "2.1.0"
+    "2.1.0"
+    #IMMUTABLE
+    #API_TOKEN
+    #FALSE
+    #TRUE
+    #TRUE
+    #Some "ci_publisher"
+    [ "commerce" "observability" ]
+  )
+}

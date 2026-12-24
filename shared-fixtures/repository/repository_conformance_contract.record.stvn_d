@@ -1,0 +1,29 @@
+{
+  // repository_conformance_contract.record.stvn_d
+  :meta {
+    #name "repository_conformance_contract"
+    #domain "record"
+    #kind #DEFS
+  }
+  :defs {
+    :use [
+      :org/stvnadore/prelude { #strip }
+      :org/stvnadore/prelude/meta { #strip }
+      :org/stvnadore/repo/v1 { #strip }
+    ]
+
+    :GateValidContract :Tuple(
+      :SchemaFileId
+      :StvnPosixId64
+      :Sha256LowerCase
+      :CompileDiagnosticList
+    )
+
+    :GateRejectionContract :NonEmptyDiagnosticList
+
+    :WireDigestManifest :Tuple(
+      :Sha256LowerCase
+      :SymbolSummaryList
+    )
+  }
+}

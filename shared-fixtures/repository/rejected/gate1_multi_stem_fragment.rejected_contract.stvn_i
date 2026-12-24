@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "gate1_multi_stem_fragment"
+    #domain "rejected_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateRejectionContract
+  :body [
+    (
+      "Invalid filename stem 'gate1_multi_stem_fragment.a.b.stvn_d': found 3 dot-separated stem segments before '.stvn_d'; filename must contain exactly one or two dot-separated stem segments (<name>.<ext> or <name>.<domain>.<ext>)"
+      #Some ( 2 2 4 9 )
+      #Some "E032"
+      #Some "ERR_INVALID_FILENAME_STEM"
+    )
+  ]
+}

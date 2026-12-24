@@ -1,0 +1,24 @@
+{
+  // 🛰️ Canonical commerce order schema preserving authored comments
+  :meta {
+    #name "orders"
+    #domain "commerce"
+    #kind #DEFS
+  }
+  :defs {
+    :use [ :org/stvnadore/prelude { #strip } ]
+
+    :OrderId       { #unsigned #size 64 #minIncl 1 } :Int
+    :CustomerEmail :EmailLowerCase
+    :SkuCode       { #minSize 3 #maxSize 32 } :String
+    :LineQuantity  { #unsigned #size 16 #minIncl 1 } :Int
+    :OrderLine     :Tuple(:SkuCode :LineQuantity :Currency)
+    :OrderLineList { #minSize 1 #maxSize 256 } :Seq(:OrderLine)
+
+    :OrderRecord :Tuple(
+      :OrderId
+      :CustomerEmail
+      :OrderLineList
+    )
+  }
+}

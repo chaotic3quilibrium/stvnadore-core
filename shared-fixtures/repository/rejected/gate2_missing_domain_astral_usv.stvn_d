@@ -1,0 +1,10 @@
+// 🛰️🚀🧪 Astral supplementary UTF-8 header before :meta
+{
+  :meta {
+    #name "gate2_missing_domain_astral_usv"
+    #kind #DEFS
+  }
+  :defs {
+    :OrderId { #unsigned #size 64 } :Int
+  }
+}

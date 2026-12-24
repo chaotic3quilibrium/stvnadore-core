@@ -29,6 +29,7 @@ import org.stvnadore.core.parser.StvnLexer;
 import org.stvnadore.core.parser.StvnParser;
 import org.stvnadore.core.parser.StvnSyntaxErrorSanitizer;
 import org.stvnadore.core.stdlib.StvnPrelude;
+import org.stvnadore.core.stdlib.StvnRepoApi;
 import org.stvnadore.core.validation.CircularReferenceException;
 import org.stvnadore.core.validation.CyclicDependencyException;
 import org.stvnadore.core.validation.DiagnosticBag;
@@ -384,8 +385,74 @@ public final class StvnDefsLowerer {
   ) {
     Objects.requireNonNull(doc, "doc must not be null");
     Objects.requireNonNull(diagnosticBag, "diagnosticBag must not be null");
-    ModuleCompilationContext moduleCtx = new ModuleCompilationContext(StvnParserConfig.SYSTEM_STRICT, true);
+    ModuleCompilationContext moduleCtx = new ModuleCompilationContext(StvnParserConfig.SYSTEM_STRICT, true, false, null, false);
     return lowerDocumentUnit(doc, null, moduleCtx, diagnosticBag, false, false, false).toPublicResult();
+  }
+
+  /**
+   * Bootstraps the bundled repository control-plane schema ({@code repo_api_v1.stvn_repo.stvn_d})
+   * after {@link StvnPrelude} is initialized without recursively accessing {@link StvnRepoApi#repoApiCatalog()}.
+   *
+   * @param doc           the parsed {@code repo_api_v1} ANTLR context
+   * @param diagnosticBag the diagnostic accumulator
+   * @return the lowered repository control-plane definitions result
+   * @since 2.1.0
+   */
+  public static DefsLoweringResult lowerRepoApiBootstrap(
+      StvnParser.StvnDocumentContext doc,
+      DiagnosticBag diagnosticBag
+  ) {
+    Objects.requireNonNull(doc, "doc must not be null");
+    Objects.requireNonNull(diagnosticBag, "diagnosticBag must not be null");
+    ModuleCompilationContext moduleCtx = new ModuleCompilationContext(
+        StvnParserConfig.SYSTEM_STRICT,
+        false,
+        true,
+        null,
+        false
+    );
+    return lowerDocumentUnit(
+        doc,
+        StvnVocabulary.REPO_API_V1_FILENAME,
+        moduleCtx,
+        diagnosticBag,
+        false,
+        false,
+        false
+    ).toPublicResult();
+  }
+
+  /**
+   * Resolves the {@code 0}-based Unicode Scalar Value (USV) coordinate span of the root opening
+   * brace {@code '{'} (or leading non-comment token) of {@code rawSource} for Gate 1/2 diagnostics.
+   *
+   * @param rawSource the raw UTF-8 STVN source text
+   * @return the {@code 0}-based USV {@link StvnDocumentMeta.SourceSpan}
+   * @since 2.1.0
+   */
+  public static StvnDocumentMeta.SourceSpan findRootAnchorSourceSpan(String rawSource) {
+    Objects.requireNonNull(rawSource, "rawSource must not be null");
+    if (rawSource.isEmpty()) {
+      return new StvnDocumentMeta.SourceSpan(1, 0, 0, 0);
+    }
+    StvnLexer lexer = new StvnLexer(CharStreams.fromString(rawSource));
+    lexer.removeErrorListeners();
+    Token tok = lexer.nextToken();
+    while (tok != null && tok.getType() != Token.EOF) {
+      if (tok.getChannel() == Token.DEFAULT_CHANNEL && tok.getStartIndex() >= 0) {
+        int start = tok.getStartIndex();
+        int end = Math.max(start + 1, tok.getStopIndex() + 1);
+        return new StvnDocumentMeta.SourceSpan(
+            Math.max(1, tok.getLine()),
+            Math.max(0, tok.getCharPositionInLine()),
+            start,
+            end
+        );
+      }
+      tok = lexer.nextToken();
+    }
+    int usvLen = rawSource.codePointCount(0, rawSource.length());
+    return new StvnDocumentMeta.SourceSpan(1, 0, 0, Math.min(1, usvLen));
   }
 
   /**
@@ -553,17 +620,76 @@ public final class StvnDefsLowerer {
       Map<String, String> normalizedVirtualWorkspace,
       DiagnosticBag diagnosticBag
   ) {
+    return lowerForFlattener(doc, rootVirtualPath, normalizedVirtualWorkspace, StvnParserConfig.DEFAULT, diagnosticBag);
+  }
+
+  /**
+   * Lowers the {@code :meta} and {@code :defs} sections of a parsed STVN document against an
+   * in-memory virtual workspace for {@link org.stvnadore.core.StvnSchemaFlattener} using the
+   * supplied {@link StvnParserConfig}.
+   *
+   * @param doc                        the parsed ANTLR root document context
+   * @param rootVirtualPath            the POSIX-normalized virtual root file path
+   * @param normalizedVirtualWorkspace map of POSIX-normalized virtual paths to raw STVN contents
+   * @param config                     the active parser configuration
+   * @param diagnosticBag              the diagnostic accumulator
+   * @return the lowered {@link DefsLoweringResult}
+   * @since 2.1.0
+   */
+  public static DefsLoweringResult lowerForFlattener(
+      StvnParser.StvnDocumentContext doc,
+      String rootVirtualPath,
+      Map<String, String> normalizedVirtualWorkspace,
+      StvnParserConfig config,
+      DiagnosticBag diagnosticBag
+  ) {
     Objects.requireNonNull(doc, "doc must not be null");
     Objects.requireNonNull(rootVirtualPath, "rootVirtualPath must not be null");
     Objects.requireNonNull(normalizedVirtualWorkspace, "normalizedVirtualWorkspace must not be null");
+    Objects.requireNonNull(config, "config must not be null");
     Objects.requireNonNull(diagnosticBag, "diagnosticBag must not be null");
 
     ModuleCompilationContext moduleCtx = new ModuleCompilationContext(
-        StvnParserConfig.DEFAULT, false, normalizedVirtualWorkspace, true
+        config, false, false, normalizedVirtualWorkspace, true
     );
     moduleCtx.activeVirtualPaths.add(rootVirtualPath);
     moduleCtx.activeRawPaths.add(rootVirtualPath);
     return lowerDocumentUnit(doc, rootVirtualPath, moduleCtx, diagnosticBag, false, false, false).toPublicResult();
+  }
+
+  /**
+   * Lowers the {@code :meta}, {@code :defs}, and root {@code :type} sections of a parsed STVN document
+   * against an in-memory virtual workspace with full document-identity and section-eligibility checks.
+   *
+   * @param doc                        the parsed ANTLR root document context
+   * @param rootVirtualPath            the POSIX-normalized virtual root file path
+   * @param normalizedVirtualWorkspace map of POSIX-normalized virtual paths to raw STVN contents
+   * @param config                     the active parser configuration
+   * @param diagnosticBag              the diagnostic accumulator
+   * @param unitHasPass1SyntaxError    {@code true} if Pass 1 recorded a syntax error on the root unit
+   * @return the lowered {@link DefsLoweringResult}
+   * @since 2.1.0
+   */
+  public static DefsLoweringResult lowerDocumentInWorkspace(
+      StvnParser.StvnDocumentContext doc,
+      String rootVirtualPath,
+      Map<String, String> normalizedVirtualWorkspace,
+      StvnParserConfig config,
+      DiagnosticBag diagnosticBag,
+      boolean unitHasPass1SyntaxError
+  ) {
+    Objects.requireNonNull(doc, "doc must not be null");
+    Objects.requireNonNull(rootVirtualPath, "rootVirtualPath must not be null");
+    Objects.requireNonNull(normalizedVirtualWorkspace, "normalizedVirtualWorkspace must not be null");
+    Objects.requireNonNull(config, "config must not be null");
+    Objects.requireNonNull(diagnosticBag, "diagnosticBag must not be null");
+
+    ModuleCompilationContext moduleCtx = new ModuleCompilationContext(
+        config, false, false, normalizedVirtualWorkspace, false
+    );
+    moduleCtx.activeVirtualPaths.add(rootVirtualPath);
+    moduleCtx.activeRawPaths.add(rootVirtualPath);
+    return lowerDocumentUnit(doc, rootVirtualPath, moduleCtx, diagnosticBag, false, false, unitHasPass1SyntaxError).toPublicResult();
   }
 
   /**
@@ -811,6 +937,7 @@ public final class StvnDefsLowerer {
   private static final class ModuleCompilationContext {
     final StvnParserConfig config;
     final boolean bootstrapPreludeMode;
+    final boolean bootstrapRepoApiMode;
     final @Nullable Map<String, String> virtualWorkspace;
     final boolean flattenerMode;
     final List<Path> activeCanonicalPaths = new ArrayList<>();
@@ -820,23 +947,35 @@ public final class StvnDefsLowerer {
     final Map<String, CompiledUnit> compiledVirtualModuleCache = new HashMap<>();
 
     ModuleCompilationContext(StvnParserConfig config, boolean bootstrapPreludeMode) {
-      this(config, bootstrapPreludeMode, null, false);
+      this(config, bootstrapPreludeMode, false, null, false);
     }
 
     ModuleCompilationContext(
         StvnParserConfig config,
         boolean bootstrapPreludeMode,
+        boolean bootstrapRepoApiMode,
         @Nullable Map<String, String> virtualWorkspace,
         boolean flattenerMode
     ) {
       this.config = config;
       this.bootstrapPreludeMode = bootstrapPreludeMode;
+      this.bootstrapRepoApiMode = bootstrapRepoApiMode;
       this.virtualWorkspace = virtualWorkspace;
       this.flattenerMode = flattenerMode;
     }
 
     boolean isSystemAuthority() {
-      return bootstrapPreludeMode || config.systemMode();
+      return bootstrapPreludeMode || bootstrapRepoApiMode || config.systemMode();
+    }
+
+    boolean isBundledSystemUsePackage(String targetPackage) {
+      if (bootstrapPreludeMode) {
+        return false;
+      }
+      if (StvnPrelude.isPreludePackageTarget(targetPackage)) {
+        return true;
+      }
+      return !bootstrapRepoApiMode && StvnRepoApi.isRepoApiPackageTarget(targetPackage);
     }
   }
 
@@ -2144,17 +2283,24 @@ public final class StvnDefsLowerer {
     }
 
     Span metaSpan = Span.ofContext(metaEntry);
-    StvnDocumentMeta.SourceSpan irMetaSpan = new StvnDocumentMeta.SourceSpan(
-        metaSpan.line(),
-        metaSpan.column(),
-        metaSpan.start(),
-        metaSpan.end()
-    );
+    Span kwSpan = kwMetaSpan(metaEntry);
+    StvnDocumentMeta.SourceSpan irMetaSpan = toIrSourceSpan(metaSpan);
+    StvnDocumentMeta.SourceSpan irKeywordSpan = toIrSourceSpan(kwSpan);
+    Optional<StvnDocumentMeta.SourceSpan> irNameSpan =
+        nameNode != null ? Optional.of(toIrSourceSpan(Span.ofContext(nameNode))) : Optional.empty();
+    Optional<StvnDocumentMeta.SourceSpan> irDomainSpan =
+        domainNode != null ? Optional.of(toIrSourceSpan(Span.ofContext(domainNode))) : Optional.empty();
+    Optional<StvnDocumentMeta.SourceSpan> irKindSpan =
+        kindNode != null ? Optional.of(toIrSourceSpan(Span.ofContext(kindNode))) : Optional.empty();
     Optional<StvnDocumentMeta> loweredMeta = Optional.of(new StvnDocumentMeta(
         Optional.ofNullable(declaredName),
         Optional.ofNullable(declaredDomain),
         Optional.ofNullable(declaredKind),
-        Optional.of(irMetaSpan)
+        Optional.of(irMetaSpan),
+        Optional.of(irKeywordSpan),
+        irNameSpan,
+        irDomainSpan,
+        irKindSpan
     ));
     Optional<StvnDocumentKind> effectiveKind = declaredKind != null
         ? Optional.of(declaredKind)
@@ -2172,6 +2318,10 @@ public final class StvnDefsLowerer {
             || expectedKindOpt.get() == StvnDocumentKind.DEFS_INCLUDE
             || expectedKindOpt.get() == StvnDocumentKind.BODY_INCLUDE
             || ".stvn_b".equals(ext));
+  }
+
+  private static StvnDocumentMeta.SourceSpan toIrSourceSpan(Span span) {
+    return new StvnDocumentMeta.SourceSpan(span.line(), span.column(), span.start(), span.end());
   }
 
   private static Span kwMetaSpan(StvnParser.MetaEntryContext metaEntry) {
@@ -2724,14 +2874,14 @@ public final class StvnDefsLowerer {
             continue;
           }
           String target = useElem.useTarget().getText();
-          boolean isPrelude = !moduleCtx.bootstrapPreludeMode && StvnPrelude.isPreludePackageTarget(target);
+          boolean isBundledSystem = moduleCtx.isBundledSystemUsePackage(target);
           boolean isClosedReservedTarget = !moduleCtx.isSystemAuthority() && isReservedPackage(target);
           if (anyIncludeFailed && !isClosedReservedTarget) {
             continue;
           }
           boolean isLocal = matchesDeclaredOrParentPackage(target, locallyDeclaredPackages);
           boolean isImported = matchesDeclaredOrParentPackage(target, importedPackages);
-          if (!isPrelude && !isLocal && !isImported) {
+          if (!isBundledSystem && !isLocal && !isImported) {
             Span sp = Span.ofContext(useElem.useTarget());
             diagnosticBag.addError(
                 "Unresolved package in " + StvnVocabulary.KEYWORD_USE + " directive: '" + target
@@ -3287,9 +3437,9 @@ public final class StvnDefsLowerer {
         }
         boolean isHermetic = isHermeticUnit();
         if (isHermetic) {
-          boolean isPrelude = !moduleCtx.bootstrapPreludeMode && StvnPrelude.isPreludePackageTarget(target);
+          boolean isBundledSystem = moduleCtx.isBundledSystemUsePackage(target);
           boolean isLocal = matchesDeclaredOrParentPackage(target, locallyDeclaredPackages);
-          if (!isPrelude && !isLocal) {
+          if (!isBundledSystem && !isLocal) {
             Span sp = Span.ofContext(useElem.useTarget());
             diagnosticBag.addError(
                 "Scoped " + StvnVocabulary.KEYWORD_USE
@@ -3936,6 +4086,15 @@ public final class StvnDefsLowerer {
         for (String pConst : preludeCat.constants().keySet()) {
           availableConstFqnis.put(pConst, "Prelude::" + pConst);
         }
+        if (!moduleCtx.bootstrapRepoApiMode) {
+          StvnDefsCatalog repoApiCat = StvnRepoApi.repoApiCatalog();
+          for (String rType : repoApiCat.nominalTypes().keySet()) {
+            availableTypeFqnis.put(rType, "RepoApi::" + rType);
+          }
+          for (String rConst : repoApiCat.constants().keySet()) {
+            availableConstFqnis.put(rConst, "RepoApi::" + rConst);
+          }
+        }
       }
       for (var entry : packagedImportPool.entrySet()) {
         if (entry.getValue() != null) {
@@ -4233,6 +4392,10 @@ public final class StvnDefsLowerer {
       if (!moduleCtx.bootstrapPreludeMode && fqni.startsWith(PRELUDE_PKG_ROOT + "/")) {
         return StvnPrelude.preludeCatalog().findType(fqni);
       }
+      if (!moduleCtx.bootstrapPreludeMode && !moduleCtx.bootstrapRepoApiMode
+          && StvnRepoApi.isRepoApiSymbolFqni(fqni)) {
+        return StvnRepoApi.repoApiCatalog().findType(fqni);
+      }
       return Optional.empty();
     }
 
@@ -4337,6 +4500,10 @@ public final class StvnDefsLowerer {
       if (!moduleCtx.bootstrapPreludeMode && fqni.startsWith(preludeConstPrefix)) {
         return StvnPrelude.preludeCatalog().findConstant(fqni);
       }
+      if (!moduleCtx.bootstrapPreludeMode && !moduleCtx.bootstrapRepoApiMode
+          && StvnRepoApi.isRepoApiConstantFqni(fqni)) {
+        return StvnRepoApi.repoApiCatalog().findConstant(fqni);
+      }
       return Optional.empty();
     }
 
@@ -4400,6 +4567,13 @@ public final class StvnDefsLowerer {
         Optional<StvnSchema> pOpt = StvnPrelude.preludeCatalog().findType(fqni);
         if (pOpt.isPresent()) {
           return Optional.of(new LoweredSchemaBundle(pOpt.get(), inferLedgerFromSchema(pOpt.get())));
+        }
+      }
+      if (!moduleCtx.bootstrapPreludeMode && !moduleCtx.bootstrapRepoApiMode
+          && StvnRepoApi.isRepoApiSymbolFqni(fqni)) {
+        Optional<StvnSchema> rOpt = StvnRepoApi.repoApiCatalog().findType(fqni);
+        if (rOpt.isPresent()) {
+          return Optional.of(new LoweredSchemaBundle(rOpt.get(), inferLedgerFromSchema(rOpt.get())));
         }
       }
       return Optional.empty();

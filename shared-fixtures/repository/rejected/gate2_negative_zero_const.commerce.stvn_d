@@ -1,0 +1,11 @@
+{
+  :meta {
+    #name "gate2_negative_zero_const"
+    #domain "commerce"
+    #kind #DEFS
+  }
+  :defs {
+    :Ratio :Float
+    #BAD_NEGATIVE_ZERO :Ratio -0.0
+  }
+}

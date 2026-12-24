@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "gate2_name_mismatch_promoted"
+    #domain "rejected_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateRejectionContract
+  :body [
+    (
+      "Declared #name 'divergent_schema_name' does not match filename stem slot 0 'gate2_name_mismatch_promoted'"
+      #Some ( 3 10 22 45 )
+      #Some "E031"
+      #Some "ERR_SCHEMA_IDENTITY_MISMATCH"
+    )
+  ]
+}

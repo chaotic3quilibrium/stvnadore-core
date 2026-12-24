@@ -1,0 +1,12 @@
+{
+  :meta {
+    #name "reserved_package_repo_api_v1"
+    #domain "commerce"
+    #kind #DEFS
+  }
+  :defs {
+    :package :org/stvnadore/repo/v1 {
+      :SpoofedServerHealth :Int
+    }
+  }
+}

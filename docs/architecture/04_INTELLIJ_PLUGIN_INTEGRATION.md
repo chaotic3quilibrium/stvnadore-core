@@ -2,7 +2,7 @@
 
 - **Document ID**: `STVN-SPEC-04`
 - **Status**: Canonical Specification
-- **Version**: 2.0.1
+- **Version**: 2.1.0
 - **Compliance**: Mandatory across all STVN IDE plugins, language server protocols, and editor integrations.
 
 ---
@@ -39,7 +39,7 @@ The STVN IntelliJ plugin implements language parsing via Grammar-Kit (`stvn.bnf`
 The plugin bridges IntelliJ PSI elements with core `org.stvnadore.core.ir` immutable Canonical IR records (`StvnDocument`, `StvnDefsCatalog`, `StvnSchema`, and `StvnValue`):
 * PSI elements provide source text offsets, file references, and syntax highlighting spans.
 * Core Canonical IR records provide ANTLR-decoupled, CPU-bias-free (`BigInteger` / `BigDecimal`) type resolution, algebraic validation, fault-isolated recovery (`PoisonedSchema`, `StvnErrorValue`), and binary serialization logic.
-* `StvnCompiledDocumentCache` memoizes compilation outcomes per PSI modification stamp, while `StvnSourceOffsets` converts Unicode scalar value (USV) diagnostics to UTF-16 editor offsets with zero surrogate drift across **30** local inspections, **15** intention actions, and **16** active action/menu registrations.
+* `StvnCompiledDocumentCache` memoizes compilation outcomes per PSI modification stamp, `StvnPreludeBridge` exposes bundled system schemas (`StvnPrelude` `:org/stvnadore/prelude/*` and `StvnRepoApi` `:org/stvnadore/repo/v1`) for zero-I/O `:use` resolution, and `StvnSourceOffsets` converts Unicode scalar value (USV) diagnostics to UTF-16 editor offsets with zero surrogate drift across **30** local inspections, **15** intention actions, and active editor/project actions.
 
 ---
 
@@ -58,7 +58,7 @@ The plugin bridges IntelliJ PSI elements with core `org.stvnadore.core.ir` immut
 To maintain IDE responsiveness and prevent UI freezes:
 * **Background Type Checking**: `StvnExternalAnnotator` runs STVN compilation and Canonical IR lowering off the EDT in a background daemon thread (`doAnnotate()`), applying `AnnotationHolder` visual markers during the EDT pass (`apply()`).
 * **Non-Blocking Projections & Popups**: Hermetic file extraction, `ReadAction.nonBlocking` namespace closure computation, and `STVN Available Packages` workspace scanning execute off the EDT (`ActionUpdateThread.BGT`), committing VFS/Document writes strictly on the EDT inside `WriteCommandAction`.
-* **`2.0.1` GA vs. `2.1.0` Remote Publishing Boundary (`US-PUB-00`)**: Direct IDE HTTP schema repository publishing (`PublishSchemaAction` and `Settings | Tools | STVN Schema Registries`) is intentionally unregistered in `2.0.1` GA and scheduled for `2.1.0`; in `2.0.1` GA, developers export canonical `.stvn_d` Compact CAS preimages via **Extract Hermetic Schema** for offline or CI/CD publication to `stvnadore-repository`.
+* **Pre-Flight Schema Repository Publishing (`2.1.0`)**: `PublishSchemaAction` and `Settings | Tools | STVN Schema Registries` execute offline Gate 1/2 validation and CAS-invariant `.stvn_di -> .stvn_d` pretty projection off the EDT via `StvnCatalogSchemaValidator.prepareForPublication` before dispatching Pure-STVN `0x87` (`repo_api_v1.stvn_repo.stvn_d`) dry-run and publish requests to `stvnadore-repository`.
 
 ---
 

@@ -1,0 +1,10 @@
+{
+  :meta {
+    #name "gate1_instance_extension"
+    #domain "commerce"
+    #kind #DEFS
+  }
+  :defs {
+    :OrderId { #unsigned #size 64 } :Int
+  }
+}

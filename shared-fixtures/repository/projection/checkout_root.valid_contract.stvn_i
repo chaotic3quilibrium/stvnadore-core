@@ -1,0 +1,17 @@
+{
+  :meta {
+    #name "checkout_root"
+    #domain "valid_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateValidContract
+  :body (
+    "checkout_root.commerce.stvn_d"
+    "commerce"
+    "8b55cf71eec8f914b43e31ab2b8839f32dfc00908a871e1ca4a3040005c2b5c1"
+[]
+  )
+}

@@ -1,0 +1,15 @@
+{
+  :meta {
+    #name "reserved_package_repo_api_v1"
+    #domain "contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "error_contract.stvn_d" ]
+  }
+  :type :ErrorContract
+  :body [
+    ( #W002 #WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME #WARNING 4 13 65 75 "Declared #domain 'commerce' is omitted from filename stem slot 1" )
+    ( #E037 #ERR_RESERVED_PACKAGE_PROHIBITED #ERROR 8 14 119 141 "Reserved package namespace prohibited: ':org/stvnadore/repo/v1' is reserved for runtime and standard library definitions" )
+  ]
+}

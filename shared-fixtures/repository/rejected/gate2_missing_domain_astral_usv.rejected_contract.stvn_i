@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "gate2_missing_domain_astral_usv"
+    #domain "rejected_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateRejectionContract
+  :body [
+    (
+      "Repository schema must declare explicit #name and #domain facets in :meta; anonymous wildcards are prohibited"
+      #Some ( 3 2 59 64 )
+      #Some "E031"
+      #Some "ERR_SCHEMA_IDENTITY_MISMATCH"
+    )
+  ]
+}

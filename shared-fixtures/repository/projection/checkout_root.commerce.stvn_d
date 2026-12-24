@@ -1,0 +1,18 @@
+{
+  :meta {
+    #name "checkout_root"
+    #domain "commerce"
+    #kind #DEFS
+  }
+  :defs {
+    :CartId { #minSize 36 #maxSize 36 #regex "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" } :String
+    :ItemLabel { #minSize 1 #maxSize 128 } :String
+    :org/example/money/IsoCurrencyCode { #minSize 3 #maxSize 3 #regex "^[A-Z]{3}$" } :String
+    :org/example/money/MinorUnits { #unsigned #size 64 } :Int
+    :org/example/money/MoneyAmount :Tuple(:org/example/money/IsoCurrencyCode :org/example/money/MinorUnits :org/stvnadore/prelude/Currency)
+    :CartLine :Tuple(:ItemLabel :org/example/money/MoneyAmount)
+    :CartLineSeq { #minSize 1 #maxSize 64 } :Seq(:CartLine)
+    :CheckoutSession :Tuple(:CartId :CartLineSeq :org/example/money/MoneyAmount)
+    #org/example/money/USD_CODE :org/example/money/IsoCurrencyCode "USD"
+  }
+}

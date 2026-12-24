@@ -90,6 +90,35 @@ public final class StvnBinaryDecoder {
   }
 
   /**
+   * Builds an immutable {@code O(1)} {@link StvnSchemaRegistry} indexing every nominal type in
+   * {@code catalog} by both its Strategy {@code 0x06} {@link SchemaIdentityStrategy.ExplicitUuid}
+   * UUIDv8 fingerprint and its Strategy {@code 0x07} {@link SchemaIdentityStrategy.ExplicitSha256}
+   * 32-byte SHA-256 digest.
+   *
+   * @param catalog the lowered definitions catalog to index
+   * @return an immutable {@link StvnSchemaRegistry} supporting {@code O(1)} UUIDv8 and SHA-256 lookup
+   * @since 2.1.0
+   */
+  public static StvnSchemaRegistry createCatalogWireRegistry(StvnDefsCatalog catalog) {
+    Objects.requireNonNull(catalog, "catalog must not be null");
+    Map<UUID, StvnSchema> byUuid = new HashMap<>();
+    Map<ByteBuffer, StvnSchema> bySha256 = new HashMap<>();
+    for (StvnSchema schema : catalog.nominalTypes().values()) {
+      UUID uuid = StvnSchemaHasher.hashSchema(schema);
+      byte[] sha = StvnSchemaHasher.computeSha256(schema);
+      byUuid.putIfAbsent(uuid, schema);
+      bySha256.putIfAbsent(ByteBuffer.wrap(Arrays.copyOf(sha, sha.length)), schema);
+    }
+    Map<UUID, StvnSchema> frozenByUuid = Map.copyOf(byUuid);
+    Map<ByteBuffer, StvnSchema> frozenBySha256 = Map.copyOf(bySha256);
+    return strategy -> switch (strategy) {
+      case SchemaIdentityStrategy.ExplicitUuid(UUID uuid) -> frozenByUuid.get(uuid);
+      case SchemaIdentityStrategy.ExplicitSha256(byte[] hash) -> frozenBySha256.get(ByteBuffer.wrap(hash));
+      default -> null;
+    };
+  }
+
+  /**
    * Exact byte-offset coordinate spans for the Byte 5 document identity frame in an STVN binary header.
    *
    * @param metaControlSpan the half-open byte span {@code [5, 6)} of Byte 5 ({@code MetaControlByte})
@@ -459,7 +488,16 @@ public final class StvnBinaryDecoder {
 
     StvnDocumentMeta.SourceSpan metaFrameSpan = new StvnDocumentMeta.SourceSpan(1, metaStartPos, metaStartPos, currentPos);
     BinaryHeaderSpans headerSpans = new BinaryHeaderSpans(metaControlSpan, nameSpanOpt, domainSpanOpt, metaFrameSpan);
-    StvnDocumentMeta documentMeta = new StvnDocumentMeta(nameOpt, domainOpt, Optional.of(kind), Optional.of(metaFrameSpan));
+    StvnDocumentMeta documentMeta = new StvnDocumentMeta(
+        nameOpt,
+        domainOpt,
+        Optional.of(kind),
+        Optional.of(metaFrameSpan),
+        Optional.of(metaControlSpan),
+        nameSpanOpt,
+        domainSpanOpt,
+        Optional.of(metaControlSpan)
+    );
 
     SchemaIdentityStrategy strategy = switch (identityCode) {
       case 0 -> new SchemaIdentityStrategy.UniversalDefault();
@@ -574,6 +612,23 @@ public final class StvnBinaryDecoder {
       );
     }
     return createRootPointer(header, null);
+  }
+
+  /**
+   * Opens an STVN binary buffer resolving its pure-IR {@link StvnSchema} directly through {@code registry}
+   * without fallback schemas.
+   *
+   * @param buffer   the raw little-endian byte buffer to parse
+   * @param registry the non-null schema registry used to look up Strategy {@code 0x06} or {@code 0x07} hashes
+   * @return a {@link RootPointer} containing the resolved pure-IR schema and root layout offset
+   * @since 2.1.0
+   */
+  public static RootPointer open(
+      ByteBuffer buffer,
+      StvnSchemaRegistry registry
+  ) {
+    Objects.requireNonNull(registry, "registry must not be null");
+    return open(buffer, registry, null, null);
   }
 
   /**
