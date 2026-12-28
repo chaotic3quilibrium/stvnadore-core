@@ -157,9 +157,9 @@ public class StvnIrValidationTest {
           .map(p -> p.getFileName().toString())
           .collect(Collectors.toSet());
       Assertions.assertEquals(
-          Set.of("syntax", "metadata", "formatting"),
+          Set.of("syntax", "metadata", "formatting", "repository"),
           topNames,
-          "Every top-level directory under shared-fixtures/ must be visited by StvnIrValidationTest"
+          "Every top-level directory under shared-fixtures/ must be visited by StvnIrValidationTest or StvnCatalogPublishingFixtureConformanceTest"
       );
     }
 
@@ -252,7 +252,8 @@ public class StvnIrValidationTest {
     }
     boolean isSystemDomain = fileName.endsWith(".stvn_ir.stvn_i")
         || fileName.endsWith(".stvn_ir.stvn_d")
-        || fileName.endsWith(".stvn_core.stvn_d");
+        || fileName.endsWith(".stvn_core.stvn_d")
+        || fileName.endsWith(".stvn_repo.stvn_d");
     StvnParserConfig config = isSystemDomain ? StvnParserConfig.SYSTEM : StvnParserConfig.DEFAULT;
 
     StvnCompilationResult<StvnDocument> res = StvnCompiler.compile(source, fixturePath.toString(), config);

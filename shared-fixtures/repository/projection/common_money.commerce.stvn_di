@@ -1,0 +1,17 @@
+{
+  :meta {
+    #name "common_money"
+    #domain "commerce"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :package :org/example/money {
+      :use [ :org/stvnadore/prelude { #strip } ]
+
+      :IsoCurrencyCode { #minSize 3 #maxSize 3 #regex "^[A-Z]{3}$" } :String
+      :MinorUnits      { #unsigned #size 64 } :Int
+      :MoneyAmount     :Tuple(:IsoCurrencyCode :MinorUnits :Currency)
+      #USD_CODE        :IsoCurrencyCode "USD"
+    }
+  }
+}

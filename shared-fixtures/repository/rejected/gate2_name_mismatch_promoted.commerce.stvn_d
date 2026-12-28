@@ -1,0 +1,10 @@
+{
+  :meta {
+    #name "divergent_schema_name"
+    #domain "commerce"
+    #kind #DEFS
+  }
+  :defs {
+    :OrderId { #unsigned #size 64 } :Int
+  }
+}

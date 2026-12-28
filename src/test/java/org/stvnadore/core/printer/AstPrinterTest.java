@@ -679,7 +679,8 @@ class AstPrinterTest {
       String fileName = fixture.getFileName().toString();
       boolean isSystem = fileName.endsWith(".stvn_ir.stvn_i")
           || fileName.endsWith(".stvn_ir.stvn_d")
-          || fileName.endsWith(".stvn_core.stvn_d");
+          || fileName.endsWith(".stvn_core.stvn_d")
+          || fileName.endsWith(".stvn_repo.stvn_d");
       StvnParserConfig config = isSystem ? StvnParserConfig.SYSTEM : StvnParserConfig.DEFAULT;
       String src = Files.readString(fixture, StandardCharsets.UTF_8).replace("\r\n", "\n");
       StvnDocument origDoc = StvnCompiler.compile(src, fixture.toString(), config).document()

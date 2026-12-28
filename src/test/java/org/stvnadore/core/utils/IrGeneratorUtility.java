@@ -14,6 +14,7 @@ import org.stvnadore.core.ir.StvnSchema;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.lowering.StvnReachabilityAndCasVerifier;
 import org.stvnadore.core.matrix.MetadataFixtureGenerator;
+import org.stvnadore.core.stdlib.StvnRepoApi;
 
 import java.io.IOException;
 import java.io.StringWriter;
@@ -461,7 +462,7 @@ public final class IrGeneratorUtility {
     Set<String> seenKeys = new LinkedHashSet<>();
     for (var entry : doc.defs().nominalTypes().entrySet()) {
       String fqni = entry.getKey();
-      if (fqni.startsWith(PRELUDE_TYPE_PREFIX)) {
+      if (StvnRepoApi.isBundledSystemSymbolFqni(fqni)) {
         continue;
       }
       if (seenKeys.add(fqni)) {

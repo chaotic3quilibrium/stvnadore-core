@@ -1,0 +1,113 @@
+{
+  :meta {
+    #name "repo_api_v1_error_envelopes"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ ":RepoErrorEnvelopeBatch" ( "{#minSize 5 #maxSize 16}:Seq(:org/stvnadore/repo/v1/RepoErrorEnvelope)" ":RepoErrorEnvelopeBatch" ( #TRUE #TRUE ) ) ]
+      [ "<:type>" ( "{#minSize 5 #maxSize 16}:Seq(:org/stvnadore/repo/v1/RepoErrorEnvelope)" ":RepoErrorEnvelopeBatch" ( #TRUE #TRUE ) ) ]
+    }
+    #15 [
+      #13 ( 1
+        #15 [
+          #14 [
+            #5 "Repository schema must declare explicit #name and #domain facets in :meta; anonymous wildcards are prohibited"
+            #9 ( #SOME
+              #14 [
+                #2 ( 2 32 #TRUE )
+                #2 ( 2 32 #TRUE )
+                #2 ( 4 32 #TRUE )
+                #2 ( 9 32 #TRUE )
+              ]
+            )
+            #9 ( #SOME
+              #5 "E031"
+            )
+            #9 ( #SOME
+              #5 "ERR_SCHEMA_IDENTITY_MISMATCH"
+            )
+          ]
+          #14 [
+            #5 "Expected X-STVN-Expected-CAS header preimage mismatch"
+            #10 #NONE
+            #9 ( #SOME
+              #5 "E028"
+            )
+            #9 ( #SOME
+              #5 "MALFORMED_PAYLOAD"
+            )
+          ]
+        ]
+      )
+      #13 ( 2
+        #11 ( #LEFT
+          #14 [
+            #5 "orders_alias.commerce.stvn_d"
+            #5 "orders.commerce.stvn_d"
+            #5 "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          ]
+        )
+      )
+      #13 ( 2
+        #12 ( #RIGHT
+          #14 [
+            #8 ( "#SCHEMA_CONFLICT" 0 )
+            #5 "orders.commerce.stvn_d"
+            #5 "commerce"
+            #5 "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            #7 #1 "2026-12-24T12:00:00Z"
+            #5 "orders.commerce.stvn_d"
+            #5 "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          ]
+        )
+      )
+      #13 ( 3
+        #14 [
+          #5 "billing_bot"
+          #5 "commerce"
+          #15 [
+            #5 "billing"
+            #5 "ledger"
+          ]
+          #5 "Principal 'billing_bot' is not authorized to publish domain 'commerce'"
+        ]
+      )
+      #13 ( 4
+        #14 [
+          #5 "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          #15 [
+            #14 [
+              #5 "orders.commerce.stvn_d"
+              #5 "commerce"
+              #5 "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+              #10 #NONE
+              #7 #1 "2026-12-24T12:00:00Z"
+              #2 ( 0 32 #TRUE )
+            ]
+            #14 [
+              #5 "invoices.billing.stvn_d"
+              #5 "billing"
+              #5 "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+              #10 #NONE
+              #7 #1 "2026-12-24T12:05:00Z"
+              #2 ( 0 32 #TRUE )
+            ]
+          ]
+        ]
+      )
+      #13 ( 5
+        #14 [
+          #5 "NOT_ACCEPTABLE"
+          #5 "Accept header must allow application/stvn-bin or application/stvn"
+        ]
+      )
+    ]
+  )
+}

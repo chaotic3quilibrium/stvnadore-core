@@ -1,0 +1,52 @@
+{
+  :meta {
+    #name "repo_api_v1_digests"
+    #domain "manifest"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :WireDigestManifest
+  :body (
+    "da849dfb2f5d59460f6cb9c8bf6a365e6a672eef4d15f2c44709a5beaacc3249"
+    [
+      ( ":org/stvnadore/repo/v1/AliasConflictDetail" #TYPE #TUPLE #Some "264f16141b0c3327784806026c9f22ba86ece53d4112c27412da5f4d913afb88" #Some "264f1614-1b0c-8327-b848-06026c9f22ba" )
+      ( ":org/stvnadore/repo/v1/AllowedDomainList" #TYPE #SEQ #Some "241e43a553d510cb63f6e22c66b6fab340b99e87de23d99e409df18ef993afcb" #Some "241e43a5-53d5-80cb-a3f6-e22c66b6fab3" )
+      ( ":org/stvnadore/repo/v1/AmbiguousCandidateList" #TYPE #SEQ #Some "192b4545b3ad94491243e621c1ba7f40ce72f8965430f4e8b54a04c72d440e52" #Some "192b4545-b3ad-8449-9243-e621c1ba7f40" )
+      ( ":org/stvnadore/repo/v1/AmbiguousWireTypeError" #TYPE #TUPLE #Some "82e8cefbe4318c4669cfa0ec7a1d33eba2e4415da0107e9e17e5ce4c5a765176" #Some "82e8cefb-e431-8c46-a9cf-a0ec7a1d33eb" )
+      ( ":org/stvnadore/repo/v1/AuthMode" #TYPE #ENUM #Some "9bc2b968c52ebe96ab754e3e3355284baed301d0ee67c77f5a560e4d2f4d28d9" #Some "9bc2b968-c52e-8e96-ab75-4e3e3355284b" )
+      ( ":org/stvnadore/repo/v1/CatalogEntryList" #TYPE #SEQ #Some "4b5ded87fab7996a593b3d83b0d02a083e3ebc6164118d64d651cc73f8dfb89d" #Some "4b5ded87-fab7-896a-993b-3d83b0d02a08" )
+      ( ":org/stvnadore/repo/v1/CatalogPage" #TYPE #TUPLE #Some "34a469654bad28f6b995864b9f57ec0a15120238251f2c528d64f16a07eceb98" #Some "34a46965-4bad-88f6-b995-864b9f57ec0a" )
+      ( ":org/stvnadore/repo/v1/CompileDiagnostic" #TYPE #TUPLE #Some "b551548b4d79df5e7fcf7ab90d67c1bb98eaa8445c2368fbac13290564d0deda" #Some "b551548b-4d79-8f5e-bfcf-7ab90d67c1bb" )
+      ( ":org/stvnadore/repo/v1/CompileDiagnosticList" #TYPE #SEQ #Some "51e31bd212bc1237cc67c7b457571e6982523b26e5f523f07a54066b55794ee5" #Some "51e31bd2-12bc-8237-8c67-c7b457571e69" )
+      ( ":org/stvnadore/repo/v1/ConflictError" #TYPE #EITHER #Some "468de6bda261a34f1e18ee47ed6693b45a17ad5a9b99c756d4e8105043652a95" #Some "468de6bd-a261-834f-9e18-ee47ed6693b4" )
+      ( ":org/stvnadore/repo/v1/ConflictKind" #TYPE #ENUM #Some "fd99a52aaa2f2b21698c0bae51f71b6586db71f64c6b847259c271aa02e81680" #Some "fd99a52a-aa2f-8b21-a98c-0bae51f71b65" )
+      ( ":org/stvnadore/repo/v1/CreatedAt" #TYPE #DATE_TIME #Some "f7ceab06836fd7e165c33990ae6061c0d383f297579b45941b5a4c3b41320160" #Some "f7ceab06-836f-87e1-a5c3-3990ae6061c0" )
+      ( ":org/stvnadore/repo/v1/DiagnosticMessage" #TYPE #STRING #Some "9bcbc57f9e59ad40383d2f02ef7279c48a465ec9223ff20ecfbb7e585c863766" #Some "9bcbc57f-9e59-8d40-b83d-2f02ef7279c4" )
+      ( ":org/stvnadore/repo/v1/DiagnosticSpan" #TYPE #TUPLE #Some "eb96099410dd0025ac4ebe7cb04a77ecd02397ed4db4a9b9e174424e8039d5de" #Some "eb960994-10dd-8025-ac4e-be7cb04a77ec" )
+      ( ":org/stvnadore/repo/v1/DomainForbiddenError" #TYPE #TUPLE #Some "7236ffd0b4e4e11bab23af8bd1537344a08c944e40425cc511be0719045fda40" #Some "7236ffd0-b4e4-811b-ab23-af8bd1537344" )
+      ( ":org/stvnadore/repo/v1/DryRunVerdict" #TYPE #TUPLE #Some "f3d21c6c22e3396f484e3bcb6e3233b292359492f32d7b6ba18eecc17f1bb1b8" #Some "f3d21c6c-22e3-896f-884e-3bcb6e3233b2" )
+      ( ":org/stvnadore/repo/v1/LookupKey" #TYPE #STRING #Some "9da5af87754c7fffc34b5ae130b0fcebe6a082ebc0fe4a267b3938cae1813959" #Some "9da5af87-754c-8fff-834b-5ae130b0fceb" )
+      ( ":org/stvnadore/repo/v1/NonEmptyDiagnosticList" #TYPE #SEQ #Some "82958ac0d2a51e4b3b576853146458bd47840b4a3573beb3d76befb0dd285ec8" #Some "82958ac0-d2a5-8e4b-bb57-6853146458bd" )
+      ( ":org/stvnadore/repo/v1/PositiveLine" #TYPE #INT #Some "65095ae40e5a5864e61ddb1d55982bff3de95480e4692a96c9f30793015a6152" #Some "65095ae4-0e5a-8864-a61d-db1d55982bff" )
+      ( ":org/stvnadore/repo/v1/ProtocolError" #TYPE #TUPLE #Some "f5604374a19622854a7952a8a598f04a3d7b115d691108e490cc4a7be4049068" #Some "f5604374-a196-8285-8a79-52a8a598f04a" )
+      ( ":org/stvnadore/repo/v1/RegistryMode" #TYPE #ENUM #Some "800e5175375c329e4f48ee3da7945c6b9406f183d29c36adbac794fa060f4ba8" #Some "800e5175-375c-829e-8f48-ee3da7945c6b" )
+      ( ":org/stvnadore/repo/v1/RepoErrorEnvelope" #TYPE #UNION #Some "a3354d7718313718c6fc1d4e05e68e9b4f07570006c5464b762546e92ea8b6a8" #Some "a3354d77-1831-8718-86fc-1d4e05e68e9b" )
+      ( ":org/stvnadore/repo/v1/SandboxRebindReceipt" #TYPE #TUPLE #Some "5cd2bfa1f230229c2b47239aacefc917112d038d2cea8195ac9851b94a727fa2" #Some "5cd2bfa1-f230-829c-ab47-239aacefc917" )
+      ( ":org/stvnadore/repo/v1/SandboxResetReceipt" #TYPE #TUPLE #Some "efc0aa65af41ada548c2a9c46828b0784a26377f1b2b4fd7a84fd8d5efd28b46" #Some "efc0aa65-af41-8da5-88c2-a9c46828b078" )
+      ( ":org/stvnadore/repo/v1/SchemaCatalogEntry" #TYPE #TUPLE #Some "859b1ae3847744ce63f14e2314dc7867aa1658b0638555e80402ba18fa47d090" #Some "859b1ae3-8477-84ce-a3f1-4e2314dc7867" )
+      ( ":org/stvnadore/repo/v1/SchemaConflictDetail" #TYPE #TUPLE #Some "6bad06f13052d63afac0c1cb80336ff9e07155fc633d987ebeda41e6ffa164e4" #Some "6bad06f1-3052-863a-bac0-c1cb80336ff9" )
+      ( ":org/stvnadore/repo/v1/SchemaDetail" #TYPE #TUPLE #Some "6c6321350762469f3fb23305556d05765466338f3f5c058d1e9f638a56acea5e" #Some "6c632135-0762-869f-bfb2-3305556d0576" )
+      ( ":org/stvnadore/repo/v1/SchemaFileId" #TYPE #STRING #Some "1f7a430f296276b3c470d503956c7a4761dad4abf407da6af6be647111ae833b" #Some "1f7a430f-2962-86b3-8470-d503956c7a47" )
+      ( ":org/stvnadore/repo/v1/ServerHealth" #TYPE #TUPLE #Some "3484bd6774ab88fbb67b14cd8aeef7226266f4fe96da09f78ffad487ec38656c" #Some "3484bd67-74ab-88fb-b67b-14cd8aeef722" )
+      ( ":org/stvnadore/repo/v1/Sha256List" #TYPE #SEQ #Some "4fbe48c98eca2119aa7d339183d7e7342bf0e5a87c303bcc03ae28f6349bf945" #Some "4fbe48c9-8eca-8119-aa7d-339183d7e734" )
+      ( ":org/stvnadore/repo/v1/SymbolCategory" #TYPE #ENUM #Some "fe8301d51abb811993951e05e6866de6bf4b40c91d0ccc5803a9a0e5b88bcbc9" #Some "fe8301d5-1abb-8119-9395-1e05e6866de6" )
+      ( ":org/stvnadore/repo/v1/SymbolFqni" #TYPE #STRING #Some "4b68d8d6983f46ab2adc77709b6a9876586385795d2e3307bdce7216a7ff3ccd" #Some "4b68d8d6-983f-86ab-aadc-77709b6a9876" )
+      ( ":org/stvnadore/repo/v1/SymbolRootKind" #TYPE #ENUM #Some "f53125a666452406658aa73cd474f2d36fec1f945c6479655a3c0a39492c477c" #Some "f53125a6-6645-8406-a58a-a73cd474f2d3" )
+      ( ":org/stvnadore/repo/v1/SymbolSummary" #TYPE #TUPLE #Some "d4310aab17a516650dc65bbbf63b5d95fef03e9efe4b7d7a21b1f3a5a145d26e" #Some "d4310aab-17a5-8665-8dc6-5bbbf63b5d95" )
+      ( ":org/stvnadore/repo/v1/SymbolSummaryList" #TYPE #SEQ #Some "b71a5a1f619b21493aaab85b66ee5331120b593c3a10c2c24aeaee1a276a5c84" #Some "b71a5a1f-619b-8149-baaa-b85b66ee5331" )
+      ( ":org/stvnadore/repo/v1/UnsignedCount" #TYPE #INT #Some "f69f70a7e29494c6d76eaf0a400754c7055590c09139b7f228acb199812c2ea6" #Some "f69f70a7-e294-84c6-976e-af0a400754c7" )
+    ]
+  )
+}

@@ -1,0 +1,11 @@
+{
+  :meta {
+    #name "unresolved_repo_api_v99_hermetic"
+    #kind #BODY
+  }
+  :defs {
+    :use [ :org/stvnadore/repo/v99 { #strip } ]
+  }
+  :type :Int
+  :body 42
+}

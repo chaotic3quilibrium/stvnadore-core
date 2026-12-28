@@ -1,0 +1,10 @@
+{
+  :meta {
+    #name "gate2_domain_mismatch_slot1"
+    #domain "billing"
+    #kind #DEFS
+  }
+  :defs {
+    :OrderId { #unsigned #size 64 } :Int
+  }
+}

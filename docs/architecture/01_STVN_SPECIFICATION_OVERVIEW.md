@@ -2,7 +2,7 @@
 
 - **Document ID**: `STVN-SPEC-01`
 - **Status**: Canonical Specification
-- **Version**: 2.0.1
+- **Version**: 2.1.0
 - **Compliance**: Mandatory across all STVN parsers, compilers, and IDE integrations.
 
 ---
@@ -36,7 +36,7 @@ Strongly Typed Value Notation (STVN) partitions identifiers, tokens, and type co
    * It is **never** a delimiter or infix operator. Standalone colons (`ERR_BARE_COLON_PROHIBITED`) and JSON-style key-value colons (`trap7_infix_colon.stvn`) are fatal syntax errors.
    * All type constructors, nominal type declarations, structural annotations, and module keywords begin with a colon (`:`).
    * Examples: `:meta`, `:defs`, `:type`, `:body`, `:include`, `:package`, `:use`, `:Int`, `:Float`, `:String`, `:Boolean`, `:TimeEpoch`, `:DateTime`, `:Tuple`, `:Option`, `:Either`, `:Union`, `:Enum`, `:Seq`, `:Set`, `:Map`.
-   * Type names support forward-slash namespaces (e.g., `:net/http/Status`). Under STVN root clearance guarantees, all standard domain types reside in `:org/stvnadore/prelude/*`. Bare unqualified references trigger `ERR_UNKNOWN_TYPE`.
+   * Type names support forward-slash namespaces (e.g., `:net/http/Status`). Under STVN root clearance guarantees, all bundled system domain types reside in `:org/stvnadore/prelude/*` (`StvnPrelude`) and `:org/stvnadore/repo/v1` (`StvnRepoApi`). Bare unqualified references trigger `ERR_UNKNOWN_TYPE`.
 
 2. **The Variable / Value Track (`#`)**:
    * The hash (`#`) is a bound prefix sigil attached directly to value identifiers without intervening whitespace.
@@ -69,7 +69,7 @@ Every text-based STVN document must enclose its content within a single root cur
 | `.stvn_b`  | `#BODY`         | Binary   | Header + Payload    | `:include`          |
 | `.stvn_bd` | `#DEFS`         | Binary   | Header + Payload    | `:include`, `:body` |
 
-Content-Addressable Storage (CAS) envelope documents and Intermediate Representation (IR) snapshots use standard `.stvn` or `.stvn_i` extensions paired with reserved system domains (`"stvn_cas"` and `"stvn_ir"`).
+Content-Addressable Storage (CAS) envelope documents, Intermediate Representation (IR) snapshots, and bundled repository control-plane schemas use standard `.stvn`, `.stvn_i`, or `.stvn_d` extensions paired with reserved system domains (`"stvn_cas"`, `"stvn_ir"`, `"stvn_core"`, and `"stvn_repo"`). Repository catalog ingress and offline pre-flight checks share `org.stvnadore.core.validation.StvnCatalogSchemaValidator` and `StvnSchemaFlattener.projectPrettySchema` (`.stvn_di -> .stvn_d` CAS-invariant pretty projection).
 
 ---
 

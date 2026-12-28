@@ -5,6 +5,7 @@ import org.stvnadore.core.StvnVocabulary;
 import org.stvnadore.core.ir.StvnDefsCatalog;
 import org.stvnadore.core.ir.StvnDocument;
 import org.stvnadore.core.ir.StvnDocumentKind;
+import org.stvnadore.core.ir.StvnDocumentMeta;
 import org.stvnadore.core.ir.StvnSchema;
 import org.stvnadore.core.ir.StvnValue;
 import org.stvnadore.core.validation.DiagnosticBag;
@@ -38,6 +39,8 @@ public final class StvnReachabilityAndCasVerifier {
 
   private static final String PRELUDE_TYPE_PREFIX = StvnVocabulary.SIGIL_TYPIC + "org/stvnadore/prelude/";
   private static final String PRELUDE_CONST_PREFIX = StvnVocabulary.SIGIL_VALUE + "org/stvnadore/prelude/";
+  private static final String REPO_API_TYPE_PREFIX = StvnVocabulary.REPO_API_V1_PACKAGE + "/";
+  private static final String REPO_API_CONST_PREFIX = StvnVocabulary.CONST_PREFIX_REPO_API_V1;
 
   private StvnReachabilityAndCasVerifier() {
     // Non-instantiable stateless pass
@@ -67,21 +70,41 @@ public final class StvnReachabilityAndCasVerifier {
       return document;
     }
 
+    boolean preserveRepoApiDefs = isRepoApiSystemDocument(document);
     Map<String, StvnSchema> orderedTypes = new LinkedHashMap<>();
     Set<String> activeStack = new HashSet<>();
 
     if (document.rootType().isPresent()) {
-      collectReachableTypesPostOrder(document.rootType().get(), srcCatalog, orderedTypes, activeStack);
+      collectReachableTypesPostOrder(
+          document.rootType().get(),
+          srcCatalog,
+          orderedTypes,
+          activeStack,
+          preserveRepoApiDefs
+      );
     }
     if (document.payload().isPresent()) {
-      collectReachableFromValue(document.payload().get(), srcCatalog, orderedTypes, activeStack);
+      collectReachableFromValue(
+          document.payload().get(),
+          srcCatalog,
+          orderedTypes,
+          activeStack,
+          preserveRepoApiDefs
+      );
     }
 
     // Preserve remaining declared unit definitions in deterministic DFS post-order for non-canonical inspection
     for (var entry : srcCatalog.nominalTypes().entrySet()) {
       String fqni = entry.getKey();
       if (!orderedTypes.containsKey(fqni)) {
-        visitCatalogTypePostOrder(fqni, entry.getValue(), srcCatalog, orderedTypes, activeStack);
+        visitCatalogTypePostOrder(
+            fqni,
+            entry.getValue(),
+            srcCatalog,
+            orderedTypes,
+            activeStack,
+            preserveRepoApiDefs
+        );
       }
     }
 
@@ -97,7 +120,7 @@ public final class StvnReachabilityAndCasVerifier {
   }
 
   /**
-   * Executes Appendix G canonical reachability pruning, implicit prelude exclusion, topological
+   * Executes Appendix G canonical reachability pruning, implicit system-schema exclusion, topological
    * DFS post-order ordering, and optional {@code E029} ({@code DEAD_CODE_CANONICAL_FAIL}) enforcement.
    *
    * @param document       the lowered IR document to canonicalize
@@ -114,7 +137,7 @@ public final class StvnReachabilityAndCasVerifier {
   }
 
   /**
-   * Executes Appendix G canonical reachability pruning, implicit prelude exclusion, topological
+   * Executes Appendix G canonical reachability pruning, implicit system-schema exclusion, topological
    * DFS post-order ordering, and optional {@code E029} ({@code DEAD_CODE_CANONICAL_FAIL}) enforcement
    * with exact source coordinate spans for unreachable definitions.
    *
@@ -135,8 +158,9 @@ public final class StvnReachabilityAndCasVerifier {
     Objects.requireNonNull(diagnosticBag, "diagnosticBag must not be null");
 
     StvnDefsCatalog srcCatalog = document.defs();
+    boolean preserveRepoApiDefs = isRepoApiSystemDocument(document);
     boolean isDefsOnlyDoc = document.meta()
-        .flatMap(m -> m.kind())
+        .flatMap(StvnDocumentMeta::kind)
         .map(k -> k == StvnDocumentKind.DEFS || k == StvnDocumentKind.DEFS_INCLUDE)
         .orElseGet(() -> document.rootType().isEmpty() && document.payload().isEmpty());
 
@@ -145,16 +169,38 @@ public final class StvnReachabilityAndCasVerifier {
 
     if (isDefsOnlyDoc) {
       for (var entry : srcCatalog.nominalTypes().entrySet()) {
-        if (!isImplicitPreludeType(entry.getKey())) {
-          visitCatalogTypePostOrder(entry.getKey(), entry.getValue(), srcCatalog, reachableTypes, activeStack);
+        if (!isExcludedBundledSystemType(entry.getKey(), preserveRepoApiDefs)) {
+          visitCatalogTypePostOrder(
+              entry.getKey(),
+              entry.getValue(),
+              srcCatalog,
+              reachableTypes,
+              activeStack,
+              preserveRepoApiDefs
+          );
         }
       }
       for (var constEntry : srcCatalog.constants().values()) {
-        collectReachableTypesPostOrder(constEntry.schema(), srcCatalog, reachableTypes, activeStack);
-        collectReachableFromValue(constEntry.value(), srcCatalog, reachableTypes, activeStack);
+        collectReachableTypesPostOrder(
+            constEntry.schema(),
+            srcCatalog,
+            reachableTypes,
+            activeStack,
+            preserveRepoApiDefs
+        );
+        collectReachableFromValue(
+            constEntry.value(),
+            srcCatalog,
+            reachableTypes,
+            activeStack,
+            preserveRepoApiDefs
+        );
       }
       Map<String, StvnSchema> sortedDefsTypes = topologicalSortLexicographical(reachableTypes);
-      StvnDefsCatalog defsOut = new StvnDefsCatalog(sortedDefsTypes, filterNonPreludeConstants(srcCatalog.constants()));
+      StvnDefsCatalog defsOut = new StvnDefsCatalog(
+          sortedDefsTypes,
+          filterNonExcludedConstants(srcCatalog.constants(), preserveRepoApiDefs)
+      );
       return new StvnDocument(
           document.meta(),
           defsOut,
@@ -166,21 +212,34 @@ public final class StvnReachabilityAndCasVerifier {
     }
 
     if (document.rootType().isPresent()) {
-      collectReachableTypesPostOrder(document.rootType().get(), srcCatalog, reachableTypes, activeStack);
+      collectReachableTypesPostOrder(
+          document.rootType().get(),
+          srcCatalog,
+          reachableTypes,
+          activeStack,
+          preserveRepoApiDefs
+      );
     }
     if (document.payload().isPresent()) {
-      collectReachableFromValue(document.payload().get(), srcCatalog, reachableTypes, activeStack);
+      collectReachableFromValue(
+          document.payload().get(),
+          srcCatalog,
+          reachableTypes,
+          activeStack,
+          preserveRepoApiDefs
+      );
     }
 
     if (failOnDeadCode) {
       Set<String> deadSymbols = new LinkedHashSet<>();
       for (String declaredType : srcCatalog.nominalTypes().keySet()) {
-        if (!isImplicitPreludeType(declaredType) && !reachableTypes.containsKey(declaredType)) {
+        if (!isExcludedBundledSystemType(declaredType, preserveRepoApiDefs)
+            && !reachableTypes.containsKey(declaredType)) {
           deadSymbols.add(declaredType);
         }
       }
       for (String declaredConst : srcCatalog.constants().keySet()) {
-        if (!isImplicitPreludeConstant(declaredConst)) {
+        if (!isExcludedBundledSystemConstant(declaredConst, preserveRepoApiDefs)) {
           deadSymbols.add(declaredConst);
         }
       }
@@ -213,7 +272,7 @@ public final class StvnReachabilityAndCasVerifier {
 
   /**
    * Synthesizes a self-contained canonical {@link StvnDocument} from a standalone {@link StvnValue}
-   * by extracting all reachable non-prelude nominal {@link StvnSchema} definitions in topological
+   * by extracting all reachable non-system nominal {@link StvnSchema} definitions in topological
    * DFS post-order with lexicographical tie-breaking across independent components.
    *
    * @param value the standalone lowered IR value
@@ -225,8 +284,8 @@ public final class StvnReachabilityAndCasVerifier {
     Set<String> activeStack = new HashSet<>();
     StvnDefsCatalog emptyCat = StvnDefsCatalog.EMPTY;
 
-    collectReachableTypesPostOrder(value.schema(), emptyCat, reachableTypes, activeStack);
-    collectReachableFromValue(value, emptyCat, reachableTypes, activeStack);
+    collectReachableTypesPostOrder(value.schema(), emptyCat, reachableTypes, activeStack, false);
+    collectReachableFromValue(value, emptyCat, reachableTypes, activeStack, false);
 
     Map<String, StvnSchema> sortedTypes = topologicalSortLexicographical(reachableTypes);
     StvnDefsCatalog catalog = new StvnDefsCatalog(sortedTypes, Map.of());
@@ -354,20 +413,34 @@ public final class StvnReachabilityAndCasVerifier {
     }
   }
 
-  private static boolean isImplicitPreludeType(String fqni) {
-    return fqni.startsWith(PRELUDE_TYPE_PREFIX);
+  private static boolean isRepoApiSystemDocument(StvnDocument document) {
+    return document.meta()
+        .flatMap(StvnDocumentMeta::domain)
+        .filter(StvnVocabulary.DOMAIN_STVN_REPO::equals)
+        .isPresent();
   }
 
-  private static boolean isImplicitPreludeConstant(String fqni) {
-    return fqni.startsWith(PRELUDE_CONST_PREFIX);
+  private static boolean isExcludedBundledSystemType(String fqni, boolean preserveRepoApiDefs) {
+    if (fqni.startsWith(PRELUDE_TYPE_PREFIX)) {
+      return true;
+    }
+    return !preserveRepoApiDefs && fqni.startsWith(REPO_API_TYPE_PREFIX);
   }
 
-  private static Map<String, StvnDefsCatalog.StvnConstant> filterNonPreludeConstants(
-      Map<String, StvnDefsCatalog.StvnConstant> constants
+  private static boolean isExcludedBundledSystemConstant(String fqni, boolean preserveRepoApiDefs) {
+    if (fqni.startsWith(PRELUDE_CONST_PREFIX)) {
+      return true;
+    }
+    return !preserveRepoApiDefs && fqni.startsWith(REPO_API_CONST_PREFIX);
+  }
+
+  private static Map<String, StvnDefsCatalog.StvnConstant> filterNonExcludedConstants(
+      Map<String, StvnDefsCatalog.StvnConstant> constants,
+      boolean preserveRepoApiDefs
   ) {
     Map<String, StvnDefsCatalog.StvnConstant> sorted = new TreeMap<>();
     for (var entry : constants.entrySet()) {
-      if (!isImplicitPreludeConstant(entry.getKey())) {
+      if (!isExcludedBundledSystemConstant(entry.getKey(), preserveRepoApiDefs)) {
         sorted.put(entry.getKey(), entry.getValue());
       }
     }
@@ -378,33 +451,36 @@ public final class StvnReachabilityAndCasVerifier {
       StvnValue value,
       StvnDefsCatalog catalog,
       Map<String, StvnSchema> orderedOut,
-      Set<String> activeStack
+      Set<String> activeStack,
+      boolean preserveRepoApiDefs
   ) {
-    collectReachableTypesPostOrder(value.schema(), catalog, orderedOut, activeStack);
+    collectReachableTypesPostOrder(value.schema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
     switch (value) {
       case StvnValue.StvnTuple tup -> {
         for (StvnValue child : tup.elements()) {
-          collectReachableFromValue(child, catalog, orderedOut, activeStack);
+          collectReachableFromValue(child, catalog, orderedOut, activeStack, preserveRepoApiDefs);
         }
       }
       case StvnValue.StvnOption opt -> opt.value()
-          .ifPresent(inner -> collectReachableFromValue(inner, catalog, orderedOut, activeStack));
-      case StvnValue.StvnEither eith -> collectReachableFromValue(eith.value(), catalog, orderedOut, activeStack);
-      case StvnValue.StvnUnion un -> collectReachableFromValue(un.value(), catalog, orderedOut, activeStack);
+          .ifPresent(inner -> collectReachableFromValue(inner, catalog, orderedOut, activeStack, preserveRepoApiDefs));
+      case StvnValue.StvnEither eith ->
+          collectReachableFromValue(eith.value(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
+      case StvnValue.StvnUnion un ->
+          collectReachableFromValue(un.value(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
       case StvnValue.StvnSeq seq -> {
         for (StvnValue elem : seq.elements()) {
-          collectReachableFromValue(elem, catalog, orderedOut, activeStack);
+          collectReachableFromValue(elem, catalog, orderedOut, activeStack, preserveRepoApiDefs);
         }
       }
       case StvnValue.StvnSet set -> {
         for (StvnValue elem : set.elements()) {
-          collectReachableFromValue(elem, catalog, orderedOut, activeStack);
+          collectReachableFromValue(elem, catalog, orderedOut, activeStack, preserveRepoApiDefs);
         }
       }
       case StvnValue.StvnMap map -> {
         for (StvnValue.KeyValueEntry entry : map.entries()) {
-          collectReachableFromValue(entry.key(), catalog, orderedOut, activeStack);
-          collectReachableFromValue(entry.value(), catalog, orderedOut, activeStack);
+          collectReachableFromValue(entry.key(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
+          collectReachableFromValue(entry.value(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
         }
       }
       default -> {
@@ -417,36 +493,39 @@ public final class StvnReachabilityAndCasVerifier {
       StvnSchema schema,
       StvnDefsCatalog catalog,
       Map<String, StvnSchema> orderedOut,
-      Set<String> activeStack
+      Set<String> activeStack,
+      boolean preserveRepoApiDefs
   ) {
     if (schema instanceof StvnSchema.PoisonedSchema p) {
       if (p.aliasName().isPresent()) {
         String target = p.aliasName().get();
-        if (!isImplicitPreludeType(target) && !orderedOut.containsKey(target) && !activeStack.contains(target)) {
+        if (!isExcludedBundledSystemType(target, preserveRepoApiDefs)
+            && !orderedOut.containsKey(target)
+            && !activeStack.contains(target)) {
           catalog.findType(target).ifPresent(resolved ->
-              visitCatalogTypePostOrder(target, resolved, catalog, orderedOut, activeStack));
+              visitCatalogTypePostOrder(target, resolved, catalog, orderedOut, activeStack, preserveRepoApiDefs));
         }
       }
       p.bestEffortFallback()
-          .ifPresent(fb -> collectReachableTypesPostOrder(fb, catalog, orderedOut, activeStack));
+          .ifPresent(fb -> collectReachableTypesPostOrder(fb, catalog, orderedOut, activeStack, preserveRepoApiDefs));
       return;
     }
 
     Optional<String> aliasOpt = schema.aliasName();
     if (aliasOpt.isPresent()) {
       String fqni = aliasOpt.get();
-      if (isImplicitPreludeType(fqni)) {
+      if (isExcludedBundledSystemType(fqni, preserveRepoApiDefs)) {
         return;
       }
       if (orderedOut.containsKey(fqni) || activeStack.contains(fqni)) {
         return;
       }
       StvnSchema targetSchema = catalog.findType(fqni).orElse(schema);
-      visitCatalogTypePostOrder(fqni, targetSchema, catalog, orderedOut, activeStack);
+      visitCatalogTypePostOrder(fqni, targetSchema, catalog, orderedOut, activeStack, preserveRepoApiDefs);
       return;
     }
 
-    traverseChildSchemas(schema, catalog, orderedOut, activeStack);
+    traverseChildSchemas(schema, catalog, orderedOut, activeStack, preserveRepoApiDefs);
   }
 
   private static void visitCatalogTypePostOrder(
@@ -454,14 +533,15 @@ public final class StvnReachabilityAndCasVerifier {
       StvnSchema schema,
       StvnDefsCatalog catalog,
       Map<String, StvnSchema> orderedOut,
-      Set<String> activeStack
+      Set<String> activeStack,
+      boolean preserveRepoApiDefs
   ) {
     if (orderedOut.containsKey(fqni) || !activeStack.add(fqni)) {
       return;
     }
     try {
-      traverseChildSchemas(schema, catalog, orderedOut, activeStack);
-      if (!isImplicitPreludeType(fqni)) {
+      traverseChildSchemas(schema, catalog, orderedOut, activeStack, preserveRepoApiDefs);
+      if (!isExcludedBundledSystemType(fqni, preserveRepoApiDefs)) {
         orderedOut.put(fqni, schema);
       }
     } finally {
@@ -473,36 +553,40 @@ public final class StvnReachabilityAndCasVerifier {
       StvnSchema schema,
       StvnDefsCatalog catalog,
       Map<String, StvnSchema> orderedOut,
-      Set<String> activeStack
+      Set<String> activeStack,
+      boolean preserveRepoApiDefs
   ) {
     switch (schema) {
       case StvnSchema.EnumSubsetSchema sub -> {
-        collectReachableTypesPostOrder(sub.parentEnum(), catalog, orderedOut, activeStack);
-        collectReachableTypesPostOrder(sub.rootEnum(), catalog, orderedOut, activeStack);
+        collectReachableTypesPostOrder(sub.parentEnum(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
+        collectReachableTypesPostOrder(sub.rootEnum(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
       }
       case StvnSchema.TupleSchema tup -> {
         for (StvnSchema child : tup.fieldSchemas()) {
-          collectReachableTypesPostOrder(child, catalog, orderedOut, activeStack);
+          collectReachableTypesPostOrder(child, catalog, orderedOut, activeStack, preserveRepoApiDefs);
         }
       }
-      case StvnSchema.OptionSchema opt -> collectReachableTypesPostOrder(opt.valueSchema(), catalog, orderedOut, activeStack);
+      case StvnSchema.OptionSchema opt ->
+          collectReachableTypesPostOrder(opt.valueSchema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
       case StvnSchema.EitherSchema eith -> {
-        collectReachableTypesPostOrder(eith.leftSchema(), catalog, orderedOut, activeStack);
-        collectReachableTypesPostOrder(eith.rightSchema(), catalog, orderedOut, activeStack);
+        collectReachableTypesPostOrder(eith.leftSchema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
+        collectReachableTypesPostOrder(eith.rightSchema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
       }
       case StvnSchema.UnionSchema un -> {
         for (StvnSchema branch : un.branchSchemas()) {
-          collectReachableTypesPostOrder(branch, catalog, orderedOut, activeStack);
+          collectReachableTypesPostOrder(branch, catalog, orderedOut, activeStack, preserveRepoApiDefs);
         }
       }
-      case StvnSchema.SeqSchema seq -> collectReachableTypesPostOrder(seq.elementSchema(), catalog, orderedOut, activeStack);
-      case StvnSchema.SetSchema set -> collectReachableTypesPostOrder(set.elementSchema(), catalog, orderedOut, activeStack);
+      case StvnSchema.SeqSchema seq ->
+          collectReachableTypesPostOrder(seq.elementSchema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
+      case StvnSchema.SetSchema set ->
+          collectReachableTypesPostOrder(set.elementSchema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
       case StvnSchema.MapSchema map -> {
-        collectReachableTypesPostOrder(map.keySchema(), catalog, orderedOut, activeStack);
-        collectReachableTypesPostOrder(map.valueSchema(), catalog, orderedOut, activeStack);
+        collectReachableTypesPostOrder(map.keySchema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
+        collectReachableTypesPostOrder(map.valueSchema(), catalog, orderedOut, activeStack, preserveRepoApiDefs);
       }
       case StvnSchema.PoisonedSchema ps -> ps.bestEffortFallback()
-          .ifPresent(fb -> collectReachableTypesPostOrder(fb, catalog, orderedOut, activeStack));
+          .ifPresent(fb -> collectReachableTypesPostOrder(fb, catalog, orderedOut, activeStack, preserveRepoApiDefs));
       default -> {
         // Atomic or root enum leaf schema
       }

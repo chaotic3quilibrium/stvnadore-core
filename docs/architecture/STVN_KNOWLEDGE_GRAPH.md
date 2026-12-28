@@ -1,7 +1,7 @@
-# STVN 2.0.1 Exploratory Knowledge Graph & Cognitive Dissonance MindMap
+# STVN 2.1.0 Exploratory Knowledge Graph & Cognitive Dissonance MindMap
 
 - **Canonical SSoT:** `docs/architecture/stvn_knowledge_graph.stvn_architecture.stvn`
-- **Governing Specifications:** `STVN_LANGUAGE_SPEC.md` (v2.0.1), `STVN-VOP-MANIFESTO.md` (v1.0.0), `STVN_REPOSITORY_SPEC.md` (v2.0.1)
+- **Governing Specifications:** `STVN_LANGUAGE_SPEC.md` (v2.1.0), `STVN-VOP-MANIFESTO.md` (v1.0.0), `02_CONTENT_ADDRESSABLE_STORAGE_REGISTRY.md` (v2.1.0)
 - **Graph Cardinality:** 102 Nodes (`20 DISSONANCE`, `34 SPEC`, `23 GOAL`, `25 HAZARD`) & 82 Directed Causal Edges
 
 ---
@@ -9,7 +9,7 @@
 **Table of Contents**
 
 <!-- TOC -->
-* [STVN 2.0.1 Exploratory Knowledge Graph & Cognitive Dissonance MindMap](#stvn-201-exploratory-knowledge-graph--cognitive-dissonance-mindmap)
+* [STVN 2.1.0 Exploratory Knowledge Graph & Cognitive Dissonance MindMap](#stvn-210-exploratory-knowledge-graph--cognitive-dissonance-mindmap)
   * [0. Lens 0: Master Ecosystem Topology](#0-lens-0-master-ecosystem-topology)
   * [1. Lens 1: The Skeptic (`#LENS_SKEPTIC`)](#1-lens-1-the-skeptic-lens_skeptic)
   * [2. Lens 2: The Data Engineer (`#LENS_DATA_ENGINEER`)](#2-lens-2-the-data-engineer-lens_data_engineer)
@@ -94,14 +94,14 @@ flowchart LR
         S17["SPEC_HERMETIC_EXTENSION_MATRIX_AND_TRANSITIVE_FLATTENING — Hermetic vs modular split, zero-I/O ':use' & E029 pruning (§ 1.2, App G)"]:::spec
         SB2["SPEC_ATOMIC_PATH_IDENTIFIERS_AND_PACKAGE_SCOPING — Slash-delimited FQNIs, ':package' & unary '#strip' (§ 3.6-3.9)"]:::spec
         SB3["SPEC_TYPED_CONSTANT_DEFINITIONS_AND_SUBSTITUTION — Compile-time '#CONST' validation & substitution (§ 3.8)"]:::spec
-        SB4["SPEC_PRELUDE_ISOLATION_AND_RESERVED_NAMESPACES — 4-package ':org/stvnadore/prelude/*' & E037 lock (§ 3.9, § 11.1-11.3)"]:::spec
+        SB4["SPEC_PRELUDE_ISOLATION_AND_RESERVED_NAMESPACES — 4 ':org/stvnadore/prelude/*' + ':org/stvnadore/repo/v1' & E037 lock (§ 3.9, § 11.1-11.4)"]:::spec
         S18["SPEC_EVICTION_CASCADE_AND_BYTE4_ZERO_TRUST_DISPATCH — 5-step eviction cascade & Byte 4 zero-trust gates (§ 4.2, § 10.4)"]:::spec
         S19["SPEC_DOCUMENT_IDENTITY_AND_EXTENSION_KIND_BINDING — Root ':meta' rules, 1-2 filename stems & E038 lock (§ 3.10)"]:::spec
         SE1["SPEC_POISONED_SENTINELS_AND_M_EQUALS_N_FAULT_ISOLATION — Poisoned sentinels, StvnError (M == N) & Rule J (§ 3.5.3, § 7.2)"]:::spec
         SE2["SPEC_BOOTSTRAP_BLAME_PINNING_AND_IDE_CARET_GUARDS — Clause blame pinning & IDE hover/caret boundaries (§ 7.3-7.4)"]:::spec
         SF1["SPEC_BINARY_HEADER_MAGIC_AND_BYTE4_BYTE5_FRAMING — Magic 0x5354564E, Byte 4 (1:3:4) & Byte 5+ ':meta' (§ 10.1)"]:::spec
-        SG1["SPEC_DUAL_TIER_2_64_CAS_STORAGE_AND_RELATIONAL_CATALOG — 2/64 '.stvn_cas.stvn' shards & UNIQUE cas_hash (Repo § 3)"]:::spec
-        SG2["SPEC_REPOSITORY_INGRESS_CONFLICT_CALCULUS_STATE_MACHINE — Gates 1-3 & 5-outcome conflict calculus (Repo § 4-5)"]:::spec
+        SG1["SPEC_DUAL_TIER_2_64_CAS_STORAGE_AND_RELATIONAL_CATALOG — 2/64 '.stvn_cas.stvn' shards, Pure-STVN 0x87 'repo_api_v1' & wire hashes (Repo § 3-4)"]:::spec
+        SG2["SPEC_REPOSITORY_INGRESS_CONFLICT_CALCULUS_STATE_MACHINE — Shared 'StvnCatalogSchemaValidator', '.stvn_di -> .stvn_d' pretty CAS & conflict calculus (Repo § 4-6)"]:::spec
         SG3["SPEC_FORENSIC_PROJECTION_SWEEPER_AND_QUARANTINE_ISOLATION — Virtual-thread sweeper & atomic '.quarantine/' move (Repo § 6)"]:::spec
     end
 

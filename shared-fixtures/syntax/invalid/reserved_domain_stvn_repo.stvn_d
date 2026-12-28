@@ -1,0 +1,10 @@
+{
+  :meta {
+    #name "reserved_domain_stvn_repo"
+    #domain "stvn_repo"
+    #kind #DEFS
+  }
+  :defs {
+    :OrderId { #unsigned #size 64 } :Int
+  }
+}

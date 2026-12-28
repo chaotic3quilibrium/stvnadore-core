@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "gate1_instance_extension"
+    #domain "rejected_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateRejectionContract
+  :body [
+    (
+      "Document kind '#DEFS' does not match file extension '.stvn' (expected '#BODY')"
+      #Some ( 5 4 76 87 )
+      #Some "E031"
+      #Some "ERR_DOCUMENT_KIND_MISMATCH"
+    )
+  ]
+}

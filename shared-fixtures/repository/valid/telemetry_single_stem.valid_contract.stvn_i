@@ -1,0 +1,24 @@
+{
+  :meta {
+    #name "telemetry_single_stem"
+    #domain "valid_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateValidContract
+  :body (
+    "telemetry_single_stem.observability.stvn_d"
+    "observability"
+    "3d985de547399a8cc5808a35b9b7ab8488132b47fab156bbe1f99b8b472c9fd8"
+[
+      (
+        "Declared #domain 'observability' is omitted from filename stem slot 1"
+        #Some ( 4 12 58 73 )
+        #Some "W002"
+        #Some "WARN_DOCUMENT_DOMAIN_OMITTED_IN_FILENAME"
+      )
+    ]
+  )
+}

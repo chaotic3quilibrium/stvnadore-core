@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "gate1_modular_unflattened"
+    #domain "rejected_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateRejectionContract
+  :body [
+    (
+      "Modular schema (.stvn_di) must be flattened into .stvn_d before publication: gate1_modular_unflattened.commerce.stvn_di"
+      #Some ( 1 0 0 1 )
+      #Some "E005"
+      #Some "ERR_INCLUDES_PROHIBITED_IN_FLAT_DOCUMENT"
+    )
+  ]
+}

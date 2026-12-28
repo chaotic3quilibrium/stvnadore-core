@@ -1,0 +1,174 @@
+{
+  // repo_api_v1.stvn_repo.stvn_d
+  :meta {
+    #name "repo_api_v1"
+    #domain "stvn_repo"
+    #kind #DEFS
+  }
+  :defs {
+    :package :org/stvnadore/repo/v1 {
+      :use [
+        :org/stvnadore/prelude { #strip }
+        :org/stvnadore/prelude/meta { #strip }
+      ]
+
+      :RegistryMode   :Enum[#IMMUTABLE #LOCAL_SANDBOX]
+      :AuthMode       :Enum[#NONE #API_TOKEN]
+      :SymbolCategory :Enum[#TYPE #CONSTANT]
+      :SymbolRootKind :Enum[
+        #BOOLEAN
+        #INT
+        #FLOAT
+        #STRING
+        #TIME_EPOCH
+        #DATE_TIME
+        #ENUM
+        #TUPLE
+        #OPTION
+        #EITHER
+        #UNION
+        #SEQ
+        #SET
+        #MAP
+      ]
+      :ConflictKind   :Enum[#SCHEMA_CONFLICT #ALIAS_CONFLICT #STALE_SANDBOX_CAS]
+
+      :CreatedAt         { #offset } :DateTime
+      :UnsignedCount     { #unsigned } :Int
+      :PositiveLine      { #unsigned #minIncl 1 } :Int
+      :SchemaFileId      { #minSize 1 #maxSize 255 } :String
+      :SymbolFqni        { #minSize 2 #maxSize 512 } :String
+      :DiagnosticMessage { #minSize 1 #maxSize 4096 } :String
+      :LookupKey         { #minSize 1 #maxSize 128 } :String
+
+      // Located span: (1-based line, 0-based USV column, 0-based USV startOffset, 0-based USV endOffset)
+      // Binary frames report line = 1 and 0-based byte offsets. Unlocated header/preimage faults use #None.
+      :DiagnosticSpan :Tuple(
+        :PositiveLine               // line (>= 1)
+        :UnsignedCount              // column (0-based USV or byte offset)
+        :UnsignedCount              // startOffset (0-based inclusive USV or byte offset)
+        :UnsignedCount              // endOffset (0-based exclusive USV or byte offset)
+      )
+
+      :CompileDiagnostic :Tuple(
+        :DiagnosticMessage          // message (4-Rule escaped or [RAW] fenced)
+        :Option(:DiagnosticSpan)    // #Some span when located, #None when unlocated (-1 eliminated)
+        :Option(:PosixId)           // canonicalCode (e.g. "E031", "W002")
+        :Option(:PosixId)           // symbolicId (e.g. "ERR_DOCUMENT_KIND_MISMATCH")
+      )
+
+      :AllowedDomainList      { #maxSize 256 } :Seq(:StvnPosixId64)
+      :CompileDiagnosticList  { #maxSize 1024 } :Seq(:CompileDiagnostic)
+      :NonEmptyDiagnosticList { #minSize 1 #maxSize 1024 } :Seq(:CompileDiagnostic)
+
+      :ServerHealth :Tuple(
+        :SemVer                     // serverVersion
+        :SemVer                     // stvnSpecVersion
+        :RegistryMode               // registryMode
+        :AuthMode                   // authMode
+        :Boolean                    // readAuthRequired
+        :Boolean                    // databaseHealthy
+        :Boolean                    // casWritable
+        :Option(:PosixId)           // authenticatedPrincipal
+        :AllowedDomainList          // allowedDomains
+      )
+
+      :SchemaCatalogEntry :Tuple(
+        :SchemaFileId               // schemaName (<name>.<domain>.stvn_d)
+        :StvnPosixId64              // domain
+        :Sha256LowerCase            // casHash (64-hex Document CAS Hash)
+        :Option(:Sha256LowerCase)   // supersedesCasHash
+        :CreatedAt                  // createdAt
+        :UnsignedCount              // warningsCount
+      )
+
+      :CatalogEntryList       { #maxSize 1024 } :Seq(:SchemaCatalogEntry)
+      :AmbiguousCandidateList { #minSize 2 #maxSize 1024 } :Seq(:SchemaCatalogEntry)
+      :Sha256List             { #maxSize 1024 } :Seq(:Sha256LowerCase)
+
+      :DryRunVerdict :Tuple(
+        :Boolean                    // wouldCreate (#TRUE = 201 New, #FALSE = 200 Idempotent)
+        :SchemaCatalogEntry         // projectedEntry
+        :CompileDiagnosticList      // nonBlockingWarnings (W002, W003)
+      )
+
+      :CatalogPage :Tuple(
+        :CatalogEntryList           // items
+        :UnsignedCount              // totalCount
+        :UnsignedCount              // limit
+        :UnsignedCount              // offset
+      )
+
+      :SymbolSummary :Tuple(
+        :SymbolFqni                 // symbolFqni
+        :SymbolCategory             // category (#TYPE or #CONSTANT)
+        :SymbolRootKind             // rootKind (#BOOLEAN..#MAP mapped bijectively from StvnVocabulary.TYPE_*)
+        :Option(:Sha256LowerCase)   // typeSha256 (Strategy 0x07 wire digest)
+        :Option(:UuidLowerCase)     // typeUuidV8 (Strategy 0x06 wire UUIDv8)
+      )
+
+      :SymbolSummaryList { #maxSize 4096 } :Seq(:SymbolSummary)
+
+      :SchemaDetail :Tuple(
+        :SchemaCatalogEntry         // entry
+        :Sha256List                 // supersededByCasHashes
+        :SymbolSummaryList          // symbols
+      )
+
+      :SandboxRebindReceipt :Tuple(
+        :SchemaCatalogEntry         // updatedEntry
+        :Sha256LowerCase            // previousCasHash
+        :CompileDiagnosticList      // warnings
+      )
+
+      :SandboxResetReceipt :Tuple(
+        :UnsignedCount              // archivedSchemasCount
+        :UnsignedCount              // archivedShardsCount
+      )
+
+      :AliasConflictDetail :Tuple(
+        :SchemaFileId               // submittedSchemaName
+        :SchemaFileId               // existingSchemaName
+        :Sha256LowerCase            // casHash
+      )
+
+      :SchemaConflictDetail :Tuple(
+        :ConflictKind               // #SCHEMA_CONFLICT or #STALE_SANDBOX_CAS
+        :SchemaFileId               // existingSchemaName
+        :StvnPosixId64              // existingDomain
+        :Sha256LowerCase            // existingCasHash
+        :CreatedAt                  // existingCreatedAt
+        :SchemaFileId               // submittedSchemaName
+        :Sha256LowerCase            // submittedCasHash
+      )
+
+      // Right-biased: #Right = SchemaConflictDetail, #Left = AliasConflictDetail
+      :ConflictError :Either(:AliasConflictDetail :SchemaConflictDetail)
+
+      :DomainForbiddenError :Tuple(
+        :PosixId                    // principalId
+        :StvnPosixId64              // attemptedDomain
+        :AllowedDomainList          // allowedDomains
+        :DiagnosticMessage          // message
+      )
+
+      :AmbiguousWireTypeError :Tuple(
+        :LookupKey                  // lookupKey (64-hex SHA-256 or 36-char UUIDv8)
+        :AmbiguousCandidateList     // candidateSchemas (>= 2 matching schemas)
+      )
+
+      :ProtocolError :Tuple(
+        :PosixId                    // errorCode (BAD_REQUEST, UNAUTHORIZED, NOT_FOUND, NOT_ACCEPTABLE, UNSUPPORTED_MEDIA_TYPE, STORAGE_UNAVAILABLE)
+        :DiagnosticMessage          // message
+      )
+
+      :RepoErrorEnvelope :Union(
+        :NonEmptyDiagnosticList     // #1 -> HTTP 422 Validation / Preimage / Lineage Mismatch
+        :ConflictError              // #2 -> HTTP 409 Schema, Alias, or Stale-CAS Conflict
+        :DomainForbiddenError       // #3 -> HTTP 403 Unauthorized '#domain'
+        :AmbiguousWireTypeError     // #4 -> HTTP 409 Multiple Schemas Share Helper Wire Hash
+        :ProtocolError              // #5 -> HTTP 400, 401, 404, 406, 415, 503
+      )
+    }
+  }
+}

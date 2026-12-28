@@ -1,0 +1,50 @@
+{
+  :meta {
+    #name "repo_api_v1_schema_detail"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ "<:type>" ( ":Tuple(:org/stvnadore/repo/v1/SchemaCatalogEntry :org/stvnadore/repo/v1/Sha256List :org/stvnadore/repo/v1/SymbolSummaryList)" ":org/stvnadore/repo/v1/SchemaDetail" ( #TRUE #TRUE ) ) ]
+    }
+    #14 [
+      #14 [
+        #5 "orders.commerce.stvn_d"
+        #5 "commerce"
+        #5 "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        #10 #NONE
+        #7 #1 "2026-12-24T12:00:00Z"
+        #2 ( 0 32 #TRUE )
+      ]
+      #15 [
+        #5 "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+      ]
+      #15 [
+        #14 [
+          #5 ":OrderId"
+          #8 ( "#TYPE" 0 )
+          #8 ( "#INT" 1 )
+          #9 ( #SOME
+            #5 "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          )
+          #9 ( #SOME
+            #5 "018f4a7c-8b1e-8000-9a2b-3c4d5e6f7081"
+          )
+        ]
+        #14 [
+          #5 "#DEFAULT_ORDER_ID"
+          #8 ( "#CONSTANT" 1 )
+          #8 ( "#INT" 1 )
+          #10 #NONE
+          #10 #NONE
+        ]
+      ]
+    ]
+  )
+}

@@ -1,0 +1,33 @@
+{
+  :meta {
+    #name "repo_api_v1_server_health"
+    #domain "stvn_ir"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "modules/stvn_ir_substrate.stvn_ir.stvn_d" ]
+    :use [ :org/stvnadore/ir { #strip } ]
+  }
+  :type :IrSnapshotDocument
+  :body (
+    {
+      [ "<:type>" ( ":Tuple(:org/stvnadore/prelude/SemVer :org/stvnadore/prelude/SemVer :org/stvnadore/repo/v1/RegistryMode :org/stvnadore/repo/v1/AuthMode :Boolean :Boolean :Boolean :Option(:org/stvnadore/prelude/PosixId):org/stvnadore/repo/v1/AllowedDomainList)" ":org/stvnadore/repo/v1/ServerHealth" ( #TRUE #TRUE ) ) ]
+    }
+    #14 [
+      #5 "2.1.0"
+      #5 "2.1.0"
+      #8 ( "#IMMUTABLE" 0 )
+      #8 ( "#API_TOKEN" 1 )
+      #1 #FALSE
+      #1 #TRUE
+      #1 #TRUE
+      #9 ( #SOME
+        #5 "ci_publisher"
+      )
+      #15 [
+        #5 "commerce"
+        #5 "observability"
+      ]
+    ]
+  )
+}

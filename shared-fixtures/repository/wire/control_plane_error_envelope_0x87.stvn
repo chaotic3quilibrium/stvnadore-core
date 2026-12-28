@@ -1,0 +1,18 @@
+{
+  :meta {
+    #kind #BODY
+  }
+  :defs {
+    :use [ :org/stvnadore/repo/v1 { #strip } ]
+  }
+  :type :RepoErrorEnvelope
+  :body [
+    (
+      "Repository schema must declare explicit #name and #domain facets in :meta; anonymous wildcards are prohibited"
+      (2 2 4 9)
+      "E031"
+      "ERR_SCHEMA_IDENTITY_MISMATCH"
+    )
+    ("Expected X-STVN-Expected-CAS header preimage mismatch" #None "E028" "MALFORMED_PAYLOAD")
+  ]
+}

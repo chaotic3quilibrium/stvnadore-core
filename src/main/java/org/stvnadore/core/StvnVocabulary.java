@@ -852,4 +852,130 @@ public final class StvnVocabulary {
    * @since 2.0.0
    */
   public static final String ERR_EMPTY_PACKAGE_BLOCK = "ERR_EMPTY_PACKAGE_BLOCK";
+
+  // ============================================================================
+  // 15. BUNDLED SYSTEM SCHEMAS, EXTENSIONS & REPOSITORY CONTROL-PLANE TOKENS
+  // ============================================================================
+
+  /** Canonical document {@code #name} of the standard library prelude ({@code prelude}). */
+  public static final String PRELUDE_NAME = "prelude";
+
+  /** Reserved system {@code #domain} of the standard library prelude ({@code stvn_core}). */
+  public static final String DOMAIN_STVN_CORE = "stvn_core";
+
+  /** Canonical filename of the standard library prelude ({@code prelude.stvn_core.stvn_d}). */
+  public static final String PRELUDE_FILENAME = "prelude.stvn_core.stvn_d";
+
+  /** Canonical document {@code #name} of the bundled repository control-plane schema ({@code repo_api_v1}). */
+  public static final String REPO_API_V1_NAME = "repo_api_v1";
+
+  /** Reserved system {@code #domain} of the bundled repository control-plane schema ({@code stvn_repo}). */
+  public static final String DOMAIN_STVN_REPO = "stvn_repo";
+
+  /** Canonical filename of the bundled repository control-plane schema ({@code repo_api_v1.stvn_repo.stvn_d}). */
+  public static final String REPO_API_V1_FILENAME = "repo_api_v1.stvn_repo.stvn_d";
+
+  /** Canonical package path of the bundled repository control-plane schema ({@code :org/stvnadore/repo/v1}). */
+  public static final String REPO_API_V1_PACKAGE = ":org/stvnadore/repo/v1";
+
+  /** Canonical constant FQNI prefix of the bundled repository control-plane schema ({@code #org/stvnadore/repo/v1/}). */
+  public static final String CONST_PREFIX_REPO_API_V1 = "#org/stvnadore/repo/v1/";
+
+  /** Canonical file extension for hermetic textual payload documents ({@code .stvn}). */
+  public static final String EXT_STVN = ".stvn";
+
+  /** Canonical file extension for modular textual payload documents ({@code .stvn_i}). */
+  public static final String EXT_STVN_I = ".stvn_i";
+
+  /** Canonical file extension for hermetic textual definitions schemas ({@code .stvn_d}). */
+  public static final String EXT_STVN_D = ".stvn_d";
+
+  /** Canonical file extension for modular textual definitions schemas ({@code .stvn_di}). */
+  public static final String EXT_STVN_DI = ".stvn_di";
+
+  /** Canonical file extension for hermetic binary payload frames ({@code .stvn_b}). */
+  public static final String EXT_STVN_B = ".stvn_b";
+
+  /** Canonical file extension for hermetic binary definitions frames ({@code .stvn_bd}). */
+  public static final String EXT_STVN_BD = ".stvn_bd";
+
+  /** Enum tag for {@code :Boolean} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #BOOLEAN}). */
+  public static final String ROOT_KIND_TAG_BOOLEAN = "#BOOLEAN";
+
+  /** Enum tag for {@code :Int} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #INT}). */
+  public static final String ROOT_KIND_TAG_INT = "#INT";
+
+  /** Enum tag for {@code :Float} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #FLOAT}). */
+  public static final String ROOT_KIND_TAG_FLOAT = "#FLOAT";
+
+  /** Enum tag for {@code :String} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #STRING}). */
+  public static final String ROOT_KIND_TAG_STRING = "#STRING";
+
+  /** Enum tag for {@code :TimeEpoch} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #TIME_EPOCH}). */
+  public static final String ROOT_KIND_TAG_TIME_EPOCH = "#TIME_EPOCH";
+
+  /** Enum tag for {@code :DateTime} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #DATE_TIME}). */
+  public static final String ROOT_KIND_TAG_DATE_TIME = "#DATE_TIME";
+
+  /** Enum tag for {@code :Enum} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #ENUM}). */
+  public static final String ROOT_KIND_TAG_ENUM = "#ENUM";
+
+  /** Enum tag for {@code :Tuple} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #TUPLE}). */
+  public static final String ROOT_KIND_TAG_TUPLE = "#TUPLE";
+
+  /** Enum tag for {@code :Option} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #OPTION}). */
+  public static final String ROOT_KIND_TAG_OPTION = "#OPTION";
+
+  /** Enum tag for {@code :Either} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #EITHER}). */
+  public static final String ROOT_KIND_TAG_EITHER = "#EITHER";
+
+  /** Enum tag for {@code :Union} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #UNION}). */
+  public static final String ROOT_KIND_TAG_UNION = "#UNION";
+
+  /** Enum tag for {@code :Seq} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #SEQ}). */
+  public static final String ROOT_KIND_TAG_SEQ = "#SEQ";
+
+  /** Enum tag for {@code :Set} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #SET}). */
+  public static final String ROOT_KIND_TAG_SET = "#SET";
+
+  /** Enum tag for {@code :Map} in {@code :org/stvnadore/repo/v1/SymbolRootKind} ({@code #MAP}). */
+  public static final String ROOT_KIND_TAG_MAP = "#MAP";
+
+  /**
+   * Symbolic diagnostic identifier emitted at repository Gate 2 when a schema omits mandatory
+   * {@code :meta}, {@code #name}, or {@code #domain} identity or diverges from filename stem slot 0 ({@code E031}).
+   *
+   * @since 2.1.0
+   */
+  public static final String ERR_SCHEMA_IDENTITY_MISMATCH = "ERR_SCHEMA_IDENTITY_MISMATCH";
+
+  /**
+   * Symbolic diagnostic identifier emitted at repository Gate 2 when declared {@code #domain}
+   * diverges from filename stem slot 1 on a two-stem {@code <name>.<domain>.stvn_d} schema ({@code E033}).
+   *
+   * @since 2.1.0
+   */
+  public static final String ERR_DOCUMENT_DOMAIN_MISMATCH = "ERR_DOCUMENT_DOMAIN_MISMATCH";
+
+  /**
+   * Symbolic diagnostic identifier emitted when a binary schema upload uses an identity strategy
+   * other than Strategy {@code 0x08} ({@code SelfDescribingSchema}) ({@code E028}).
+   *
+   * @since 2.1.0
+   */
+  public static final String ERR_UNSUPPORTED_STRATEGY = "ERR_UNSUPPORTED_STRATEGY";
+
+  /**
+   * Symbolic diagnostic identifier emitted on malformed binary wire payloads ({@code E028}).
+   *
+   * @since 2.1.0
+   */
+  public static final String ERR_MALFORMED_PAYLOAD = "MALFORMED_PAYLOAD";
+
+  /**
+   * Symbolic diagnostic identifier emitted on empty or structurally invalid schema payloads ({@code E002}).
+   *
+   * @since 2.1.0
+   */
+  public static final String ERR_MALFORMED_SCHEMA = "ERR_MALFORMED_SCHEMA";
 }

@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "gate2_negative_zero_const"
+    #domain "rejected_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateRejectionContract
+  :body [
+    (
+      "Negative zero float literal '-0.0' is prohibited on :Float; use unsigned '0.0'"
+      #Some ( 9 30 151 155 )
+      #Some "E009"
+      #Some "ERR_INVALID_NUMERIC_LITERAL"
+    )
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  :meta {
+    #name "gate2_domain_mismatch_slot1"
+    #domain "rejected_contract"
+    #kind #BODY_INCLUDE
+  }
+  :defs {
+    :include [ "../repository_conformance_contract.record.stvn_d" ]
+  }
+  :type :GateRejectionContract
+  :body [
+    (
+      "Declared #domain 'billing' does not match filename stem slot 1 'commerce'"
+      #Some ( 4 12 64 73 )
+      #Some "E033"
+      #Some "ERR_DOCUMENT_DOMAIN_MISMATCH"
+    )
+  ]
+}

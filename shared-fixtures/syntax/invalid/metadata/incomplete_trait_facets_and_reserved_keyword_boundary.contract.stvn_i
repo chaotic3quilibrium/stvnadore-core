@@ -12,6 +12,6 @@
     ( #E008 #ERR_INCOMPLETE_TRAIT_FACET #ERROR 7 31 294 309 "Metadata facet '#preserveIndent' requires an explicit boolean value (#TRUE or #FALSE)" )
     ( #E008 #ERR_INCOMPLETE_TRAIT_FACET #ERROR 8 32 363 373 "Metadata facet '#equatable' requires an explicit boolean value (#TRUE or #FALSE)" )
     ( #E008 #ERR_INCOMPLETE_TRAIT_FACET #ERROR 9 33 424 435 "Metadata facet '#comparable' requires an explicit boolean value (#TRUE or #FALSE)" )
-    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 12 32 586 590 "Constraint violation (:HealthyRoute): String length 2 violates #minSize constraint (4)" )
+    ( #E012 #ERR_CONSTRAINT_VIOLATION #ERROR 12 32 586 590 "Constraint violation (:HealthyRoute): String length 2 violates #minSize constraint (4) (Size 2 outside allowable range [4, 8])" )
   ]
 }

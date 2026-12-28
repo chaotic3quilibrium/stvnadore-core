@@ -1,0 +1,10 @@
+{
+  :meta {
+    #name "gate1_modular_unflattened"
+    #domain "commerce"
+    #kind #DEFS_INCLUDE
+  }
+  :defs {
+    :OrderId { #unsigned #size 64 } :Int
+  }
+}
