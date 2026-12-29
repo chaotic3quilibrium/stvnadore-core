@@ -6,7 +6,7 @@
 - **Governing Standard:** Simplified Technical English (STE-01 through STE-07)
 - **Foundational Baseline:** `STVN-VOP-MANIFESTO.md` (Canonical Foundation v1.0.0)
 - **Companion Specifications:**
-  - `docs/architecture/STVN_REPOSITORY_SPEC.md` (`STVN-SPEC-REPO-02`)
+  - `docs/architecture/STVN_REPOSITORY_SPEC.md` (`STVN-SPEC-REPO-03`)
   - `docs/architecture/STVN_CHESS_SHOWCASE_SPEC.md` (`STVN-SPEC-CHESS-01`)
   - `docs/architecture/STVN_PLUGIN_SPEC.md` (`STVN-SPEC-PLUGIN-01`)
 - **Target Audience:** Lexer, Parser, AST Analyzer, IDE Plugin, and Codec Implementers (Java, Kotlin, Scala, Rust, TypeScript, C++, Go)
@@ -140,6 +140,7 @@
     * [11.1 Canonical Prelude Definitions](#111-canonical-prelude-definitions)
     * [11.2 Prelude Ingestion & Alias Discipline](#112-prelude-ingestion--alias-discipline)
     * [11.3 Two-Tier IEEE-754 & RFC 8259 JSON Interchange Profiles](#113-two-tier-ieee-754--rfc-8259-json-interchange-profiles)
+    * [11.4 Bundled Repository Control-Plane Schema (`repo_api_v1.stvn_repo.stvn_d`)](#114-bundled-repository-control-plane-schema-repo_api_v1stvn_repostvn_d)
   * [12. Code Generation & Implementation Directives](#12-code-generation--implementation-directives)
   * [Appendix A: Arbitrary Bit-Width Integer Semantics and Codec Layout](#appendix-a-arbitrary-bit-width-integer-semantics-and-codec-layout)
     * [A.1 Lexer and Grammar Rules](#a1-lexer-and-grammar-rules)
@@ -2048,7 +2049,7 @@ STVN 2.0.0 enforces orthogonal separation between **Module Ingestion**, **Namesp
 
 ### 9.2 The Nominal Bijectivity Invariant ($1:1$ Law)
 
-Nominal schema identity is an intrinsic component of the schema value. As formalized in `STVN_REPOSITORY_SPEC.md` (`STVN-SPEC-REPO-02`), STVN establishes a mathematical bijection between nominal schemas and CAS hashes:
+Nominal schema identity is an intrinsic component of the schema value. As formalized in `STVN_REPOSITORY_SPEC.md` (`STVN-SPEC-REPO-03`), STVN establishes a mathematical bijection between nominal schemas and CAS hashes:
 
 $$f: \text{NominalSchema} \longleftrightarrow \text{CAS Hash}$$
 
@@ -2334,8 +2335,8 @@ The runtime environment pre-registers the canonical prelude across four reserved
   }
   //File:        prelude.stvn_core.stvn_d
   //Description: Made available implicitly in every .stvn* file
-  //Version:     2.0.1
-  //Date:        2026.12.18
+  //Version:     2.1.0
+  //Date:        2026.12.29
   :defs {
     :package :org/stvnadore/prelude {
       #UUID_LOWER_CASE_REGEX :String "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
