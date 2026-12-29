@@ -11,7 +11,7 @@ The engine is 100% feature-complete, zero-warning compliant (`-Xlint:all -Werror
 
 ---
 
-- Version: 2.1.0 - 2026.12.24
+- Version: 2.1.0 - 2026.12.29
 
 ---
 
@@ -435,7 +435,7 @@ Please email: <jim.oflaherty.jr+scrml@gmail.com>, letting us know what license y
 
 ## v2.1.0
 
-- 2026.12.24
+- 2026.12.29
 - Bundled normative repository control-plane schema `repo_api_v1.stvn_repo.stvn_d` (`:package :org/stvnadore/repo/v1`, `36` nominal types) and exposed Tier 1 `org.stvnadore.core.stdlib.StvnRepoApi` with pre-compiled `StvnDocument`/`StvnDefsCatalog`, 64-hex Document CAS Hash, `O(1)` Strategy `0x06`/`0x07` `StvnSchemaRegistry`, bijective `SymbolRootKind` mapper, and hermetic `#BODY` control-plane text formatting
 - Whitelisted zero-I/O `:use [ :org/stvnadore/repo/v1 { #strip } ]` resolution in hermetic and modular compilation units without leaking transitive Prelude symbols, while excluding `:org/stvnadore/repo/v1/*` from user `:defs` during Pass 4 canonicalization, presentation printing, and user schema flattening
 - Added shared Tier 1 `org.stvnadore.core.validation.StvnCatalogSchemaValidator` (`CatalogValidationOutcome`) and fine-grained `0`-based USV `StvnDocumentMeta` coordinate spans (`keywordSpan`, `nameValueSpan`, `domainValueSpan`, `kindFacetSpan`) enforcing 1:1 Perimeter, Gate 1, and Gate 2 validation (`E001`–`E040`, including `W001 -> E031` `#name` and `E033` `#domain` promotion) plus `StvnSchemaFlattener.projectPrettySchema` CAS-invariant `.stvn_di -> .stvn_d` projection

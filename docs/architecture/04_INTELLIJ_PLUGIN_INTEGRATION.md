@@ -13,7 +13,7 @@
 * [STVN Architectural Specification 04: IntelliJ Platform Integration](#stvn-architectural-specification-04-intellij-platform-integration)
   * [1. PSI & Grammar Architecture](#1-psi--grammar-architecture)
   * [2. Canonical IR & PSI Bridge](#2-canonical-ir--psi-bridge)
-  * [3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.1` GA)](#3-vop-hermetic-projection-canonicalization--namespace-browser-201-ga)
+  * [3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.1.0` GA)](#3-vop-hermetic-projection-canonicalization--namespace-browser-210-ga)
   * [4. Non-Blocking Event Dispatch Thread (EDT) Discipline](#4-non-blocking-event-dispatch-thread-edt-discipline)
   * [5. Sub-Token Diagnostic Precision & Structural Immunity](#5-sub-token-diagnostic-precision--structural-immunity)
   * [6. Interactive Scaffolding & Auto-Healing](#6-interactive-scaffolding--auto-healing)
@@ -43,9 +43,9 @@ The plugin bridges IntelliJ PSI elements with core `org.stvnadore.core.ir` immut
 
 ---
 
-## 3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.0.1` GA)
+## 3. VOP Hermetic Projection, Canonicalization & Namespace Browser (`2.1.0` GA)
 
-`StvnVopProjectionService` and the `STVN >` editor/project context menu (`StvnEditorPopupMenuGroup`, `16` active `<actions>` registrations in `META-INF/plugin.xml`) provide deterministic workspace projection and module inspection:
+`StvnVopProjectionService` and the `STVN >` editor/project context menu (`StvnEditorPopupMenuGroup`, `19` active `<actions>` registrations in `META-INF/plugin.xml`) provide deterministic workspace projection and module inspection:
 1. **Extract Hermetic Schema (`.stvn_d` — `#DEFS` Only):** Traverses transitive `:include` graphs, purges `W003` tautologies, and copies or exports a flattened `#DEFS` schema in **Pretty** or **Compact CAS** format (also bound under **Build | Export Hermetic STVN Schema (`.stvn_d`, Compact CAS)** via `StvnBuildExportSchemaCompactCasAction` for offline and CI/CD repository staging).
 2. **Extract Hermetic Payload (`.stvn` — Includes `:body`):** Projects modular `.stvn_i` or `.stvn` units into self-contained `#BODY` documents in **Pretty** or **Compact** format.
 3. **Canonicalize Active Buffer In-Place:** Rewrites the active editor buffer into **Pretty IR** or **Compact IR** inside a single undoable `WriteCommandAction` (guarded by confirmation when comments or authoring sugar would be elided).

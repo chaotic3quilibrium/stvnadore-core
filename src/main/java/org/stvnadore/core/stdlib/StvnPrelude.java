@@ -45,8 +45,8 @@ public final class StvnPrelude {
         }
         //File:        prelude.stvn_core.stvn_d
         //Description: Made available implicitly in every .stvn* file
-        //Version:     2.0.1
-        //Date:        2026.12.14
+        //Version:     2.1.0
+        //Date:        2026.12.29
         :defs {
           :package :org/stvnadore/prelude {
             #UUID_LOWER_CASE_REGEX :String "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
